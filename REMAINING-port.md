@@ -1,0 +1,269 @@
+# Remaining C# to Rust port inventory
+
+This inventory is generated from the uploaded source archive. Forty-five C# files have complete Rust counterparts and five components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 202 C# files have not yet been ported.
+
+**C# files:** 252
+**Ported source files:** 45
+**Partial source files:** 5
+**Not-yet-ported source files:** 202
+
+| Original C# file | Lines | Status |
+|---|---:|---|
+| `src/WSCompiler.Cli/CompileOptions.cs` | 82 | Ported in batch 007; differential test pending |
+| `src/WSCompiler.Cli/CompilerSettings.cs` | 40 | Ported in batch 007; differential test pending |
+| `src/WSCompiler.Cli/Program.cs` | 203 | Ported in batch 011; compile/check/config execution, process cancellation, JSON/console output and transactional file replacement; differential validation pending |
+| `src/WSCompiler.Core/BlobReferences.cs` | 145 | Ported in batch 006; differential test pending |
+| `src/WSCompiler.Core/Bytecode.cs` | 175 | Ported in batch 001/002; differential test pending |
+| `src/WSCompiler.Core/Compilation.cs` | 174 | Ported in batch 011; full preparation-to-assembler pipeline, cancellation and post-assembly diagnostics; differential validation pending |
+| `src/WSCompiler.Core/ModOrderFacts.cs` | 96 | Ported in batch 001/002; differential test pending |
+| `src/WSCompiler.Core/NameCollisions.cs` | 39 | Ported in batch 005; differential test pending |
+| `src/WSCompiler.Core/Operators.cs` | 99 | Ported in batch 001/002; differential test pending |
+| `src/WSCompiler.Core/Precedence.cs` | 8 | Ported in batch 001/002; differential test pending |
+| `src/WSCompiler.Core/Recovery/BlobComparison.cs` | 72 | Ported in batch 013; normalized symbolic instruction comparison and function contracts; differential validation pending |
+| `src/WSCompiler.Core/Recovery/ControlFlowComparison.cs` | 506 | Ported in batch 017; declaration-aware type/enum context, normalized reachable control-flow graphs, jump forwarding, switch chains, expression canonicalization and normalization accounting; differential validation pending |
+| `src/WSCompiler.Core/Recovery/Decompiler.cs` | 882 | Ported in batches 014–015; expression reconstruction plus statement extraction, save points, jump indexing, if/else, loops, switch/case/default and body-completeness tracking; differential validation pending |
+| `src/WSCompiler.Core/Recovery/DefaultSource.cs` | 102 | Ported in batch 013; inheritance-aware field type lookup and parse/rebuild-verified source defaults; differential validation pending |
+| `src/WSCompiler.Core/Recovery/EnumResolver.cs` | 128 | Ported in batch 013; local/vanilla enum resolution and automatic numbering checks; differential validation pending |
+| `src/WSCompiler.Core/Recovery/GameScripts.cs` | 26 | Ported in batch 013; game scripts folder discovery and vanilla enum loading; differential validation pending |
+| `src/WSCompiler.Core/Recovery/RecoveredModule.cs` | 152 | Ported in batch 016; conservative blob recovery, source reparsing, binary-default attachment, annotation flag restoration and merge-safety issues; differential validation pending |
+| `src/WSCompiler.Core/Recovery/ScriptWriter.cs` | 322 | Ported in batch 016; deterministic combined/separate document export, declarations, defaults, annotations and decompiled function bodies; differential validation pending |
+| `src/WSCompiler.Core/Recovery/SourceWriter.cs` | 290 | Ported in batch 013; canonical AST-to-source writer; differential validation pending |
+| `src/WSCompiler.Core/ScriptBlob.cs` | 324 | Ported in batch 001/002; differential test pending |
+| `src/WSCompiler.Core/ScriptTypeNames.cs` | 37 | Ported in batch 001/002; differential test pending |
+| `src/WSCompiler.Core/Standalone/Assembler.cs` | 524 | Ported in batch 010; Rust build and C# differential tests pending |
+| `src/WSCompiler.Core/Standalone/Ast.cs` | 144 | Ported in batch 001/002; differential test pending |
+| `src/WSCompiler.Core/Standalone/CodeGen.cs` | 805 | Ported in batches 008–009; differential test pending |
+| `src/WSCompiler.Core/Standalone/CodeGenExpr.cs` | 488 | Ported in batches 008–009; differential test pending |
+| `src/WSCompiler.Core/Standalone/CompileProblem.cs` | 3 | Ported in batch 001/002; differential test pending |
+| `src/WSCompiler.Core/Standalone/DefaultValues.cs` | 148 | Ported in batch 005; differential test pending |
+| `src/WSCompiler.Core/Standalone/Duplicates.cs` | 23 | Ported in batch 005; differential test pending |
+| `src/WSCompiler.Core/Standalone/Emit.cs` | 151 | Ported in batch 007; differential test pending |
+| `src/WSCompiler.Core/Standalone/Extensions.cs` | 140 | Ported in batch 005; differential test pending |
+| `src/WSCompiler.Core/Standalone/IncompleteClasses.cs` | 58 | Ported in batch 005; differential test pending |
+| `src/WSCompiler.Core/Standalone/Lexer.cs` | 161 | Ported in batch 001/002; differential test pending |
+| `src/WSCompiler.Core/Standalone/Parser.cs` | 846 | Ported in batch 003; differential test pending |
+| `src/WSCompiler.Core/Standalone/Rtti.cs` | 160 | Ported in batch 004; differential test pending |
+| `src/WSCompiler.Core/Standalone/Symbols.cs` | 526 | Ported in batch 004; differential test pending |
+| `src/WSCompiler.Core/Standalone/Tables.cs` | 90 | Ported in batch 004; differential test pending |
+| `src/WSCompiler.Core/Standalone/UnknownTypes.cs` | 98 | Ported in batch 004; differential test pending |
+| `src/WSCompiler.Core/TextDecoding.cs` | 16 | Ported in batch 001/002; differential test pending |
+| `src/WitcherScriptMerger/AppSettings.cs` | 186 | Not ported |
+| `src/WitcherScriptMerger/ApplicationEngineHost.cs` | 61 | Not ported |
+| `src/WitcherScriptMerger/ControlExtensions.cs` | 242 | Not ported |
+| `src/WitcherScriptMerger/Controls/AccentColorSwatch.cs` | 124 | Not ported |
+| `src/WitcherScriptMerger/Controls/ConflictSelectionTree.cs` | 236 | Not ported |
+| `src/WitcherScriptMerger/Controls/ConflictTree.cs` | 942 | Not ported |
+| `src/WitcherScriptMerger/Controls/MergeTree.cs` | 430 | Not ported |
+| `src/WitcherScriptMerger/Controls/ModernButton.cs` | 253 | Not ported |
+| `src/WitcherScriptMerger/Controls/ModernProgressBar.cs` | 208 | Not ported |
+| `src/WitcherScriptMerger/Controls/ModernTextBoxHost.cs` | 200 | Not ported |
+| `src/WitcherScriptMerger/Controls/OptionsStackPanel.cs` | 120 | Not ported |
+| `src/WitcherScriptMerger/Controls/SMTree.cs` | 528 | Not ported |
+| `src/WitcherScriptMerger/Controls/SMTreeSorter.cs` | 72 | Not ported |
+| `src/WitcherScriptMerger/Controls/ScanSummaryBar.cs` | 294 | Not ported |
+| `src/WitcherScriptMerger/Controls/StyledTreeView.cs` | 567 | Not ported |
+| `src/WitcherScriptMerger/Controls/ToolStripRegion.cs` | 17 | Not ported |
+| `src/WitcherScriptMerger/Controls/WorkspaceSplitterGrip.cs` | 75 | Not ported |
+| `src/WitcherScriptMerger/Forms/ApplicationUpdateForm.cs` | 156 | Not ported |
+| `src/WitcherScriptMerger/Forms/BaseForm.cs` | 47 | Not ported |
+| `src/WitcherScriptMerger/Forms/BlobMergeFailureForm.cs` | 79 | Not ported |
+| `src/WitcherScriptMerger/Forms/DependencyForm.cs` | 424 | Not ported |
+| `src/WitcherScriptMerger/Forms/EditedMergeOutputsForm.cs` | 109 | Not ported |
+| `src/WitcherScriptMerger/Forms/GameDirectoryConfirmationForm.cs` | 123 | Not ported |
+| `src/WitcherScriptMerger/Forms/KeyboardShortcutsForm.cs` | 217 | Not ported |
+| `src/WitcherScriptMerger/Forms/LanguagePackDetailsForm.cs` | 115 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.ApplicationUpdates.cs` | 189 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.BlobMerging.cs` | 108 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.BundledXmlAdoption.cs` | 500 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.ConflictRefresh.cs` | 97 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.ConflictSearch.cs` | 658 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.ConflictToolTips.cs` | 231 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.Designer.cs` | 379 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.DiagnosticFlags.cs` | 167 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.IgnoredConflicts.cs` | 279 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.Inspection.cs` | 102 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.Layout.cs` | 1,089 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.LinkedLooseInputs.cs` | 183 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.LinkedMerges.cs` | 274 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.Localization.cs` | 53 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.Menu.cs` | 377 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.MergeCompletion.cs` | 53 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.MergePrompts.cs` | 63 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.MergeReconcileHost.cs` | 126 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.MergeSearch.cs` | 231 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.MergeSelection.cs` | 122 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.MergeWorkflowHost.cs` | 87 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.PriorityTradeoffs.cs` | 35 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.ScanCaches.cs` | 39 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.ScriptProgress.cs` | 36 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.Shortcuts.cs` | 129 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.Theming.cs` | 92 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.UnregisteredMerges.cs` | 71 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.cs` | 1,596 | Not ported |
+| `src/WitcherScriptMerger/Forms/MergeReportForm.cs` | 381 | Not ported |
+| `src/WitcherScriptMerger/Forms/MessageBoxManager.cs` | 220 | Not ported |
+| `src/WitcherScriptMerger/Forms/MessageForm.cs` | 124 | Not ported |
+| `src/WitcherScriptMerger/Forms/OperationProgressForm.cs` | 97 | Not ported |
+| `src/WitcherScriptMerger/Forms/OptionsForm.Localization.cs` | 172 | Not ported |
+| `src/WitcherScriptMerger/Forms/OptionsForm.cs` | 812 | Not ported |
+| `src/WitcherScriptMerger/Forms/PackReportForm.cs` | 177 | Not ported |
+| `src/WitcherScriptMerger/Forms/PermanentIgnoreRulesForm.cs` | 149 | Not ported |
+| `src/WitcherScriptMerger/Forms/PriorityPromptForm.cs` | 194 | Not ported |
+| `src/WitcherScriptMerger/Forms/ScanIssuesForm.cs` | 206 | Not ported |
+| `src/WitcherScriptMerger/Forms/WindowPlacement.cs` | 26 | Not ported |
+| `src/WitcherScriptMerger/Inspection/InspectorLauncher.cs` | 76 | Not ported |
+| `src/WitcherScriptMerger/KeyboardShortcuts.cs` | 121 | Not ported |
+| `src/WitcherScriptMerger/Localization/LiveText.cs` | 186 | Not ported |
+| `src/WitcherScriptMerger/Paths.cs` | 171 | Not ported |
+| `src/WitcherScriptMerger/Program.cs` | 293 | Not ported |
+| `src/WitcherScriptMerger/Properties/AssemblyInfo.cs` | 44 | Not ported |
+| `src/WitcherScriptMerger/TaskbarProgress.cs` | 71 | Not ported |
+| `src/WitcherScriptMerger/Theming/ColorFader.cs` | 212 | Not ported |
+| `src/WitcherScriptMerger/Theming/Colors.cs` | 49 | Not ported |
+| `src/WitcherScriptMerger/Theming/GraphicsExtensions.cs` | 25 | Not ported |
+| `src/WitcherScriptMerger/Theming/MenuRenderer.cs` | 99 | Not ported |
+| `src/WitcherScriptMerger/Theming/Theme.cs` | 70 | Not ported |
+| `src/WitcherScriptMerger/Theming/ThemeManager.Live.cs` | 120 | Not ported |
+| `src/WitcherScriptMerger/Theming/ThemeManager.cs` | 521 | Not ported |
+| `src/WitcherScriptMerger/Theming/ThemeUtils.cs` | 64 | Not ported |
+| `src/WitcherScriptMerger/Theming/TreeNodeColorFader.cs` | 152 | Not ported |
+| `src/WitcherScriptMerger/Theming/UiTypography.cs` | 49 | Not ported |
+| `src/WitcherScriptMerger/Tools/GameLauncher.cs` | 94 | Not ported |
+| `src/WitcherScriptMerger/Tools/KDiff3.cs` | 139 | Not ported |
+| `src/WitcherScriptMerger/Tools/WccLite.cs` | 232 | Not ported |
+| `src/WitcherScriptMerger/Tools/WccTermsConsent.cs` | 220 | Not ported |
+| `src/WitcherScriptMerger/Updates/ApplicationRelease.cs` | 112 | Not ported |
+| `src/WitcherScriptMerger/Updates/ApplicationUpdateChecker.cs` | 124 | Not ported |
+| `src/WitcherScriptMerger/Updates/ApplicationUpdateStore.cs` | 85 | Not ported |
+| `src/WitcherScriptMerger/Updates/NexusApplicationClient.cs` | 201 | Not ported |
+| `src/WitcherScriptMerger/WinRT/WitcherScriptMergerGenericHelpers/GlobalVtableLookup.cs` | 51 | Not ported |
+| `src/WitcherScriptMerger/WinRT/WitcherScriptMergerVtableClasses/WitcherScriptMerger_Forms_MergeReportFormWinRTTypeDetails.cs` | 19 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobBodyComparisons.cs` | 156 | Ported in batches 018–019; round-trip body verification, all-sides publication and persistent artifact cache integration; full merge-plan orchestration pending |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobConflictSelection.cs` | 97 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeAdoption.cs` | 121 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeArtifacts.cs` | 242 | Partial in batch 019; SHA-256/GZip persistent body-comparison artifacts and bounded pruning; generic plan/recovery artifacts pending |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeBuilder.cs` | 357 | Partial in batch 019; compiler-reference discovery for blobs, disabled sources and retained loose merges; full merge input/build orchestration pending |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeCheckCache.cs` | 426 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeComparison.cs` | 98 | Ported in batch 019; conflict labels, source-path mapping, short comparison files and UTF-16 path-limit fallback; external diff process integration pending |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeHistory.cs` | 310 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeInventory.cs` | 234 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeLifecycle.cs` | 159 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergePlanCache.cs` | 252 | Partial in batch 020; deterministic Rust plan identity and safe in-memory composition of independent cached plans; persistent SavedExecutionPlan serialization and loaded-input/scope invalidation pending |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergePlanning.cs` | 176 | Partial in batch 020; compiled-function paths, wrapper filtering and monotonic minimal-selection loop; file-index/load-order/recovery integration pending |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergePreflight.cs` | 885 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeRemoval.cs` | 252 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeStore.cs` | 70 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeSymbolOutputs.cs` | 52 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeValidation.cs` | 431 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeValidationLog.cs` | 42 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeWorkflow.cs` | 434 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeWorkspace.cs` | 993 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobPlanningCache.cs` | 58 | Ported in batch 020; comparison/attempt snapshot, restore and deterministic snapshot helpers; differential validation pending |
+| `src/WitcherScriptMerger.Engine/BlobMerging/CompiledOutputPlacement.cs` | 212 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/DisabledScriptRecoveryScan.cs` | 89 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/LinkedBlobMergeGroup.cs` | 128 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/LoadedBlobMerge.cs` | 43 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/RecoveredScriptStore.cs` | 173 | Not ported |
+| `src/WitcherScriptMerger.Engine/Conflicts/ConflictPreparation.cs` | 56 | Not ported |
+| `src/WitcherScriptMerger.Engine/Conflicts/ConflictSearch.cs` | 104 | Not ported |
+| `src/WitcherScriptMerger.Engine/Conflicts/IgnoredConflictStore.cs` | 256 | Not ported |
+| `src/WitcherScriptMerger.Engine/Extensions.cs` | 43 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/BlobDependencyAnalyzer.cs` | 271 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/BundleListingCache.cs` | 328 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/BundleScanCoordinator.cs` | 83 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/Categories.cs` | 74 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ConflictScanProgress.cs` | 3 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/EnumConflictAnalysis.cs` | 80 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/GameplayItemXml.cs` | 242 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ModFile.cs` | 463 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ModFileCategory.cs` | 35 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.ScopedMembers.cs` | 66 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.ScriptSources.cs` | 67 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.cs` | 1,200 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ModIoDiscovery.cs` | 398 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/PotatoBundleIndexReader.cs` | 201 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/PrecompiledConflictAnalysis.cs` | 148 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/PrecompiledConflictReport.cs` | 288 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/PriorityTradeoffToolTips.cs` | 206 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/RsBlobSymbolReader.cs` | 559 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ScanCaches.cs` | 53 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ScopedScriptMember.cs` | 154 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ScriptSymbolCache.cs` | 374 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ScriptSymbolKey.cs` | 38 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ScriptSymbolKind.cs` | 44 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/VanillaXmlItemDefinitions.cs` | 175 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/WitcherScriptSymbolReader.cs` | 689 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/XmlDefinitionOrderDiagnostics.cs` | 98 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/XmlEquipmentVariantAnalysis.cs` | 93 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/XmlOverrideConflictAnalyzer.cs` | 1,023 | Not ported |
+| `src/WitcherScriptMerger.Engine/GameContent/GamePaths.cs` | 72 | Not ported |
+| `src/WitcherScriptMerger.Engine/GameContent/GameSettingsLocation.cs` | 30 | Not ported |
+| `src/WitcherScriptMerger.Engine/GameContent/OfficialGameContent.cs` | 213 | Not ported |
+| `src/WitcherScriptMerger.Engine/IEngineHost.cs` | 37 | Not ported |
+| `src/WitcherScriptMerger.Engine/IEngineSettings.cs` | 8 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inspection/InspectorLaunchContext.cs` | 105 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inspection/InspectorLaunchSnapshot.cs` | 195 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/BundledXmlMergeAdoptionService.cs` | 306 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/FileHash.cs` | 86 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/FileMerger.cs` | 643 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/IMergePrompts.cs` | 21 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/Merge.cs` | 100 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/MergeInventory.cs` | 224 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/MergeInventoryStore.cs` | 142 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/MergeOutputFolder.cs` | 112 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/MergeProgressInfo.cs` | 132 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/MergeSelection.cs` | 100 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/PathAbsence.cs` | 23 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/UnregisteredMergeOutputs.cs` | 197 | Not ported |
+| `src/WitcherScriptMerger.Engine/LoadOrder/CustomLoadOrder.cs` | 1,243 | Not ported |
+| `src/WitcherScriptMerger.Engine/LoadOrder/LoadOrderComparer.cs` | 85 | Not ported |
+| `src/WitcherScriptMerger.Engine/LoadOrder/ModLoadSetting.cs` | 37 | Not ported |
+| `src/WitcherScriptMerger.Engine/LoadOrder/XmlOverrideResolution.cs` | 29 | Not ported |
+| `src/WitcherScriptMerger.Engine/Localization/UiText.BlobMerging.cs` | 168 | Not ported |
+| `src/WitcherScriptMerger.Engine/Localization/UiText.Csv.cs` | 211 | Not ported |
+| `src/WitcherScriptMerger.Engine/Localization/UiText.Review.cs` | 63 | Not ported |
+| `src/WitcherScriptMerger.Engine/Localization/UiText.cs` | 467 | Not ported |
+| `src/WitcherScriptMerger.Engine/Merging/BlobMergeInventoryState.cs` | 151 | Not ported |
+| `src/WitcherScriptMerger.Engine/Merging/BlobMergeStorage.cs` | 90 | Not ported |
+| `src/WitcherScriptMerger.Engine/Merging/BlobMergeTransaction.cs` | 880 | Not ported |
+| `src/WitcherScriptMerger.Engine/Merging/BlobMergeUpdate.cs` | 480 | Not ported |
+| `src/WitcherScriptMerger.Engine/Merging/DeclarationCatalog.cs` | 485 | Ported in batch 021; RTTI-backed provider lookup, inherited member resolution, native wrapper detection and expression/signature dependency analysis; differential validation pending |
+| `src/WitcherScriptMerger.Engine/Merging/EnumMergePolicy.cs` | 55 | Ported in batch 022 as `validate_enum_values`; preserves implicit compiled enum values and returns typed `EnumRenumberingError`; differential validation pending |
+| `src/WitcherScriptMerger.Engine/Merging/MergeBuilder.cs` | 216 | Not ported |
+| `src/WitcherScriptMerger.Engine/Merging/MergeDefaultValidation.cs` | 75 | Not ported |
+| `src/WitcherScriptMerger.Engine/Merging/MergeDependencyScope.cs` | 99 | Ported in batch 021; per-file loose/whole-blob graph construction, overlap expansion, external blob edges, unparsed-source fallback and transitive dependency closure; differential validation pending |
+| `src/WitcherScriptMerger.Engine/Merging/MergePlan.cs` | 997 | Partial in batch 022; selected/related loose-file selection, declaration/class/enum/member merging, conflicts and manual choices, wrapper order, output overrides/layout, enum protection, external references, compile closure, recursive loose-caller inclusion and typed retained-default fingerprints; complete preflight pending |
+| `src/WitcherScriptMerger.Engine/Merging/MergeSourceLocations.cs` | 87 | Not ported |
+| `src/WitcherScriptMerger.Engine/Merging/RecoveredFileLayout.cs` | 42 | Ported in batch 022 as `combine_recovered_files`; owner/compile grouping, safe filenames and deterministic declaration order; differential validation pending |
+| `src/WitcherScriptMerger.Engine/Merging/VanillaBaselineStore.cs` | 172 | Not ported |
+| `src/WitcherScriptMerger.Engine/Properties/AssemblyInfo.cs` | 46 | Not ported |
+| `src/WitcherScriptMerger.Engine/SimLink.cs` | 54 | Not ported |
+| `src/WitcherScriptMerger.Engine/Tools/BundleResourceContracts.cs` | 32 | Not ported |
+| `src/WitcherScriptMerger.Engine/Tools/CsvMergeInputs.cs` | 461 | Not ported |
+| `src/WitcherScriptMerger.Engine/Tools/GameXmlReader.cs` | 102 | Not ported |
+| `src/WitcherScriptMerger.Engine/Tools/Hasher.cs` | 17 | Not ported |
+| `src/WitcherScriptMerger.Engine/Tools/ProcessContracts.cs` | 119 | Not ported |
+| `src/WitcherScriptMerger.Engine/Tools/ProcessRunner.cs` | 288 | Not ported |
+| `src/WitcherScriptMerger.Engine/Tools/RemasteredBundleFile.cs` | 299 | Not ported |
+| `src/WitcherScriptMerger.Engine/Tools/ToolJobContext.cs` | 182 | Not ported |
+| `src/WitcherScriptMerger.Engine/Tools/VanillaBundleIndex.cs` | 436 | Not ported |
+| `src/WitcherScriptMerger.Engine/Tools/xxHash.cs` | 105 | Not ported |
+| `src/WitcherScriptMerger.Engine/Workflows/EditedMergeOutputChoice.cs` | 8 | Not ported |
+| `src/WitcherScriptMerger.Engine/Workflows/IMergeReconcileHost.cs` | 46 | Not ported |
+| `src/WitcherScriptMerger.Engine/Workflows/IMergeWorkflowHost.cs` | 33 | Not ported |
+| `src/WitcherScriptMerger.Engine/Workflows/MergeDeletionService.cs` | 257 | Not ported |
+| `src/WitcherScriptMerger.Engine/Workflows/MergeReconcileResult.cs` | 13 | Not ported |
+| `src/WitcherScriptMerger.Engine/Workflows/MergeReconciler.cs` | 833 | Not ported |
+| `src/WitcherScriptMerger.Engine/Workflows/MergeSession.cs` | 68 | Not ported |
+| `src/WitcherScriptMerger.Engine/Workflows/ModFolderRenameService.cs` | 257 | Not ported |
+| `src/WitcherScriptMerger.Engine/Workflows/ScriptMergeService.cs` | 215 | Not ported |
+| `src/WitcherScriptMerger.Engine/XmlCoverage/BundledXmlMergeVerificationModels.cs` | 265 | Not ported |
+| `src/WitcherScriptMerger.Engine/XmlCoverage/BundledXmlMergeVerificationService.cs` | 409 | Not ported |
+| `src/WitcherScriptMerger.Engine/XmlCoverage/XmlCoverageAnalyzer.cs` | 971 | Not ported |
+| `src/WitcherScriptMerger.Engine/XmlCoverage/XmlCoverageModels.cs` | 101 | Not ported |
+
+| `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.cs` | 1200 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/XmlOverrideConflictAnalyzer.cs` | 1023 | Not ported |
+| `src/WitcherScriptMerger.Engine/LoadOrder/CustomLoadOrder.cs` | 1243 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.cs` | 1596 | Not ported |
+| `src/WitcherScriptMerger/Forms/MainForm.Layout.cs` | 1089 | Not ported |

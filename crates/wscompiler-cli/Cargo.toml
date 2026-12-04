@@ -1,0 +1,17 @@
+[package]
+name = "wscompiler-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "wscompiler_cli"
+path = "src/lib.rs"
+
+[dependencies]
+wscompiler-core.workspace = true
+serde_json.workspace = true
+
+[[bin]]
+name = "wscompiler"
+path = "src/main.rs"

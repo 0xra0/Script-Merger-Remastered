@@ -13,6 +13,13 @@ Script and resource merging for The Witcher 3 Remastered.
 See [BUILDING.txt](BUILDING.txt) for build and publish commands and the
 [compiler README](src/WSCompiler.Cli/README.md) for CLI commands and examples.
 
+## Rust port
+
+A native Rust/egui port is being developed alongside the C# reference. See
+[README-RUST.md](README-RUST.md), [PORTING.md](PORTING.md), and
+[PORT_STATUS.md](PORT_STATUS.md) for scope and verified progress. The Rust
+workspace is not yet a feature-complete replacement.
+
 Annotation Inspector is supplied with the runtime release as a separate tool.
 Its source is not included here.
 
