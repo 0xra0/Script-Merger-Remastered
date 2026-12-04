@@ -18,6 +18,8 @@ wscompiler-cli = { path = "crates/wscompiler-cli" }
 smr-engine = { path = "crates/smr-engine" }
 egui = "0.31"
 eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 flate2 = "1"
 sha2 = "0.10"
+quick-xml = "0.41"

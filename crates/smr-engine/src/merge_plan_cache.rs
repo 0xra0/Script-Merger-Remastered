@@ -1,24 +1,29 @@
 //! Deterministic merge-plan identity and safe composition primitives.
 //!
-//! This is the in-memory/cache-composition foundation from
-//! `BlobMergePlanCache.cs`. Persistent `SavedExecutionPlan` serialization and
-//! input/scope invalidation against `LoadedBlobMerge` are not yet ported.
+//! This contains the in-memory cache-composition foundation from
+//! `BlobMergePlanCache.cs`. Persistent saved-plan storage and conservative
+//! input/scope invalidation are implemented in `merge_plan_persistence.rs`;
+//! wiring the validation context into the full `LoadedBlobMerge` scanner remains
+//! an application integration task.
 
 use std::collections::{HashMap, HashSet};
 
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::blob_merging::MergeBodyComparison;
 use crate::merge_plan::{MergePlan, MergeSourceFile, PlannedFile};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "PascalCase")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SavedBodyComparison {
     pub key: String,
     pub mod_name: String,
     pub value: MergeBodyComparison,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[serde(rename_all = "PascalCase")]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MergeDependencyScope {
     pub mods: Vec<String>,
     pub changed_names: Vec<String>,

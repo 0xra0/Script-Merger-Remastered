@@ -10,6 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::fmt;
 use std::path::PathBuf;
+use serde::{Deserialize, Serialize};
 
 use crate::artifacts::BlobMergeArtifactCache;
 use crate::compiler_references::ResolvedCompilerReferences;
@@ -55,7 +56,8 @@ impl BlobBodyComparisonRequest {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "PascalCase")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MergeBodyComparison {
     /// Canonical identity of the original function declaration.
     pub input: String,

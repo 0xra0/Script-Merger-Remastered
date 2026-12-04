@@ -77,9 +77,13 @@ for test_name in [
 
 status = (ROOT / "PORT_STATUS.md").read_text()
 remaining = (ROOT / "REMAINING-port.md").read_text()
-assert "45 of 252" in status
-assert "Partial counterparts:** 5" in status
-assert "Ported source files:** 45" in remaining
-assert "Partial source files:** 5" in remaining
+complete_status = re.search(r"Complete C# source counterparts:\*\* (\d+) of 252", status)
+partial_status = re.search(r"Partial counterparts:\*\* (\d+)", status)
+complete_inventory = re.search(r"Ported source files:\*\* (\d+)", remaining)
+partial_inventory = re.search(r"Partial source files:\*\* (\d+)", remaining)
+assert complete_status and int(complete_status.group(1)) >= 45
+assert partial_status and int(partial_status.group(1)) >= 5
+assert complete_inventory and int(complete_inventory.group(1)) >= 45
+assert partial_inventory and int(partial_inventory.group(1)) >= 5
 
 print("Batch 021 static verification passed: RTTI-backed declaration catalog, inherited type/member dependency analysis, signature/body traversal and MergeDependencyScope.Create graph closure are represented.")

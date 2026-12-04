@@ -8,17 +8,44 @@ use wscompiler_core::{CancellationToken, CompilationResult, Compiler};
 
 pub mod artifacts;
 pub mod blob_comparison;
+pub mod blob_merge_check_cache;
+pub mod blob_merge_adoption;
+pub mod blob_merge_lifecycle;
+pub mod blob_merge_preflight;
 pub mod blob_merge_planning;
 pub mod blob_merging;
 pub mod compiler_references;
 pub mod declaration_catalog;
 pub mod merge_dependency_scope;
+pub mod merge_build;
 pub mod merge_plan;
 pub mod merge_plan_cache;
+pub mod merge_plan_persistence;
+pub mod merge_inventory;
+pub mod merge_inventory_store;
 pub mod merge_planner;
+pub mod vanilla_baseline;
+
+pub use blob_merge_adoption::{
+    BlobMergeAdoption, BlobMergeAdoptionContext, BlobMergeAdoptionError,
+};
 pub use declaration_catalog::DeclarationCatalog;
 
 pub use artifacts::{ArtifactCacheStats, BlobMergeArtifactCache};
+pub use blob_merge_check_cache::{
+    BlobMergeCheckCache, BlobMergeCheckCacheStats, BlobMergeCheckValidationContext,
+    BlobMergeReadiness, DeferredText, SavedBlobMergeChecks, SavedBlobMergeScope,
+    SavedBlobMergeSource,
+};
+pub use blob_merge_preflight::{
+    symbol_outputs as blob_merge_symbol_outputs, BlobMergePreflight, BlobMergePreflightRequest,
+    PreflightInspection, PreflightSourceState,
+};
+pub use blob_merge_lifecycle::{
+    AmbiguousMergeSource, BlobMergeChange, BlobMergeChangeKind, BlobMergeLifecycle,
+    BlobMergeLifecycleError, BlobMergeLifecycleState, BlobMergeModLoadSetting,
+    BlobRemovalScope, MergeSourceLocations,
+};
 pub use blob_comparison::{
     BlobMergeComparisonContext, BlobMergeComparisonFiles, BlobMergeComparisonFilesError,
     MAXIMUM_COMPARISON_PATH_LENGTH,
@@ -33,11 +60,17 @@ pub use blob_merging::{
     prepare_with_artifact_cache_without_progress as prepare_blob_body_comparisons_with_artifact_cache_without_progress,
     prepare_without_progress as prepare_blob_body_comparisons_without_progress,
     BlobBodyComparisonRequest, BlobPlanningCache, BodyComparisonError, MergeBodyComparison,
-    MergeConflict, MergeInputFile, MergeModule, MergeOption, MergePlan,
+    MergeConflict, MergeInputFile as BlobComparisonInputFile, MergeModule, MergeOption, MergePlan,
 };
 pub use compiler_references::{
     resolve_compiler_references, CompilerReferenceError, CompilerReferenceReadPath,
     CompilerReferenceSource, ResolvedCompilerReferences,
+};
+pub use merge_build::{
+    build as build_merge_candidate, describe_vanilla_baseline, hash_bytes as merge_hash_bytes,
+    hash_file as merge_hash_file, safe_path as safe_merge_path, verify_inputs as verify_merge_inputs,
+    BlobMergeManifest, MergeBuildError, MergeBuildResult, MergeBuildStage, MergeInputFile,
+    MergeOutputFile, VanillaBaseline, DEFAULT_COMPILED_NAME, DEFAULT_LOOSE_NAME, MANIFEST_SCHEMA,
 };
 pub use merge_plan::{
     item_key as merge_item_key, MergeChoice, MergeEdge, MergeNotice, MergeSourceFile, MergeWrapper,
@@ -47,9 +80,28 @@ pub use merge_plan_cache::{
     plan_identity as merge_plan_identity, CachedExecutionPlan, MergeDependencyScope,
     MergePlanCache, MergePlanCacheStats, PlanIdentityInputs, SavedBodyComparison,
 };
+pub use merge_inventory::{
+    find_unregistered_merge_outputs, is_path_absence_confirmed, InventoryChangeFlags,
+    InventoryFileHash, InventoryMerge, InventoryMergeKind, InventoryXmlError,
+    MergeInventorySnapshot, UnregisteredMergeOutput, UnregisteredOutputError,
+};
+pub use merge_inventory_store::{
+    source_hash_file as inventory_source_hash_file, MergeInventoryStore,
+    MergeInventoryStoreError,
+};
+pub use merge_plan_persistence::{
+    ChangedSourceFacts, CurrentPlanSource, PersistentExecutionPlanCache,
+    PersistentPlanCacheStats, PlanCacheValidationContext, SavedExecutionPlan,
+    SavedPlanScope, SavedPlanSource, MAXIMUM_SAVED_PLAN_BYTES,
+};
 pub use merge_planner::{
     loose_compilation_references, reference_mods, EnumRenumberingError, MergePlanner,
     MergePlannerError,
+};
+pub use vanilla_baseline::{
+    cached_entry_count as vanilla_baseline_cached_entry_count,
+    compact_inputs as compact_vanilla_inputs, matches as matches_vanilla_baseline,
+    within as vanilla_path_within,
 };
 
 pub const PRODUCT_NAME: &str = "Script Merger Remastered";
@@ -149,8 +201,8 @@ pub const PORTING_PROGRESS: &[PortingProgress] = &[
     },
     PortingProgress {
         area: PortingArea::FileIndex,
-        state: PortingState::NotStarted,
-        summary: "mod scanning, bundles, script symbols and dependency indexes",
+        state: PortingState::InProgress,
+        summary: "read-only MergeInventory XML projection, definite-path-absence checks and safe discovery of unregistered managed outputs; full mod scanning, bundle indexing, script symbols and dependency indexes pending",
     },
     PortingProgress {
         area: PortingArea::LoadOrder,
@@ -165,12 +217,12 @@ pub const PORTING_PROGRESS: &[PortingProgress] = &[
     PortingProgress {
         area: PortingArea::MergePlanning,
         state: PortingState::InProgress,
-        summary: "declaration/member conflict planning, explicit choices, wrapper order, typed defaults and recursive loose-caller compile closure; saved-plan validation and full preflight pending",
+        summary: "declaration/member conflict planning, explicit choices, wrapper order, typed defaults, recursive loose-caller compile closure, verified candidate building, vanilla baseline persistence, saved-plan persistence, partial blob-readiness cache and read-only inventory output discovery; live scanner integration and full preflight pending",
     },
     PortingProgress {
         area: PortingArea::BlobMerging,
         state: PortingState::InProgress,
-        summary: "round-trip-safe compiled method comparison is connected to the Rust compiler/decompiler APIs; blob preflight, conflict resolution and merge execution pending",
+        summary: "round-trip-safe compiled method comparison and persistent readiness-cache contracts are present; read-only inventory discovery is available, while live LoadedBlobMerge scanner integration, preflight, conflict resolution and merge execution remain pending",
     },
     PortingProgress {
         area: PortingArea::Workflows,

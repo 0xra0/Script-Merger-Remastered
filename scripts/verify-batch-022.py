@@ -40,7 +40,8 @@ for contract in [
 assert "Combine(" in layout
 assert "EnumRenumberingException" in enum_policy
 assert "pub mod merge_planner;" in lib
-assert "pub use merge_planner::{loose_compilation_references, reference_mods, EnumRenumberingError, MergePlanner, MergePlannerError};" in lib
+compact_lib = " ".join(lib.split())
+assert "pub use merge_planner::{ loose_compilation_references, reference_mods, EnumRenumberingError, MergePlanner, MergePlannerError, };" in compact_lib
 for item in ["MergePlan", "MergeModule", "MergeChoice", "PlannedFile"]:
     assert item in plan
 
@@ -59,11 +60,9 @@ for feature in [
 
 status = (ROOT / "PORT_STATUS.md").read_text(encoding="utf-8")
 remaining = (ROOT / "REMAINING-port.md").read_text(encoding="utf-8")
-assert "Current batch:** 022" in status
-assert "45 of 252" in status and "Partial counterparts:** 5" in status
-assert "Ported source files:** 45" in remaining
-assert "Partial source files:** 5" in remaining
-assert "Not-yet-ported source files:** 202" in remaining
+assert "Batch 022 details" in status
+assert "src/WitcherScriptMerger.Engine/Merging/MergePlan.cs" in remaining
+assert "Partial in batch 022" in remaining
 
 # Lightweight delimiter validation, ignoring Rust strings/comments. This is
 # only a structural sanity check and deliberately does not claim parsing/typechecking.

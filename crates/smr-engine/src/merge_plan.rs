@@ -1,9 +1,11 @@
 //! Merge-plan data contracts ported from `Merging/MergePlan.cs`.
 //!
 //! Merge-plan records and declaration identity helpers. The executable
-//! `MergePlanner` implementation lives in `merge_planner.rs`; merge execution,
-//! saved-plan validation and transactional preflight remain follow-up work.
+//! `MergePlanner` implementation lives in `merge_planner.rs`; live scanner
+//! integration for saved-plan validation and transactional preflight remain
+//! follow-up work.
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 use wscompiler_core::ast::{Item, SourceFile};
@@ -43,14 +45,16 @@ impl MergeModule {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "PascalCase")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MergeOption {
     pub id: String,
     pub mod_name: String,
     pub source: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "PascalCase")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MergeConflict {
     pub key: String,
     pub options: Vec<MergeOption>,
@@ -59,40 +63,46 @@ pub struct MergeConflict {
     pub inputs: Option<Vec<MergeOption>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "PascalCase")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MergeChoice {
     pub option: String,
     pub edited_source: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "PascalCase")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MergeNotice {
     pub code: String,
     pub subject: String,
     pub mods: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "PascalCase")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MergeWrapper {
     pub id: String,
     pub target: String,
     pub mod_name: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[serde(rename_all = "PascalCase")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct MergeEdge {
     pub consumer: String,
     pub provider: String,
     pub symbol: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[serde(rename_all = "PascalCase")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct MergeSourceFile {
     pub mod_name: String,
     pub path: String,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[serde(rename_all = "PascalCase")]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PlannedFile {
     pub path: String,
     pub items: Vec<Item>,
@@ -106,7 +116,8 @@ impl PlannedFile {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[serde(rename_all = "PascalCase")]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct MergePlan {
     pub files: Vec<PlannedFile>,
     pub conflicts: Vec<MergeConflict>,

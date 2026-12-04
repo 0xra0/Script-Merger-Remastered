@@ -1,23 +1,29 @@
 # Rust port status
 
-**Current batch:** 022 — executable merge planning, declaration/member conflict resolution, related loose-file selection and compile-dependency closure
-**Branch:** `rust-port-batch-022`
+**Current batch:** 031 — blob-merge readiness preflight and symbol-output indexing
+**Branch:** `rust-port-batch-022-local`
 **Source baseline:** uploaded Script Merger Remastered archive
-**Status:** the WitcherScript compiler has a source-level end-to-end Rust path through parsing, semantic validation, code generation, `.rsblob` assembly, compile/check CLI execution and a native egui compile/check screen. Recovery includes enum resolution, canonical AST writing, normalized blob comparison, method-level bytecode decompilation, deterministic document export and conservative blob recovery. The engine now includes round-trip-verified method-body comparison, persistent compressed disk artifact cache for body comparisons, compiler-reference discovery, comparison-file contracts, merge-plan data contracts, declaration keys, compiled-function path mapping, monotonic wrapper-selection helpers, deterministic Rust plan identities and safe composition of independent in-memory cached plans. The merge planner now builds deterministic plans for selected modules, related loose files, declaration/member conflicts, explicit choices, wrappers, output layout, enum-number protection and compile closure; loose callers are included through monotonic replanning, and retained defaults use typed fingerprints. Complete saved-plan validation, inventory, preflight, conflict adoption, transactional execution and other engine workflows remain incomplete. Compiler, recovery and engine differential validation remains incomplete.
+**Status:** the WitcherScript compiler has a source-level end-to-end Rust path through parsing, semantic validation, code generation, `.rsblob` assembly, compile/check CLI execution and a native egui compile/check screen. Recovery includes enum resolution, canonical AST writing, normalized blob comparison, method-level bytecode decompilation, deterministic document export and conservative blob recovery. The engine includes round-trip-verified method-body comparison, persistent compressed comparison artifacts, compiler-reference discovery, merge-plan contracts, declaration/member planning, wrapper ordering, candidate generation, input/output hashing, vanilla-baseline persistence, saved-plan persistence and a separate readiness-result cache. Batch 027 adds a read-only projection of the original `MergeInventory.xml`, preserves inventory read errors, ports definite path-absence checks and discovers unregistered outputs only inside validated managed mod roots while skipping filesystem links. Batch 028 adds XmlSerializer-shaped inventory output, preservation of the opaque `BlobMergeState` subtree, collection-category change flags, `MergeInventoryStore` read/save/hash-backfill behavior, recoverable temporary/backup replacement and the original C# xxHash32 source hash. Inventory conflict resolution, transaction-aware vanilla-baseline compaction, live `LoadedBlobMerge` scanner wiring, blob preflight, conflict-choice handling and transactional execution remain incomplete. Compiler, recovery and engine differential validation remains incomplete.
 
-## Repository inventory
+Batch 024 completes the `VanillaBaselineStore` cache lifecycle: deterministic PascalCase JSON entries, bounded cache reads, temporary-file writes with rename-based replacement, recoverable cache failures, compaction of vanilla `.ws` input hashes, recursive installed-file discovery, and re-hashing before a baseline is accepted. A missing or corrupt cache is rebuilt only when the current filesystem still matches the stored fingerprint. The API remains comparison-only and does not authorize writes to vanilla files. Nine regression tests are authored; Cargo and C# differential validation must be run on the user's development machine.
+
+Batch 025 adds the persistent `SavedExecutionPlan` record and Rust-specific plan artifact store. Reuse now has explicit validation for global input hashes, selected settings, scoped inventory, dependency-scope sources, output presence and inspected changes in unselected sources. Changed sources that cannot be inspected and sources with unknown Mod.IO state invalidate the cache. Fifteen regression tests are authored. Batch 026 adds the separate blob-merge readiness cache contract and selection filtering. Twelve regression tests are authored. Both caches still need live scanner integration and C# differential validation.
+
+Batch 027 ports a read-only inventory projection and the non-destructive discovery path from `Inventory/MergeInventory.cs`, `Inventory/MergeInventoryStore.cs`, `Inventory/PathAbsence.cs` and `Inventory/UnregisteredMergeOutputs.cs`. It parses the C# XmlSerializer-shaped inventory records, preserves malformed/unreadable inventory errors, exposes source-reference lookup/rename operations, confirms absence only on definite not-found errors, and scans only configured/known managed mod roots for unregistered `.ws`, `.xml`, `.bundle`, `.rsblob` and `metadata.store` outputs. The scanner refuses traversal paths, rejects linked managed roots and skips linked descendants. The XML writer, hash backfill, conflict-resolution logic and destructive `UnregisteredMergeOutputs.Remove` transaction are not ported. Fourteen regression tests are authored. A duplicate `blob_merge_check_cache` module/export declaration in the Batch 026 snapshot is also removed. Rust compilation and C# differential validation remain pending in this authoring environment.
+Batch 028 extends the inventory projection into a persistence layer. `MergeInventorySnapshot::to_xml` writes the C# XmlSerializer element order and IncludedMod attributes, preserves root namespace declarations and carries the opaque `BlobMergeState` subtree unchanged. `MergeInventoryStore` reads without overwriting malformed files, saves through a flushed temporary file with a recoverable `.bak`, and backfills missing `IncludedMod.Hash` values using the exact seed-zero xxHash32 algorithm and uppercase unpadded hexadecimal formatting from `Tools/Hasher.cs` and `Tools/xxHash.cs`. Collection add/remove operations expose the C# script/XML/bundle change flags. Twelve regression tests are authored. Transaction-aware vanilla baseline compaction, conflict resolution and C# differential validation remain pending; Cargo has not been run in this authoring environment.
+\n\n## Repository inventory
 
 | C# component | Files | C# lines | Rust status |
 |---|---:|---:|---|
 | `WSCompiler.Core` | 35 | 7,958 | Blob primitives, lexer/parser, RTTI/symbols, semantic validation, instruction emission, function code generation, `.rsblob` assembly and end-to-end compilation have Rust counterparts; differential validation pending |
 | `WSCompiler.Cli` | 3 | 325 | Option parsing, settings, compile/check/config execution, JSON/console results, cancellation and transactional output have Rust counterparts; differential validation pending |
-| `WitcherScriptMerger.Engine` | 123 | 28,897 | Round-trip-safe method-body comparison, artifact/reference foundations, dependency scope, partial executable merge planner and cache contracts; inventory, preflight, transaction and remaining workflows pending |
+| `WitcherScriptMerger.Engine` | 123 | 28,897 | Round-trip-safe method-body comparison, artifact/reference foundations, dependency scope, partial executable merge planner, cache contracts and read-only inventory/output discovery; inventory mutation, preflight, transaction and remaining workflows pending |
 | `WitcherScriptMerger` | 91 | 19,349 | egui shell and WitcherScript compiler screen; remaining operational screens pending |
 | **Total** | **252** | **56,529** | **Not complete** |
 
-## Ported implementation (batches 001–022)
+## Ported implementation (batches 001–031)
 
-**Complete C# source counterparts:** 45 of 252. **Partial counterparts:** 5. **Not yet ported:** 202. `BlobBodyComparisons.cs`, `BlobMergeComparison.cs`, `BlobPlanningCache.cs`, `MergeDependencyScope.cs`, `DeclarationCatalog.cs`, `RecoveredFileLayout.cs` and `EnumMergePolicy.cs` have Rust counterparts for their current source contracts. `BlobMergeArtifacts.cs`, `BlobMergeBuilder.cs`, `BlobMergePlanning.cs`, `BlobMergePlanCache.cs` and `MergePlan.cs` have focused partial counterparts; their remaining orchestration/dependency/persistence logic is outstanding. Differential validation is pending for all Rust ports.
+**Complete C# source counterparts:** 55 of 252. **Partial counterparts:** 10. **Not yet ported:** 187. `BlobBodyComparisons.cs`, `BlobMergeComparison.cs`, `BlobPlanningCache.cs`, `MergeDependencyScope.cs`, `DeclarationCatalog.cs`, `RecoveredFileLayout.cs`, `EnumMergePolicy.cs`, `MergeBuilder.cs`, `MergeDefaultValidation.cs`, `VanillaBaselineStore.cs`, `PathAbsence.cs`, `MergeSourceLocations.cs`, `BlobMergeLifecycle.cs` and `BlobMergeAdoption.cs` and `BlobMergeSymbolOutputs.cs` have source-level Rust counterparts. `BlobMergeArtifacts.cs`, `BlobMergeBuilder.cs`, `BlobMergePlanning.cs`, `BlobMergePlanCache.cs`, `BlobMergeCheckCache.cs`, `MergePlan.cs`, `MergeInventory.cs`, `MergeInventoryStore.cs` and `UnregisteredMergeOutputs.cs` and `BlobMergePreflight.cs` have focused partial counterparts. Batches 027–028 add XML parsing and XmlSerializer-shaped writing, opaque BlobMergeState preservation, change tracking, legacy xxHash32 source-hash backfill, recoverable inventory saving, safe unregistered-output discovery and definite path-absence checks. Batch 029 adds moved-source folder resolution, manifest-hash matching, ambiguity detection, lifecycle change classification and output-removal scopes. Batch 030 adds inventory-backed adoption of ordinary script merges, guarded output hashes and restoration of original contributing-mod ownership. Batch 031 adds complete symbol-output indexing and resolved-input preflight checks for selection failures, output ownership/collisions, edited prior compiled outputs and readiness projection. Full preflight orchestration, live scanner integration, conflict-choice adoption and merge transaction orchestration remain outstanding. Differential validation is pending for all Rust ports.
 
 - Added a Cargo workspace with `wscompiler-core`, `wscompiler-cli`, `smr-engine` and `smr-app`.
 - Ported `.rsblob` metadata/table reader and core data structures.
@@ -299,7 +305,7 @@ No byte-for-byte parity claim is made by the current port. The C# source remains
 
 ## Next batch
 
-Batch 023 should continue beyond the source-level planner into saved execution-plan validation, inventory integration and merge preflight. Then port conflict adoption and transactional blob output with rollback. Capture C# golden merge-plan fixtures and compare full deterministic source/plan outputs before claiming compatibility.
+Batch 026 should connect saved execution-plan validation to the live scan/index model, then continue into merge inventory integration and merge preflight. Then port conflict adoption and transactional blob output with rollback. Capture C# golden merge-plan fixtures and compare full deterministic source/plan outputs before claiming compatibility.
 
 ## Batch 017 details
 
@@ -382,3 +388,64 @@ Rust additions:
 The Rust artifact payload is a versioned binary record for the three-string `MergeBodyComparison` contract, stored in a SHA-256-prefixed GZip stream. Its engine fingerprint is intentionally distinct from the C# generic JSON artifact cache, so the two implementations do not attempt unsafe cross-reading. The fingerprint must be bumped if the Rust payload or comparison semantics change.
 
 Regression tests were authored for persistent round-trip, identity isolation, checksum corruption recovery, engine fingerprint invalidation, stale-engine pruning, SHA-256 known vectors, active blob references, disabled/retained loose references, path-boundary behavior, comparison labels, UTF-16 path fallback and temporary-file cleanup. Static checks pass. Cargo formatting/build/tests and C# differential execution remain unverified because this environment has no Rust/Cargo/.NET toolchain. Byte-for-byte compatibility is not established.
+
+
+## Batch 026 details
+
+Original C# component:
+
+- `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeCheckCache.cs` (426 lines): saved readiness records, source snapshots, settings/inventory/output fingerprints, changed-source relevance checks, bounded versioned JSON-envelope persistence and cache filtering.
+
+Rust additions:
+
+- `crates/smr-engine/src/blob_merge_check_cache.rs`: `DeferredText`, `BlobMergeReadiness`, `SavedBlobMergeSource`, `SavedBlobMergeScope`, `SavedBlobMergeChecks`, `BlobMergeCheckValidationContext` and `BlobMergeCheckCache`.
+- `crates/smr-engine/src/lib.rs`: public module and contract exports.
+- `scripts/verify-batch-026.py`: static source-contract and delimiter checks.
+
+Implemented:
+
+- PascalCase serializable readiness, deferred-message, source, scope and saved-result contracts.
+- Rust-specific version-1 JSON-envelope cache with SHA-256 payload integrity and a 32 MiB bound. It is intentionally not read-compatible with the C# version-4 cache because Rust output paths are root-relative and the record contract differs.
+- Cache path identity based on normalized Mods and inventory paths, plus a separate Rust semantic fingerprint.
+- Atomic temporary-file replacement and harmless cache-miss behavior for missing, oversized, malformed, mismatched or corrupt cache data.
+- Global validation of cache identity, Mods/vanilla/inventory roots, managed-inventory fingerprint, vanilla path snapshot, input hashes, interrupted-update state, unknown Mod.io state and managed output-path safety.
+- Per-selection validation of settings and inventory fingerprints, placement context, source identities/paths/input hashes, output presence and changed-source relevance.
+- Changed sources are retained only when their inspected declarations, mentions and paths are disjoint from the selection's dependency scope. Unknown/unreadable changed-source facts invalidate the affected result.
+- Recovery failures are retained only for mod names still represented by retained readiness results.
+
+Twelve regression tests cover PascalCase readiness serialization, disk round-trip, irrelevant/relevant/unreadable changed sources, unknown Mod.io state, settings/inventory invalidation, output presence and path containment, interrupted updates, corrupt envelopes, scope-source identity and recovery-failure filtering.
+
+Validation status: C# source is pinned and unchanged; static verification is provided by `scripts/verify-batch-026.py`. Cargo compilation, runtime tests and C# differential tests have not been executed in this authoring environment. The cache API is not yet connected to a live `LoadedBlobMerge` scanner; the scanner must provide current fingerprints and inspected changed-source facts. No C# cache-byte compatibility claim is made.
+
+## Batch 025 details
+
+`BlobMergePlanCache.cs` now has a Rust saved-plan persistence contract in `merge_plan_persistence.rs`. Planned AST data is serializable, cache payloads are SHA-256 checked and GZip compressed, and plan reuse validates global inputs, settings, scoped inventory, source identities/paths, managed output presence and inspected changed-source facts. The validation API is deliberately fail-closed when changed sources cannot be inspected. It is not yet connected to a full `LoadedBlobMerge` scanner. Fourteen regression tests are authored; runtime and C# differential validation remain pending.
+
+## Batch 023 details
+
+Original C# components completed:
+
+- `Merging/MergeBuilder.cs` — candidate directory creation, resolved-conflict and compiled-priority preconditions, output folder validation, input hash/absence checks, loose source writes, cached `.rsblob` reuse, compilation from planned sources, post-compile input revalidation, default preservation verification, output hashing and schema-4 manifest writing.
+- `Merging/MergeDefaultValidation.cs` — source and compiled default comparison after output generation, including binary defaults, recursive default nodes, state-class keys and struct defaults.
+
+Partial source component:
+
+- `Merging/VanillaBaselineStore.cs` — canonical vanilla baseline description and SHA-256 fingerprint generation are ported; cache persistence, compacting and installed-file revalidation remain outstanding.
+
+Rust additions:
+
+- `crates/smr-engine/src/merge_build.rs`: `MergeInputFile`, `MergeOutputFile`, `VanillaBaseline`, `BlobMergeManifest`, `MergeBuildResult`, `MergeBuildStage`, `MergeBuildError`, candidate `build`, streaming SHA-256, input verification, managed safe-path resolution, output-folder validation, default verification and vanilla baseline description.
+- `crates/smr-engine/src/lib.rs`: exports for the candidate builder and its contracts.
+- `Cargo.toml` / `crates/smr-engine/Cargo.toml`: serde and serde_json dependencies for the stable PascalCase manifest contract.
+
+Eight Rust regression tests cover SHA-256 casing, input hash/expected-absence/moved-path verification, absolute and parent path rejection, symlink traversal rejection, invalid output names and missing compiled priority, loose candidate/manifest creation, changed source-default rejection and stable vanilla baseline fingerprints.
+
+Validation status: the implementation was authored against the Batch 022 archive and its C# source. This authoring environment has no Rust/Cargo/.NET toolchain, so `cargo fmt`, `cargo check`, `cargo test` and C# differential checks have not been run here. No byte-for-byte or full workflow parity claim is made.
+
+
+Batch 029 ports `Merging/MergeSourceLocations.cs` and the non-mutating lifecycle logic from `BlobMerging/BlobMergeLifecycle.cs`. It resolves moved source folders by requiring every recorded `.ws`/`.rsblob` input hash to match, accepts suffix-only folder matches only when unique, validates journal-provided folder mappings, and translates manifest paths through the resolved locations. Lifecycle detection classifies missing/disabled/renamed/changed sources and missing outputs, preserves the original C# ordering of checks, detects renamed output folders, creates case-insensitive removal scopes, and provides recovery/description messages. The API accepts explicit applied-state/journal flags because `BlobMergeTransaction.ReadApplied` and journal recovery are not yet ported; it performs no filesystem mutation. Thirteen regression tests are authored. Cargo and .NET differential validation remain pending.
+
+
+Batch 030 ports `BlobMergeAdoption.cs` as a focused engine component. It adopts only ordinary script merges explicitly recorded in `MergeInventory.xml`, captures the current output hash as a guarded input, refuses unregistered or ambiguously owned outputs, replaces the temporary loose-output owner with the original contributing mod names, associates adopted merges by path or declaration identity, and combines previous/adopted output hashes case-insensitively. `BlobMergeAdoptionContext` is the subset of `LoadedBlobMerge` consumed by this component; it is not the full live scanner or workflow coordinator. Thirteen regression tests are authored. Cargo and .NET differential validation remain pending.
+
+Batch 031 ports `BlobMergeSymbolOutputs.Create` as a complete source-level counterpart and adds a focused, resolved-input preflight evaluator from `BlobMergePreflight.cs`. Symbol indexing covers class/type keys, state-machine scopes, scoped fields, nested defaults, class methods, annotated/global functions, annotated fields and enums, including the original component escaping and upper-invariant grouping. Preflight applies the C# selection failure ordering, rejects unknown/Mod.IO selections and failed recoveries, checks compiled placement presence, protects loose output paths against collisions unless a previous blob output or ordinary inventory record owns them, detects edited prior compiled outputs, and projects the resolved plan into `BlobMergeReadiness`. The Rust adapter receives a resolved plan, scanner source states and caller-supplied input fingerprint; it does not yet implement the Windows file index, `LoadedBlobMerge` preparation, connected-source recovery, linked conflict grouping, persisted scope validation or full scanner orchestration. Fifteen regression tests are authored. Cargo and .NET differential validation remain pending.

@@ -7,3 +7,6 @@ license.workspace = true
 [lib]
 name = "wscompiler_core"
 path = "src/lib.rs"
+
+[dependencies]
+serde.workspace = true

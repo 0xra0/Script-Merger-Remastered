@@ -5,6 +5,7 @@
 //! the original Windows/x64 implementation.
 
 use crate::bytecode::{read_vlq, BytecodeError};
+use serde::{Deserialize, Serialize};
 use std::error::Error;
 use std::fmt;
 use std::fs;
@@ -62,14 +63,16 @@ pub struct ScriptFunction {
     pub class: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "PascalCase")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ScriptDefault {
     pub property: String,
     pub value: String,
     pub children: Vec<ScriptDefaultNode>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "PascalCase")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ScriptDefaultNode {
     pub key: String,
     pub value: String,
