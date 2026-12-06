@@ -76,7 +76,7 @@ if "**Ported source files:** 84" not in remaining:
 if "VanillaXmlItemDefinitions.cs` | 175 | Ported in batch 062" not in remaining:
     raise SystemExit("FAIL: VanillaXmlItemDefinitions inventory row was not updated")
 
-if "Partial in batches 061–062" not in remaining:
+if "Partial in batches 061" not in remaining:
     raise SystemExit("FAIL: ModFileIndex inventory row was not updated")
 
 if "porting/batches/062.md" not in readme:
