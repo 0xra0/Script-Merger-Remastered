@@ -3,9 +3,9 @@
 This inventory is generated from the uploaded source archive. Eighty-four C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 152 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 88
+**Ported source files:** 89
 **Partial source files:** 19
-**Not-yet-ported source files:** 145
+**Not-yet-ported source files:** 144
 
 | Original C# file | Lines | Status |
 |---|---:|---|
