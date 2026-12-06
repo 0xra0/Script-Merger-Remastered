@@ -22,10 +22,7 @@ impl std::error::Error for ScriptSymbolKeyError {}
 
 /// Build the canonical escaped key for a function. An empty/whitespace scope
 /// is represented by the `Global` scope, matching the C# reference.
-pub fn script_symbol_function_key(
-    scope: &str,
-    name: &str,
-) -> Result<String, ScriptSymbolKeyError> {
+pub fn script_symbol_function_key(scope: &str, name: &str) -> Result<String, ScriptSymbolKeyError> {
     let scope = if scope.trim().is_empty() {
         "Global"
     } else {
@@ -149,8 +146,14 @@ mod tests {
 
     #[test]
     fn function_key_uses_global_scope_for_empty_scope() {
-        assert_eq!(script_symbol_function_key("", "Run").unwrap(), "Functions\\Global\\Run");
-        assert_eq!(script_symbol_function_key(" \t", "Run").unwrap(), "Functions\\Global\\Run");
+        assert_eq!(
+            script_symbol_function_key("", "Run").unwrap(),
+            "Functions\\Global\\Run"
+        );
+        assert_eq!(
+            script_symbol_function_key(" \t", "Run").unwrap(),
+            "Functions\\Global\\Run"
+        );
     }
 
     #[test]
@@ -171,9 +174,18 @@ mod tests {
 
     #[test]
     fn key_rejects_empty_and_whitespace_components() {
-        assert_eq!(script_symbol_key(&["Fields", "", "Health"]), Err(ScriptSymbolKeyError));
-        assert_eq!(script_symbol_key(&["Fields", " \t\n", "Health"]), Err(ScriptSymbolKeyError));
-        assert_eq!(script_symbol_function_key("Actor", "  "), Err(ScriptSymbolKeyError));
+        assert_eq!(
+            script_symbol_key(&["Fields", "", "Health"]),
+            Err(ScriptSymbolKeyError)
+        );
+        assert_eq!(
+            script_symbol_key(&["Fields", " \t\n", "Health"]),
+            Err(ScriptSymbolKeyError)
+        );
+        assert_eq!(
+            script_symbol_function_key("Actor", "  "),
+            Err(ScriptSymbolKeyError)
+        );
     }
 
     #[test]

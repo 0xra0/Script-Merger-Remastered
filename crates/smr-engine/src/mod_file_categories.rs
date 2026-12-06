@@ -237,8 +237,7 @@ pub fn all_categories() -> [&'static ModFileCategory; 8] {
 
 /// Match the C# `ReferenceEquals` checks, not merely equal category values.
 pub fn uses_dlc_runtime_order(category: &ModFileCategory) -> bool {
-    std::ptr::eq(category, &XML_DEFINITION_OVERRIDE)
-        || std::ptr::eq(category, &DLC_BUNDLE_RESOURCE)
+    std::ptr::eq(category, &XML_DEFINITION_OVERRIDE) || std::ptr::eq(category, &DLC_BUNDLE_RESOURCE)
 }
 
 #[cfg(test)]
@@ -279,16 +278,24 @@ mod tests {
     fn precompiled_category_uses_semantic_analysis_label_and_tooltip() {
         let category = category(CategoryId::PrecompiledScript);
         assert_eq!(category.display_name(), "Precompiled Script Symbols");
-        assert!(category.tool_tip_text().contains("Mod.io remains read-only."));
+        assert!(category
+            .tool_tip_text()
+            .contains("Mod.io remains read-only."));
         assert!(!category.is_supported());
         assert!(!category.is_bundled());
     }
 
     #[test]
     fn dlc_runtime_order_applies_only_to_the_two_reference_categories() {
-        assert!(uses_dlc_runtime_order(category(CategoryId::XmlDefinitionOverride)));
-        assert!(uses_dlc_runtime_order(category(CategoryId::DlcBundleResource)));
-        assert!(!uses_dlc_runtime_order(category(CategoryId::PrecompiledScript)));
+        assert!(uses_dlc_runtime_order(category(
+            CategoryId::XmlDefinitionOverride
+        )));
+        assert!(uses_dlc_runtime_order(category(
+            CategoryId::DlcBundleResource
+        )));
+        assert!(!uses_dlc_runtime_order(category(
+            CategoryId::PrecompiledScript
+        )));
         assert!(!uses_dlc_runtime_order(category(CategoryId::BundleText)));
     }
 
@@ -315,8 +322,14 @@ mod tests {
     #[test]
     fn custom_categories_keep_their_supplied_strings_without_localization() {
         let custom = ModFileCategory::new(42, "Custom", "Custom tooltip", true, false);
-        assert_eq!(custom.display_name_with(|_, _| "translated".to_owned()), "Custom");
-        assert_eq!(custom.tool_tip_text_with(|_, _| "translated".to_owned()), "Custom tooltip");
+        assert_eq!(
+            custom.display_name_with(|_, _| "translated".to_owned()),
+            "Custom"
+        );
+        assert_eq!(
+            custom.tool_tip_text_with(|_, _| "translated".to_owned()),
+            "Custom tooltip"
+        );
         assert_eq!(custom.to_string(), "Custom");
     }
 

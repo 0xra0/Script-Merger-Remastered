@@ -17,7 +17,9 @@ pub enum ModFilePathError {
 impl fmt::Display for ModFilePathError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::PathTooShort => f.write_str("The mod file path is shorter than the Mods directory prefix."),
+            Self::PathTooShort => {
+                f.write_str("The mod file path is shorter than the Mods directory prefix.")
+            }
             Self::MissingModNameSeparator => {
                 f.write_str("The mod file path does not contain a separator after the mod name.")
             }
@@ -96,7 +98,11 @@ fn has_directory_prefix(path: &str, directory: &str) -> bool {
 
 fn starts_with_ignore_case(value: &str, prefix: &str) -> bool {
     let prefix_chars = prefix.chars().count();
-    value.chars().take(prefix_chars).collect::<String>().to_lowercase()
+    value
+        .chars()
+        .take(prefix_chars)
+        .collect::<String>()
+        .to_lowercase()
         == prefix.to_lowercase()
 }
 
@@ -205,11 +211,8 @@ mod tests {
     #[test]
     fn unix_paths_are_supported() {
         assert_eq!(
-            get_mod_name_from_path(
-                "/game/mods/modA/content/scripts/player.ws",
-                "/game/mods",
-            )
-            .unwrap(),
+            get_mod_name_from_path("/game/mods/modA/content/scripts/player.ws", "/game/mods",)
+                .unwrap(),
             "modA"
         );
     }
@@ -241,11 +244,7 @@ mod tests {
     #[test]
     fn prefix_matching_preserves_the_csharp_startswith_contract() {
         assert_eq!(
-            get_mod_name_from_path(
-                r"C:\Games\ModsBackup\modA\file.ws",
-                r"C:\Games\Mods",
-            )
-            .unwrap(),
+            get_mod_name_from_path(r"C:\Games\ModsBackup\modA\file.ws", r"C:\Games\Mods",).unwrap(),
             "ackup"
         );
     }

@@ -157,8 +157,7 @@ impl BlobMergeAdoption {
             validate_relative_source_path(&normalized_path)?;
             let relative = format!(
                 "{}/content/scripts/{}",
-                context.loose_mod_name,
-                normalized_path
+                context.loose_mod_name, normalized_path
             );
             let physical = safe_path(context.mods_directory, Path::new(&relative))?;
             let hash = hash_file(&physical)?;
@@ -180,9 +179,9 @@ impl BlobMergeAdoption {
         plan: &MergePlan,
     ) -> Result<MergePlan, BlobMergeAdoptionError> {
         let mut output = plan.clone();
-        output.included_mods.retain(|name| {
-            !name.eq_ignore_ascii_case(context.loose_mod_name)
-        });
+        output
+            .included_mods
+            .retain(|name| !name.eq_ignore_ascii_case(context.loose_mod_name));
 
         for index in 0..output.files.len() {
             let file = output.files[index].clone();
@@ -228,8 +227,7 @@ impl BlobMergeAdoption {
                 let mut item_matches = false;
                 if !path_matches {
                     for item in &source.items {
-                        let key = item_key(item)
-                            .map_err(BlobMergeAdoptionError::InvalidItemKey)?;
+                        let key = item_key(item).map_err(BlobMergeAdoptionError::InvalidItemKey)?;
                         if keys.contains(&key) {
                             item_matches = true;
                             break;
@@ -315,7 +313,11 @@ fn normalize_relative(value: &str) -> String {
 }
 
 fn insert_ignore_ascii_case(map: &mut HashMap<String, String>, key: String, value: String) {
-    if let Some(existing) = map.keys().find(|existing| existing.eq_ignore_ascii_case(&key)).cloned() {
+    if let Some(existing) = map
+        .keys()
+        .find(|existing| existing.eq_ignore_ascii_case(&key))
+        .cloned()
+    {
         map.insert(existing, value);
     } else {
         map.insert(key, value);
@@ -323,7 +325,10 @@ fn insert_ignore_ascii_case(map: &mut HashMap<String, String>, key: String, valu
 }
 
 fn push_unique_ignore_ascii_case(values: &mut Vec<String>, value: String) {
-    if !values.iter().any(|existing| existing.eq_ignore_ascii_case(&value)) {
+    if !values
+        .iter()
+        .any(|existing| existing.eq_ignore_ascii_case(&value))
+    {
         values.push(value);
     }
 }
@@ -332,8 +337,8 @@ fn push_unique_ignore_ascii_case(values: &mut Vec<String>, value: String) {
 mod tests {
     use super::*;
     use crate::merge_inventory::InventoryFileHash;
-    use crate::merge_plan::{MergeSourceFile, MergePlan};
-    use wscompiler_core::ast::{SourceFile, FunctionDecl, FunctionSpecifiers, Item};
+    use crate::merge_plan::{MergePlan, MergeSourceFile};
+    use wscompiler_core::ast::{FunctionDecl, FunctionSpecifiers, Item, SourceFile};
 
     fn temp_dir(label: &str) -> PathBuf {
         let nonce = std::time::SystemTime::now()
@@ -419,10 +424,7 @@ mod tests {
     }
 
     fn module(loose: &str, path: &str, items: Vec<Item>) -> Vec<MergeModule> {
-        vec![MergeModule::new(
-            loose,
-            vec![SourceFile::new(path, items)],
-        )]
+        vec![MergeModule::new(loose, vec![SourceFile::new(path, items)])]
     }
 
     #[test]
@@ -468,11 +470,18 @@ mod tests {
             retained_adoptions: &[],
             previous_outputs: &previous,
         };
-        let actual = BlobMergeAdoption::prepare(&context, &plan_for(loose, "a.ws"), &BlobMergeAdoption::none()).unwrap();
+        let actual = BlobMergeAdoption::prepare(
+            &context,
+            &plan_for(loose, "a.ws"),
+            &BlobMergeAdoption::none(),
+        )
+        .unwrap();
         assert_eq!(actual.merges, vec![entry]);
         assert_eq!(actual.guards.len(), 1);
         assert_eq!(actual.guards[0].sha256, hash_file(&physical).unwrap());
-        assert!(actual.output_hashes.contains_key(&format!("{loose}/content/scripts/a.ws")));
+        assert!(actual
+            .output_hashes
+            .contains_key(&format!("{loose}/content/scripts/a.ws")));
         let _ = fs::remove_dir_all(root);
     }
 
@@ -494,7 +503,12 @@ mod tests {
             retained_adoptions: &[],
             previous_outputs: &previous,
         };
-        let error = BlobMergeAdoption::prepare(&context, &plan_for(loose, "a.ws"), &BlobMergeAdoption::none()).unwrap_err();
+        let error = BlobMergeAdoption::prepare(
+            &context,
+            &plan_for(loose, "a.ws"),
+            &BlobMergeAdoption::none(),
+        )
+        .unwrap_err();
         assert!(error.to_string().contains("already owns"));
         let _ = fs::remove_dir_all(root);
     }
@@ -523,8 +537,16 @@ mod tests {
             retained_adoptions: &[],
             previous_outputs: &previous,
         };
-        let error = BlobMergeAdoption::prepare(&context, &plan_for(loose, "a.ws"), &BlobMergeAdoption::none()).unwrap_err();
-        assert!(matches!(error, BlobMergeAdoptionError::AmbiguousOwnedMerge(_)));
+        let error = BlobMergeAdoption::prepare(
+            &context,
+            &plan_for(loose, "a.ws"),
+            &BlobMergeAdoption::none(),
+        )
+        .unwrap_err();
+        assert!(matches!(
+            error,
+            BlobMergeAdoptionError::AmbiguousOwnedMerge(_)
+        ));
         let _ = fs::remove_dir_all(root);
     }
 
@@ -555,8 +577,16 @@ mod tests {
             retained_adoptions: &[],
             previous_outputs: &previous,
         };
-        let error = BlobMergeAdoption::prepare(&context, &plan_for(loose, "a.ws"), &BlobMergeAdoption::none()).unwrap_err();
-        assert!(matches!(error, BlobMergeAdoptionError::MissingOwnedMerge(_)));
+        let error = BlobMergeAdoption::prepare(
+            &context,
+            &plan_for(loose, "a.ws"),
+            &BlobMergeAdoption::none(),
+        )
+        .unwrap_err();
+        assert!(matches!(
+            error,
+            BlobMergeAdoptionError::MissingOwnedMerge(_)
+        ));
         let _ = fs::remove_dir_all(root);
     }
 
@@ -575,7 +605,12 @@ mod tests {
             retained_adoptions: &retained,
             previous_outputs: &previous,
         };
-        let actual = BlobMergeAdoption::prepare(&context, &plan_for(loose, "a.ws"), &BlobMergeAdoption::none()).unwrap();
+        let actual = BlobMergeAdoption::prepare(
+            &context,
+            &plan_for(loose, "a.ws"),
+            &BlobMergeAdoption::none(),
+        )
+        .unwrap();
         assert!(actual.merges.is_empty());
         let _ = fs::remove_dir_all(root);
     }
@@ -664,7 +699,10 @@ mod tests {
             compile: false,
             owners: vec![],
         };
-        assert_eq!(adopted.for_file(&context, &file).unwrap()[0].relative_path, "original.ws");
+        assert_eq!(
+            adopted.for_file(&context, &file).unwrap()[0].relative_path,
+            "original.ws"
+        );
         let _ = fs::remove_dir_all(root);
     }
 
@@ -692,7 +730,9 @@ mod tests {
         };
         let outputs = adopted.replaceable_outputs(&context);
         assert_eq!(outputs.len(), 3);
-        assert!(outputs.iter().any(|(path, hash)| path.eq_ignore_ascii_case("mod000merged/content/scripts/a.ws") && hash == "NEW"));
+        assert!(outputs.iter().any(|(path, hash)| path
+            .eq_ignore_ascii_case("mod000merged/content/scripts/a.ws")
+            && hash == "NEW"));
         let _ = fs::remove_dir_all(root);
     }
 
@@ -725,7 +765,10 @@ mod tests {
                 &BlobMergeAdoption::none(),
             )
             .unwrap_err();
-            assert!(matches!(error, BlobMergeAdoptionError::Build(_)), "{path}: {error}");
+            assert!(
+                matches!(error, BlobMergeAdoptionError::Build(_)),
+                "{path}: {error}"
+            );
         }
         let _ = fs::remove_dir_all(root);
     }
@@ -748,7 +791,12 @@ mod tests {
             retained_adoptions: &[],
             previous_outputs: &previous,
         };
-        let error = BlobMergeAdoption::prepare(&context, &plan_for(loose, "a.ws"), &BlobMergeAdoption::none()).unwrap_err();
+        let error = BlobMergeAdoption::prepare(
+            &context,
+            &plan_for(loose, "a.ws"),
+            &BlobMergeAdoption::none(),
+        )
+        .unwrap_err();
         assert!(matches!(error, BlobMergeAdoptionError::Inventory(_)));
         let _ = fs::remove_dir_all(root);
     }

@@ -33,9 +33,9 @@ impl fmt::Display for ToolJobContextError {
             Self::JobDirectoryCannotBeOutputFile => {
                 formatter.write_str("The job directory cannot be used as an output file.")
             }
-            Self::JobDirectoryCannotBeCleared => formatter.write_str(
-                "The entire job directory cannot be cleared as a tool output.",
-            ),
+            Self::JobDirectoryCannotBeCleared => {
+                formatter.write_str("The entire job directory cannot be cleared as a tool output.")
+            }
             Self::JavaIsolationPathContainsQuote => {
                 formatter.write_str("Java isolation paths cannot contain quote characters.")
             }
@@ -77,9 +77,15 @@ impl fmt::Debug for ToolJobContext {
             .field("job_directory", &self.job_directory)
             .field("temp_directory", &self.temp_directory)
             .field("home_directory", &self.home_directory)
-            .field("roaming_app_data_directory", &self.roaming_app_data_directory)
+            .field(
+                "roaming_app_data_directory",
+                &self.roaming_app_data_directory,
+            )
             .field("local_app_data_directory", &self.local_app_data_directory)
-            .field("java_preferences_directory", &self.java_preferences_directory)
+            .field(
+                "java_preferences_directory",
+                &self.java_preferences_directory,
+            )
             .field("has_progress_callback", &self.progress.is_some())
             .finish()
     }
@@ -157,13 +163,29 @@ impl ToolJobContext {
         isolate_java: bool,
     ) -> Result<ProcessEnvironment, ToolJobContextError> {
         let mut environment = ProcessEnvironment::default();
-        environment.set("TEMP", Some(self.temp_directory.to_string_lossy().into_owned()));
-        environment.set("TMP", Some(self.temp_directory.to_string_lossy().into_owned()));
-        environment.set("HOME", Some(self.home_directory.to_string_lossy().into_owned()));
-        environment.set("USERPROFILE", Some(self.home_directory.to_string_lossy().into_owned()));
+        environment.set(
+            "TEMP",
+            Some(self.temp_directory.to_string_lossy().into_owned()),
+        );
+        environment.set(
+            "TMP",
+            Some(self.temp_directory.to_string_lossy().into_owned()),
+        );
+        environment.set(
+            "HOME",
+            Some(self.home_directory.to_string_lossy().into_owned()),
+        );
+        environment.set(
+            "USERPROFILE",
+            Some(self.home_directory.to_string_lossy().into_owned()),
+        );
         environment.set(
             "APPDATA",
-            Some(self.roaming_app_data_directory.to_string_lossy().into_owned()),
+            Some(
+                self.roaming_app_data_directory
+                    .to_string_lossy()
+                    .into_owned(),
+            ),
         );
         environment.set(
             "LOCALAPPDATA",
@@ -194,9 +216,9 @@ impl ToolJobContext {
         if relative_name.as_os_str().is_empty()
             || relative_name.to_string_lossy().trim().is_empty()
             || relative_name.is_absolute()
-            || relative_name.components().any(|component| {
-                matches!(component, Component::RootDir | Component::Prefix(_))
-            })
+            || relative_name
+                .components()
+                .any(|component| matches!(component, Component::RootDir | Component::Prefix(_)))
         {
             return Err(ToolJobContextError::InvalidArgument(
                 "A relative job path is required.".to_owned(),
@@ -394,11 +416,15 @@ mod tests {
         let root = temp_root("containment");
         let context = ToolJobContext::create(&root, None).unwrap();
         assert!(context.ensure_path_inside_job(root.join("child")).is_ok());
-        assert!(context.ensure_path_inside_job(root.with_file_name(format!(
-            "{}-sibling",
-            root.file_name().unwrap().to_string_lossy()
-        ))).is_err());
-        assert!(context.ensure_path_inside_job(root.parent().unwrap()).is_err());
+        assert!(context
+            .ensure_path_inside_job(root.with_file_name(format!(
+                "{}-sibling",
+                root.file_name().unwrap().to_string_lossy()
+            )))
+            .is_err());
+        assert!(context
+            .ensure_path_inside_job(root.parent().unwrap())
+            .is_err());
         let _ = fs::remove_dir_all(root);
     }
 

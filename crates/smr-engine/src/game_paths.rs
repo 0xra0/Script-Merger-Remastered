@@ -126,15 +126,19 @@ impl GamePaths {
     }
 
     pub fn bundles_directory(&self) -> Option<String> {
-        self.game_directory()
-            .map(|game| Path::new(game).join(BUNDLE_BASE).to_string_lossy().into_owned())
+        self.game_directory().map(|game| {
+            Path::new(game)
+                .join(BUNDLE_BASE)
+                .to_string_lossy()
+                .into_owned()
+        })
     }
 
     /// `EnsureModsDirectory`: creates the Mods directory when it is missing.
     pub fn ensure_mods_directory(&self) -> std::io::Result<String> {
-        let mods = self
-            .mods_directory()
-            .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "no mods directory"))?;
+        let mods = self.mods_directory().ok_or_else(|| {
+            std::io::Error::new(std::io::ErrorKind::NotFound, "no mods directory")
+        })?;
 
         if !Path::new(&mods).exists() {
             std::fs::create_dir_all(&mods)?;
@@ -199,10 +203,7 @@ mod tests {
 
     #[test]
     fn ensure_mods_directory_creates_the_folder() {
-        let base = std::env::temp_dir().join(format!(
-            "smr-game-paths-{}",
-            std::process::id()
-        ));
+        let base = std::env::temp_dir().join(format!("smr-game-paths-{}", std::process::id()));
         let mods = base.join("Mods");
         let _ = std::fs::remove_dir_all(&base);
 

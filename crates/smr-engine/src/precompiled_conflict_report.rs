@@ -93,9 +93,10 @@ pub fn has_precompiled_conflict_report(file: &PrecompiledConflictReportFile) -> 
             .enabled_sources
             .iter()
             .filter(|index| {
-                file.input.mods.get(**index).is_some_and(|source| {
-                    source.has_precompiled_priority_conflict_definition()
-                })
+                file.input
+                    .mods
+                    .get(**index)
+                    .is_some_and(|source| source.has_precompiled_priority_conflict_definition())
             })
             .count()
             > 1
@@ -104,14 +105,13 @@ pub fn has_precompiled_conflict_report(file: &PrecompiledConflictReportFile) -> 
 /// Format the reports in the same phases as C# `PrecompiledConflictReport.Format`:
 /// scoped members, grouped blocked wrappers/bypassed loose sources, then
 /// competing compiled definitions.
-pub fn format_precompiled_conflict_reports(
-    files: &[PrecompiledConflictReportFile],
-) -> Vec<String> {
+pub fn format_precompiled_conflict_reports(files: &[PrecompiledConflictReportFile]) -> Vec<String> {
     let mut reports = Vec::new();
 
-    for file in files.iter().filter(|file| {
-        file.analysis.is_scoped_member && file.analysis.has_conflict
-    }) {
+    for file in files
+        .iter()
+        .filter(|file| file.analysis.is_scoped_member && file.analysis.has_conflict)
+    {
         reports.push(scoped_member_report(file, files));
     }
 
@@ -180,10 +180,7 @@ fn blocked_groups(symbols: &[usize], files: &[PrecompiledConflictReportFile]) ->
     groups
 }
 
-fn blocked_group_report(
-    group: &BlockedGroup,
-    files: &[PrecompiledConflictReportFile],
-) -> String {
+fn blocked_group_report(group: &BlockedGroup, files: &[PrecompiledConflictReportFile]) -> String {
     let compiled: Vec<usize> = group
         .files
         .iter()
@@ -199,9 +196,7 @@ fn blocked_group_report(
     let first = &files[group.files[0]];
     let body = body_name(first);
     let mixed = !compiled.is_empty() && !loose.is_empty();
-    let mut sections = vec![format!(
-        "Compiled script conflict — {body}"
-    )];
+    let mut sections = vec![format!("Compiled script conflict — {body}")];
 
     if group.key.merge_available && mixed {
         sections.push(first.merge_guidance.clone().unwrap_or_default());
@@ -210,11 +205,26 @@ fn blocked_group_report(
     }
 
     if !compiled.is_empty() {
-        add_compiled_sections(&mut sections, &compiled, &body, group.key.merge_available, mixed, first, files);
+        add_compiled_sections(
+            &mut sections,
+            &compiled,
+            &body,
+            group.key.merge_available,
+            mixed,
+            first,
+            files,
+        );
     }
 
     if !loose.is_empty() {
-        sections.push(loose_section(&loose, &body, group.key.merge_available, mixed, first, files));
+        sections.push(loose_section(
+            &loose,
+            &body,
+            group.key.merge_available,
+            mixed,
+            first,
+            files,
+        ));
     }
 
     sections.join(PARAGRAPH_BREAK)
@@ -237,12 +247,28 @@ fn add_compiled_sections(
             .winning_body
             .is_some_and(|source| is_mod_io(&files[*index], source))
     });
-    let movable = blocked_wrappers(compiled, |file, source| is_mod_io(file, source) == mod_io_body, files);
-    let fixed = blocked_wrappers(compiled, |file, source| is_mod_io(file, source) != mod_io_body, files);
+    let movable = blocked_wrappers(
+        compiled,
+        |file, source| is_mod_io(file, source) == mod_io_body,
+        files,
+    );
+    let fixed = blocked_wrappers(
+        compiled,
+        |file, source| is_mod_io(file, source) != mod_io_body,
+        files,
+    );
 
     if !movable.is_empty() {
         let function_list = function_list(&movable, files);
-        let remedy = movable_remedy(&movable, mod_io_body, body, merge_available, mixed, first, files);
+        let remedy = movable_remedy(
+            &movable,
+            mod_io_body,
+            body,
+            merge_available,
+            mixed,
+            first,
+            files,
+        );
         sections.push(format!(
             "{body} prevents the following mods' compiled additions from running:{NEWLINE}{function_list}{PARAGRAPH_BREAK}{remedy}"
         ));
@@ -411,7 +437,10 @@ fn scoped_member_report(
         unavailable_guidance(file, visible)
     };
     let title = if defaults {
-        format!("Competing script starting values — {}", file.input.relative_path)
+        format!(
+            "Competing script starting values — {}",
+            file.input.relative_path
+        )
     } else {
         format!("Competing script fields — {}", file.input.relative_path)
     };
@@ -420,9 +449,17 @@ fn scoped_member_report(
     } else {
         "These mods define the same field differently, or add it more than once. Independent fields can coexist; these definitions need resolving."
     };
-    let names = name_list(file.analysis.scoped_member_sources.iter().filter_map(|index| {
-        file.input.mods.get(*index).map(|source| source.name.as_str())
-    }));
+    let names = name_list(
+        file.analysis
+            .scoped_member_sources
+            .iter()
+            .filter_map(|index| {
+                file.input
+                    .mods
+                    .get(*index)
+                    .map(|source| source.name.as_str())
+            }),
+    );
 
     [title, format!("{explanation}{NEWLINE}{names}"), remedy].join(PARAGRAPH_BREAK)
 }
@@ -447,7 +484,10 @@ fn unavailable_guidance(
 }
 
 fn has_enum_conflict_report_from_analysis(file: &PrecompiledConflictReportFile) -> bool {
-    file.input.relative_path.get(..6).is_some_and(|prefix| prefix.eq_ignore_ascii_case("Enums\\"))
+    file.input
+        .relative_path
+        .get(..6)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("Enums\\"))
         && file.analysis.enum_conflict_sources.len() > 1
 }
 
@@ -457,9 +497,10 @@ fn enabled_priority_definitions(file: &PrecompiledConflictReportFile) -> Vec<usi
         .iter()
         .copied()
         .filter(|index| {
-            file.input.mods.get(*index).is_some_and(|source| {
-                source.has_precompiled_priority_conflict_definition()
-            })
+            file.input
+                .mods
+                .get(*index)
+                .is_some_and(|source| source.has_precompiled_priority_conflict_definition())
         })
         .collect()
 }
@@ -474,7 +515,12 @@ fn body_name(file: &PrecompiledConflictReportFile) -> String {
     } else {
         enabled_priority_definitions(file)
             .iter()
-            .filter_map(|index| file.input.mods.get(*index).map(|source| source.name.as_str()))
+            .filter_map(|index| {
+                file.input
+                    .mods
+                    .get(*index)
+                    .map(|source| source.name.as_str())
+            })
             .collect()
     };
     ordered_names(names).join(", ")
@@ -501,10 +547,7 @@ fn is_mod_io(file: &PrecompiledConflictReportFile, source_index: usize) -> bool 
     is_mod_io_source(&projected, setting)
 }
 
-fn function_list(
-    items: &[(usize, Vec<usize>)],
-    files: &[PrecompiledConflictReportFile],
-) -> String {
+fn function_list(items: &[(usize, Vec<usize>)], files: &[PrecompiledConflictReportFile]) -> String {
     let mut ordered = items.to_vec();
     ordered.sort_by(|left, right| {
         ordinal_ignore_case_cmp(
@@ -521,7 +564,10 @@ fn function_list(
                 "    - {}{NEWLINE}{}",
                 file.input.relative_path,
                 name_list(sources.iter().filter_map(|index| {
-                    file.input.mods.get(*index).map(|source| source.name.as_str())
+                    file.input
+                        .mods
+                        .get(*index)
+                        .map(|source| source.name.as_str())
                 }))
                 .lines()
                 .map(|line| format!("    {line}"))
@@ -544,7 +590,10 @@ fn name_list<'a>(names: impl IntoIterator<Item = &'a str>) -> String {
 fn ordered_names<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<String> {
     let mut unique: Vec<String> = Vec::new();
     for name in names {
-        if !unique.iter().any(|existing| existing.eq_ignore_ascii_case(name)) {
+        if !unique
+            .iter()
+            .any(|existing| existing.eq_ignore_ascii_case(name))
+        {
             unique.push(name.to_owned());
         }
     }
@@ -556,7 +605,10 @@ fn ordered_names<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<String> {
 }
 
 fn sort_name(name: &str) -> &str {
-    if name.get(..3).is_some_and(|prefix| prefix.eq_ignore_ascii_case("mod")) {
+    if name
+        .get(..3)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("mod"))
+    {
         &name[3..]
     } else {
         name
@@ -620,7 +672,10 @@ mod tests {
         }
     }
 
-    fn report_file(input: ModFileConflictInput, analysis: ModFileConflictAnalysis) -> PrecompiledConflictReportFile {
+    fn report_file(
+        input: ModFileConflictInput,
+        analysis: ModFileConflictAnalysis,
+    ) -> PrecompiledConflictReportFile {
         PrecompiledConflictReportFile::new(input, analysis)
     }
 
@@ -649,7 +704,10 @@ mod tests {
     #[test]
     fn has_report_requires_precompiled_category_and_multiple_mods() {
         let mut item = report_file(
-            input("Functions\\F", vec![source("modA", 4, 0, false), source("modB", 4, 0, false)]),
+            input(
+                "Functions\\F",
+                vec![source("modA", 4, 0, false), source("modB", 4, 0, false)],
+            ),
             analysis(&[0, 1], &[0, 1], &[], &[], &[], None, false, true),
         );
         assert!(has_precompiled_conflict_report(&item));
@@ -663,7 +721,10 @@ mod tests {
     #[test]
     fn scoped_member_report_lists_sources_and_uses_merge_guidance() {
         let item = report_file(
-            input("Fields\\CActor\\health", vec![source("modZ", 1, 0, false), source("modA", 1, 0, false)]),
+            input(
+                "Fields\\CActor\\health",
+                vec![source("modZ", 1, 0, false), source("modA", 1, 0, false)],
+            ),
             analysis(&[0, 1], &[], &[], &[], &[0, 1], None, true, true),
         )
         .with_merge_guidance("Merge-ready guidance");
@@ -677,7 +738,10 @@ mod tests {
     #[test]
     fn defaults_report_uses_starting_value_wording() {
         let item = report_file(
-            input("Defaults\\CActor\\health", vec![source("modA", 1, 0, false), source("modB", 1, 0, false)]),
+            input(
+                "Defaults\\CActor\\health",
+                vec![source("modA", 1, 0, false), source("modB", 1, 0, false)],
+            ),
             analysis(&[0, 1], &[], &[], &[], &[0, 1], None, true, true),
         );
         let reports = format_precompiled_conflict_reports(&[item]);
@@ -689,7 +753,10 @@ mod tests {
     fn blocked_wrapper_report_splits_mod_io_and_conventional_groups() {
         let first_input = input(
             "Functions\\CActor\\Tick",
-            vec![source("modBody [Mod.io #1]", 4, 0, true), source("modWrapper", 128, 0, false)],
+            vec![
+                source("modBody [Mod.io #1]", 4, 0, true),
+                source("modWrapper", 128, 0, false),
+            ],
         );
         let first = report_file(
             first_input,
@@ -712,17 +779,27 @@ mod tests {
             analysis(&[0, 1], &[0], &[1], &[], &[], Some(0), false, true),
         );
         let reports = format_precompiled_conflict_reports(&[item]);
-        assert!(reports[0].contains("move the listed mods ahead of modBody [Mod.io #1] in the mod.io load order"));
+        assert!(reports[0].contains(
+            "move the listed mods ahead of modBody [Mod.io #1] in the mod.io load order"
+        ));
     }
 
     #[test]
     fn bypassed_loose_changes_are_reported_and_warn_priority_is_insufficient() {
         let item = report_file(
-            input("Functions\\CActor\\Tick", vec![source("modBody", 4, 0, false), source("modLoose", 0, 4, false)]),
+            input(
+                "Functions\\CActor\\Tick",
+                vec![
+                    source("modBody", 4, 0, false),
+                    source("modLoose", 0, 4, false),
+                ],
+            ),
             analysis(&[0, 1], &[0], &[], &[1], &[], Some(0), false, true),
         );
         let reports = format_precompiled_conflict_reports(&[item]);
-        assert!(reports[0].contains("modBody's compiled version prevents these loose-script changes from running"));
+        assert!(reports[0].contains(
+            "modBody's compiled version prevents these loose-script changes from running"
+        ));
         assert!(reports[0].contains("Changing priority cannot restore these loose-script changes."));
         assert!(reports[0].contains("modLoose"));
     }
@@ -730,19 +807,35 @@ mod tests {
     #[test]
     fn mixed_blocked_and_loose_report_shows_merge_guidance_once() {
         let item = report_file(
-            input("Functions\\CActor\\Tick", vec![source("modBody", 4, 0, false), source("modWrapper", 128, 0, false), source("modLoose", 0, 4, false)]),
+            input(
+                "Functions\\CActor\\Tick",
+                vec![
+                    source("modBody", 4, 0, false),
+                    source("modWrapper", 128, 0, false),
+                    source("modLoose", 0, 4, false),
+                ],
+            ),
             analysis(&[0, 1, 2], &[0], &[1], &[2], &[], Some(0), false, true),
         )
         .with_merge_guidance("Create a selected merge first.");
         let reports = format_precompiled_conflict_reports(&[item]);
-        assert_eq!(reports[0].matches("Create a selected merge first.").count(), 1);
+        assert_eq!(
+            reports[0].matches("Create a selected merge first.").count(),
+            1
+        );
         assert!(reports[0].contains("This priority change does not restore loose-script changes."));
     }
 
     #[test]
     fn competing_versions_report_uses_mod_io_guidance() {
         let item = report_file(
-            input("Types\\CActor", vec![source("modA [Mod.io #1]", 4, 0, true), source("modB [Mod.io #2]", 4, 0, true)]),
+            input(
+                "Types\\CActor",
+                vec![
+                    source("modA [Mod.io #1]", 4, 0, true),
+                    source("modB [Mod.io #2]", 4, 0, true),
+                ],
+            ),
             analysis(&[0, 1], &[0, 1], &[], &[], &[], None, false, true),
         );
         let reports = format_precompiled_conflict_reports(&[item]);
@@ -753,17 +846,27 @@ mod tests {
     #[test]
     fn competing_versions_report_explains_mixed_mod_io_and_conventional_sources() {
         let item = report_file(
-            input("Types\\CActor", vec![source("modA [Mod.io #1]", 4, 0, true), source("modB", 4, 0, false)]),
+            input(
+                "Types\\CActor",
+                vec![
+                    source("modA [Mod.io #1]", 4, 0, true),
+                    source("modB", 4, 0, false),
+                ],
+            ),
             analysis(&[0, 1], &[0, 1], &[], &[], &[], None, false, true),
         );
         let reports = format_precompiled_conflict_reports(&[item]);
-        assert!(reports[0].contains("An enabled mod.io version has priority over conventional versions."));
+        assert!(reports[0]
+            .contains("An enabled mod.io version has priority over conventional versions."));
     }
 
     #[test]
     fn unavailable_guidance_points_to_visible_blocking_enum_report() {
         let blocked = report_file(
-            input("Functions\\CActor\\Tick", vec![source("modA", 4, 0, false), source("modB", 128, 0, false)]),
+            input(
+                "Functions\\CActor\\Tick",
+                vec![source("modA", 4, 0, false), source("modB", 128, 0, false)],
+            ),
             analysis(&[0, 1], &[0], &[1], &[], &[], Some(0), false, true),
         )
         .with_blocking_enum("EWeaponType")
@@ -785,7 +888,10 @@ mod tests {
     #[test]
     fn unavailable_guidance_falls_back_when_enum_report_is_not_visible() {
         let item = report_file(
-            input("Functions\\CActor\\Tick", vec![source("modA", 4, 0, false), source("modB", 128, 0, false)]),
+            input(
+                "Functions\\CActor\\Tick",
+                vec![source("modA", 4, 0, false), source("modB", 128, 0, false)],
+            ),
             analysis(&[0, 1], &[0], &[1], &[], &[], Some(0), false, true),
         )
         .with_blocking_enum("EWeaponType")
@@ -797,11 +903,23 @@ mod tests {
     #[test]
     fn grouped_reports_are_sorted_by_body_name_and_paths_are_sorted_case_insensitively() {
         let b = report_file(
-            input("Functions\\Z.ws", vec![source("modBBody", 1, 0, false), source("modBLoose", 0, 1, false)]),
+            input(
+                "Functions\\Z.ws",
+                vec![
+                    source("modBBody", 1, 0, false),
+                    source("modBLoose", 0, 1, false),
+                ],
+            ),
             analysis(&[0, 1], &[0], &[], &[1], &[], Some(0), false, true),
         );
         let a = report_file(
-            input("Functions\\a.ws", vec![source("modABody", 1, 0, false), source("modALoose", 0, 1, false)]),
+            input(
+                "Functions\\a.ws",
+                vec![
+                    source("modABody", 1, 0, false),
+                    source("modALoose", 0, 1, false),
+                ],
+            ),
             analysis(&[0, 1], &[0], &[], &[1], &[], Some(0), false, true),
         );
         let reports = format_precompiled_conflict_reports(&[b, a]);
@@ -813,21 +931,32 @@ mod tests {
     #[test]
     fn merge_guidance_is_prepended_for_single_kind_reports() {
         let item = report_file(
-            input("Functions\\CActor\\Tick", vec![source("modBody", 4, 0, false), source("modLoose", 0, 4, false)]),
+            input(
+                "Functions\\CActor\\Tick",
+                vec![
+                    source("modBody", 4, 0, false),
+                    source("modLoose", 0, 4, false),
+                ],
+            ),
             analysis(&[0, 1], &[0], &[], &[1], &[], Some(0), false, true),
         )
         .with_merge_guidance("Merge readiness details.");
         let reports = format_precompiled_conflict_reports(&[item]);
         // The fixture has no blocked wrapper, so this is the non-mixed form:
         // C# prepends the guidance to the section remedy with a single space.
-        assert!(reports[0].contains("Merge readiness details. Changing priority cannot restore these loose-script changes."));
+        assert!(reports[0].contains(
+            "Merge readiness details. Changing priority cannot restore these loose-script changes."
+        ));
         assert_eq!(reports[0].matches("Merge readiness details.").count(), 1);
     }
 
     #[test]
     fn ordinary_file_entries_do_not_generate_precompiled_reports() {
         let mut item = report_file(
-            input("scripts\\foo.ws", vec![source("modA", 4, 0, false), source("modB", 4, 0, false)]),
+            input(
+                "scripts\\foo.ws",
+                vec![source("modA", 4, 0, false), source("modB", 4, 0, false)],
+            ),
             analysis(&[0, 1], &[0, 1], &[], &[], &[], None, false, true),
         );
         item.input.category = CategoryId::Script;
@@ -843,7 +972,13 @@ mod tests {
     #[test]
     fn mod_io_detection_uses_external_identity_and_name_marker() {
         let item = report_file(
-            input("Types\\CActor", vec![source("plain", 4, 0, true), source("modX [Mod.io #42]", 4, 0, false)]),
+            input(
+                "Types\\CActor",
+                vec![
+                    source("plain", 4, 0, true),
+                    source("modX [Mod.io #42]", 4, 0, false),
+                ],
+            ),
             analysis(&[0, 1], &[0, 1], &[], &[], &[], None, false, true),
         );
         assert!(is_mod_io(&item, 0));

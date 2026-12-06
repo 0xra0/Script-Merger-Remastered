@@ -209,9 +209,8 @@ pub fn report(files: &[EnumConflictFile]) -> Vec<String> {
                 .collect::<Vec<_>>()
                 .join(newline);
 
-            let mut text = format!(
-                "Compiled enum additions — {relative_enum_path}{newline}{newline}"
-            );
+            let mut text =
+                format!("Compiled enum additions — {relative_enum_path}{newline}{newline}");
             text.push_str(concat!(
                 "These mods assign the same number to different options. ",
                 "If they pass those options between mods, one option can be mistaken for another:",
@@ -287,10 +286,22 @@ mod tests {
         let definition = RsBlobEnumDefinition {
             name: "EExample".to_owned(),
             members: vec![
-                RsBlobEnumMember { name: "Existing".to_owned(), value: 1 },
-                RsBlobEnumMember { name: "Explicit".to_owned(), value: 4 },
-                RsBlobEnumMember { name: "AutoA".to_owned(), value: i32::MAX },
-                RsBlobEnumMember { name: "AutoB".to_owned(), value: i32::MAX },
+                RsBlobEnumMember {
+                    name: "Existing".to_owned(),
+                    value: 1,
+                },
+                RsBlobEnumMember {
+                    name: "Explicit".to_owned(),
+                    value: 4,
+                },
+                RsBlobEnumMember {
+                    name: "AutoA".to_owned(),
+                    value: i32::MAX,
+                },
+                RsBlobEnumMember {
+                    name: "AutoB".to_owned(),
+                    value: i32::MAX,
+                },
             ],
         };
         let baseline = HashMap::from([
@@ -307,8 +318,14 @@ mod tests {
         let definition = RsBlobEnumDefinition {
             name: "EExample".to_owned(),
             members: vec![
-                RsBlobEnumMember { name: "Explicit".to_owned(), value: 0 },
-                RsBlobEnumMember { name: "Automatic".to_owned(), value: i32::MAX },
+                RsBlobEnumMember {
+                    name: "Explicit".to_owned(),
+                    value: 0,
+                },
+                RsBlobEnumMember {
+                    name: "Automatic".to_owned(),
+                    value: i32::MAX,
+                },
             ],
         };
         let result = added_members(&definition, &HashMap::new()).unwrap();
@@ -319,10 +336,16 @@ mod tests {
     fn baseline_names_are_case_sensitive() {
         let definition = RsBlobEnumDefinition {
             name: "EExample".to_owned(),
-            members: vec![RsBlobEnumMember { name: "existing".to_owned(), value: i32::MAX }],
+            members: vec![RsBlobEnumMember {
+                name: "existing".to_owned(),
+                value: i32::MAX,
+            }],
         };
         let baseline = HashMap::from([("Existing".to_owned(), 0)]);
-        assert_eq!(added_members(&definition, &baseline).unwrap(), vec![addition("existing", 1)]);
+        assert_eq!(
+            added_members(&definition, &baseline).unwrap(),
+            vec![addition("existing", 1)]
+        );
     }
 
     #[test]
@@ -330,20 +353,34 @@ mod tests {
         let definition = RsBlobEnumDefinition {
             name: "EExample".to_owned(),
             members: vec![
-                RsBlobEnumMember { name: "Auto".to_owned(), value: i32::MAX },
-                RsBlobEnumMember { name: "Auto".to_owned(), value: i32::MAX },
+                RsBlobEnumMember {
+                    name: "Auto".to_owned(),
+                    value: i32::MAX,
+                },
+                RsBlobEnumMember {
+                    name: "Auto".to_owned(),
+                    value: i32::MAX,
+                },
             ],
         };
-        assert_eq!(added_members(&definition, &HashMap::new()).unwrap(), vec![addition("Auto", 0)]);
+        assert_eq!(
+            added_members(&definition, &HashMap::new()).unwrap(),
+            vec![addition("Auto", 0)]
+        );
     }
 
     #[test]
     fn explicit_members_are_not_returned_as_additions() {
         let definition = RsBlobEnumDefinition {
             name: "EExample".to_owned(),
-            members: vec![RsBlobEnumMember { name: "Explicit".to_owned(), value: 12 }],
+            members: vec![RsBlobEnumMember {
+                name: "Explicit".to_owned(),
+                value: 12,
+            }],
         };
-        assert!(added_members(&definition, &HashMap::new()).unwrap().is_empty());
+        assert!(added_members(&definition, &HashMap::new())
+            .unwrap()
+            .is_empty());
     }
 
     #[test]
@@ -402,7 +439,10 @@ mod tests {
         let file = file(
             "Enums\\EExample",
             vec![
-                source("modA", Some(vec![addition("Light", 1), addition("Heavy", 2)])),
+                source(
+                    "modA",
+                    Some(vec![addition("Light", 1), addition("Heavy", 2)]),
+                ),
                 source("modB", Some(vec![addition("Bright", 1)])),
                 source("modC", Some(vec![addition("Dark", 3)])),
             ],
@@ -515,7 +555,10 @@ mod tests {
             vec![
                 source("modC", Some(vec![addition("Dark", 3)])),
                 source("modB", Some(vec![addition("Heavy", 1)])),
-                source("modA", Some(vec![addition("Light", 1), addition("Medium", 2)])),
+                source(
+                    "modA",
+                    Some(vec![addition("Light", 1), addition("Medium", 2)]),
+                ),
                 source("modD", Some(vec![addition("Light", 9)])),
             ],
         );
@@ -548,8 +591,14 @@ mod tests {
     fn added_member_allocation_handles_empty_baseline() {
         let definition = RsBlobEnumDefinition {
             name: "EExample".to_owned(),
-            members: vec![RsBlobEnumMember { name: "Auto".to_owned(), value: i32::MAX }],
+            members: vec![RsBlobEnumMember {
+                name: "Auto".to_owned(),
+                value: i32::MAX,
+            }],
         };
-        assert_eq!(added_members(&definition, &HashMap::new()).unwrap(), vec![addition("Auto", 0)]);
+        assert_eq!(
+            added_members(&definition, &HashMap::new()).unwrap(),
+            vec![addition("Auto", 0)]
+        );
     }
 }

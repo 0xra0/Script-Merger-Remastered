@@ -50,7 +50,10 @@ impl fmt::Display for BundleFileError {
             Self::InvalidArgument(message)
             | Self::InvalidData(message)
             | Self::NotFound(message) => formatter.write_str(message),
-            Self::UnsupportedCodec { resource_path, codec } => write!(
+            Self::UnsupportedCodec {
+                resource_path,
+                codec,
+            } => write!(
                 formatter,
                 "Bundle resource '{resource_path}' uses unsupported compression codec {codec}."
             ),
@@ -125,9 +128,7 @@ pub fn normalize_resource_path(resource_path: &str) -> Result<String, BundleFile
 
     let normalized = resource_path.trim().replace('/', "\\");
     let bytes = normalized.as_bytes();
-    let has_drive_prefix = bytes.len() >= 2
-        && bytes[0].is_ascii_alphabetic()
-        && bytes[1] == b':';
+    let has_drive_prefix = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
 
     if normalized.starts_with('\\')
         || has_drive_prefix
@@ -412,8 +413,7 @@ fn read_entry_payload(
 ) -> Result<Vec<u8>, BundleFileError> {
     let length = entry.length as usize;
     let packed_length = entry.packed_length as usize;
-    if length > MAXIMUM_RESOURCE_SIZE
-        || (entry.codec != 0 && packed_length > MAXIMUM_RESOURCE_SIZE)
+    if length > MAXIMUM_RESOURCE_SIZE || (entry.codec != 0 && packed_length > MAXIMUM_RESOURCE_SIZE)
     {
         return Err(BundleFileError::InvalidData(format!(
             "Bundle resource '{}' exceeds the {} byte extraction limit.",
@@ -488,13 +488,15 @@ fn decode_lz4_block(
     while source_offset < source.len() {
         let token = source[source_offset];
         source_offset += 1;
-        let literal_length = read_extended_length(
-            source,
-            &mut source_offset,
-            usize::from(token >> 4),
-        )?;
+        let literal_length =
+            read_extended_length(source, &mut source_offset, usize::from(token >> 4))?;
         ensure_available(source.len(), source_offset, literal_length, "LZ4 literal")?;
-        ensure_available(destination.len(), destination_offset, literal_length, "LZ4 output")?;
+        ensure_available(
+            destination.len(),
+            destination_offset,
+            literal_length,
+            "LZ4 output",
+        )?;
         destination[destination_offset..destination_offset + literal_length]
             .copy_from_slice(&source[source_offset..source_offset + literal_length]);
         source_offset += literal_length;
@@ -517,16 +519,18 @@ fn decode_lz4_block(
             )));
         }
 
-        let match_length = read_extended_length(
-            source,
-            &mut source_offset,
-            usize::from(token & 0x0f),
-        )?
-        .checked_add(4)
-        .ok_or_else(|| {
-            BundleFileError::InvalidData("LZ4 match length overflowed.".to_owned())
-        })?;
-        ensure_available(destination.len(), destination_offset, match_length, "LZ4 output")?;
+        let match_length =
+            read_extended_length(source, &mut source_offset, usize::from(token & 0x0f))?
+                .checked_add(4)
+                .ok_or_else(|| {
+                    BundleFileError::InvalidData("LZ4 match length overflowed.".to_owned())
+                })?;
+        ensure_available(
+            destination.len(),
+            destination_offset,
+            match_length,
+            "LZ4 output",
+        )?;
 
         for _ in 0..match_length {
             destination[destination_offset] = destination[destination_offset - match_offset];
@@ -778,7 +782,10 @@ mod tests {
             "a/../b",
             "a/",
         ] {
-            assert!(normalize_resource_path(path).is_err(), "accepted unsafe path {path:?}");
+            assert!(
+                normalize_resource_path(path).is_err(),
+                "accepted unsafe path {path:?}"
+            );
         }
     }
 
@@ -877,7 +884,10 @@ mod tests {
         .unwrap();
         let resources = read_resources(&path, ["CONTENT/b.ws", "content/c.ws"]).unwrap();
         assert_eq!(
-            resources.iter().map(|item| item.path.as_str()).collect::<Vec<_>>(),
+            resources
+                .iter()
+                .map(|item| item.path.as_str())
+                .collect::<Vec<_>>(),
             vec!["content\\b.ws", "content\\c.ws"]
         );
         assert_eq!(resources[0].content.as_slice(), b"B");
@@ -920,7 +930,9 @@ mod tests {
         let path = directory.join("lz4.bundle");
         fs::write(&path, bundle(&[entry], 304)).unwrap();
         assert_eq!(
-            read_resources(&path, ["overlap.ws"]).unwrap()[0].content.as_slice(),
+            read_resources(&path, ["overlap.ws"]).unwrap()[0]
+                .content
+                .as_slice(),
             b"abcabcabc"
         );
         fs::remove_dir_all(directory).unwrap();
@@ -944,7 +956,9 @@ mod tests {
         let path = directory.join("lz4-extended.bundle");
         fs::write(&path, bundle(&[entry], 304)).unwrap();
         assert_eq!(
-            read_resources(&path, ["extended.ws"]).unwrap()[0].content.as_slice(),
+            read_resources(&path, ["extended.ws"]).unwrap()[0]
+                .content
+                .as_slice(),
             content
         );
         fs::remove_dir_all(directory).unwrap();
@@ -1025,7 +1039,11 @@ mod tests {
         let directory = temp_dir();
         let bundle_path = directory.join("extract.bundle");
         let output_root = directory.join("output");
-        fs::write(&bundle_path, bundle(&[raw("content\\scripts\\a.ws", b"script")], 304)).unwrap();
+        fs::write(
+            &bundle_path,
+            bundle(&[raw("content\\scripts\\a.ws", b"script")], 304),
+        )
+        .unwrap();
         let output = extract_resource(&bundle_path, "content/scripts/a.ws", &output_root).unwrap();
         assert!(output.starts_with(&output_root));
         assert_eq!(
@@ -1063,8 +1081,10 @@ mod tests {
 
     #[test]
     fn empty_resource_requests_return_without_opening_the_bundle() {
-        assert!(read_resources("this-file-does-not-exist.bundle", Vec::<String>::new())
-            .unwrap()
-            .is_empty());
+        assert!(
+            read_resources("this-file-does-not-exist.bundle", Vec::<String>::new())
+                .unwrap()
+                .is_empty()
+        );
     }
 }

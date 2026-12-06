@@ -119,7 +119,10 @@ impl MergeSourceLocations {
                 ));
             }
 
-            let current = matching.first().copied().or_else(|| prefixed.first().copied());
+            let current = matching
+                .first()
+                .copied()
+                .or_else(|| prefixed.first().copied());
             if let Some((name, _)) = current {
                 result.insert(case_key(mod_name), name.clone());
             }
@@ -178,7 +181,10 @@ impl MergeSourceLocations {
                 || current.is_empty()
                 || current.contains('/')
                 || current.contains('\\')
-                || Path::new(current).file_name().and_then(|name| name.to_str()) != Some(current.as_str())
+                || Path::new(current)
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    != Some(current.as_str())
                 || current == "."
                 || current == ".."
             {
@@ -208,14 +214,17 @@ fn read_mod_folders(root: &Path) -> Result<Vec<(String, PathBuf)>, BlobMergeLife
         let name = entry.file_name().to_string_lossy().into_owned();
         result.push((name, entry.path()));
     }
-    result.sort_by(|left, right| left.0.to_ascii_lowercase().cmp(&right.0.to_ascii_lowercase()));
+    result.sort_by(|left, right| {
+        left.0
+            .to_ascii_lowercase()
+            .cmp(&right.0.to_ascii_lowercase())
+    });
     Ok(result)
 }
 
 fn is_script_path(path: &Path) -> bool {
     let value = path.to_string_lossy();
-    value.ends_with_ignore_ascii_case(".ws")
-        || value.ends_with_ignore_ascii_case(".rsblob")
+    value.ends_with_ignore_ascii_case(".ws") || value.ends_with_ignore_ascii_case(".rsblob")
 }
 
 fn file_exists_for_csharp(path: &Path) -> bool {
@@ -336,12 +345,9 @@ impl BlobRemovalScope {
             } else {
                 scope.mods.insert(case_key(&change.mod_name));
             }
-            scope.removed_mods.extend(
-                change
-                    .removed_mods
-                    .iter()
-                    .map(|name| case_key(name)),
-            );
+            scope
+                .removed_mods
+                .extend(change.removed_mods.iter().map(|name| case_key(name)));
         }
         scope
     }
@@ -432,7 +438,9 @@ impl BlobMergeLifecycle {
         state: BlobMergeLifecycleState,
         settings: &[BlobMergeModLoadSetting],
     ) -> Result<Option<BlobMergeChange>, BlobMergeLifecycleError> {
-        Ok(Self::find_changes(manifest, state, settings)?.into_iter().next())
+        Ok(Self::find_changes(manifest, state, settings)?
+            .into_iter()
+            .next())
     }
 
     /// Find all source/output changes for an already-applied manifest.
@@ -501,9 +509,10 @@ impl BlobMergeLifecycle {
                 continue;
             }
 
-            let explicitly_disabled = settings.iter().find(|setting| {
-                setting.mod_name.eq_ignore_ascii_case(&name)
-            }).is_some_and(|setting| setting.is_enabled == Some(false));
+            let explicitly_disabled = settings
+                .iter()
+                .find(|setting| setting.mod_name.eq_ignore_ascii_case(&name))
+                .is_some_and(|setting| setting.is_enabled == Some(false));
 
             if !name.starts_with_ignore_ascii_case("mod") || explicitly_disabled {
                 let mut change = BlobMergeChange::new(
@@ -572,9 +581,7 @@ impl BlobMergeLifecycle {
 
         for output in &manifest.outputs {
             let path = safe_path(mods_directory, &output.path)?;
-            if confirmed_absence(&path)
-                && !is_renamed_output(mods_directory, &output.path)?
-            {
+            if confirmed_absence(&path) && !is_renamed_output(mods_directory, &output.path)? {
                 let mut change = BlobMergeChange::new(
                     BlobMergeChangeKind::MissingOutput,
                     "",
@@ -666,8 +673,7 @@ fn is_renamed_output(
 fn confirmed_absence(path: &Path) -> bool {
     match fs::symlink_metadata(path) {
         Err(error) => {
-            error.kind() == io::ErrorKind::NotFound
-                || error.kind() == io::ErrorKind::NotADirectory
+            error.kind() == io::ErrorKind::NotFound || error.kind() == io::ErrorKind::NotADirectory
         }
         Ok(_) => false,
     }
@@ -826,7 +832,11 @@ mod tests {
     fn moved_source_is_located_by_all_recorded_script_hashes() {
         let root = temp_dir("moved");
         let mods = root.join("Mods");
-        let moved = write(&mods, "backup-modSource/content/scripts/input.ws", b"source");
+        let moved = write(
+            &mods,
+            "backup-modSource/content/scripts/input.ws",
+            b"source",
+        );
         let original = mods.join("modSource/content/scripts/input.ws");
         let mut manifest = manifest(&mods);
         manifest.inputs.push(MergeInputFile::new(
@@ -862,10 +872,7 @@ mod tests {
         ));
         assert_eq!(hash_file(&first).unwrap(), hash_file(&second).unwrap());
         let error = MergeSourceLocations::find(&manifest).unwrap_err();
-        assert!(matches!(
-            error,
-            BlobMergeLifecycleError::AmbiguousSource(_)
-        ));
+        assert!(matches!(error, BlobMergeLifecycleError::AmbiguousSource(_)));
         assert!(BlobMergeLifecycle::recovery_message(&error).contains("saved originals were kept"));
         fs::remove_dir_all(root).unwrap();
     }
@@ -874,7 +881,11 @@ mod tests {
     fn changed_suppressed_input_is_reported() {
         let root = temp_dir("changed");
         let mods = root.join("Mods");
-        let suppressed = write(&mods, "modSource/content/scripts/input.ws.smr-disabled", b"original");
+        let suppressed = write(
+            &mods,
+            "modSource/content/scripts/input.ws.smr-disabled",
+            b"original",
+        );
         let original = mods.join("modSource/content/scripts/input.ws");
         let mut manifest = manifest(&mods);
         manifest.inputs.push(
@@ -894,7 +905,11 @@ mod tests {
     fn restored_original_input_is_reported_as_changed() {
         let root = temp_dir("restored");
         let mods = root.join("Mods");
-        write(&mods, "modSource/content/scripts/input.ws.smr-disabled", b"original");
+        write(
+            &mods,
+            "modSource/content/scripts/input.ws.smr-disabled",
+            b"original",
+        );
         write(&mods, "modSource/content/scripts/input.ws", b"restored");
         let original = mods.join("modSource/content/scripts/input.ws");
         let suppressed = mods.join("modSource/content/scripts/input.ws.smr-disabled");
@@ -946,11 +961,15 @@ mod tests {
                 && change.output.as_deref() == Some("modMerged/content/scripts/out.ws")
         }));
 
-        write(&mods, "disabled-modMerged/content/scripts/out.ws", b"output");
+        write(
+            &mods,
+            "disabled-modMerged/content/scripts/out.ws",
+            b"output",
+        );
         let changes = BlobMergeLifecycle::find_changes(&manifest, state(), &[]).unwrap();
-        assert!(!changes.iter().any(|change| {
-            change.kind == BlobMergeChangeKind::MissingOutput
-        }));
+        assert!(!changes
+            .iter()
+            .any(|change| { change.kind == BlobMergeChangeKind::MissingOutput }));
         fs::remove_dir_all(root).unwrap();
     }
 

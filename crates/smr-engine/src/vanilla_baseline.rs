@@ -219,7 +219,9 @@ fn cache_path(inventory: &Path, fingerprint: &str) -> Result<PathBuf, MergeBuild
     })?;
     safe_path(
         parent,
-        Path::new("Data").join("Vanilla Baselines").join(format!("{fingerprint}.json")),
+        Path::new("Data")
+            .join("Vanilla Baselines")
+            .join(format!("{fingerprint}.json")),
     )
 }
 
@@ -446,7 +448,6 @@ mod tests {
             .unwrap()
     }
 
-
     #[test]
     fn cache_json_matches_system_text_json_default_escaping() {
         let entries = vec![Entry {
@@ -584,7 +585,10 @@ mod tests {
         fs::write(&file, "class A {}\n").unwrap();
         let inputs = vec![input(&file)];
         let baseline = baseline(&vanilla, &inputs, &mods);
-        let changed = vec![MergeInputFile::new(file.to_string_lossy().into_owned(), "00")];
+        let changed = vec![MergeInputFile::new(
+            file.to_string_lossy().into_owned(),
+            "00",
+        )];
         let inventory = root.join("state").join("MergeInventory.xml");
 
         assert!(matches!(

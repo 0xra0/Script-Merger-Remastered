@@ -127,11 +127,8 @@ impl BundleListingCache {
         let mut cache = Self::new(cache_directory)?;
         let executable_hash = sha256_file(&absolute_lexical_path(executable_path.as_ref())?)?;
         let companion_hash = sha256_file(&absolute_lexical_path(companion_path.as_ref())?)?;
-        cache.tool_fingerprint = composite_hash(&[
-            NATIVE_TOOL_FINGERPRINT,
-            &executable_hash,
-            &companion_hash,
-        ]);
+        cache.tool_fingerprint =
+            composite_hash(&[NATIVE_TOOL_FINGERPRINT, &executable_hash, &companion_hash]);
         Ok(cache)
     }
 
@@ -515,7 +512,10 @@ pub enum BundleScanError {
     InvalidWorkerCount,
     MissingBundle(PathBuf),
     Cache(BundleListingCacheError),
-    Listing { bundle_path: PathBuf, message: String },
+    Listing {
+        bundle_path: PathBuf,
+        message: String,
+    },
     WorkerPanicked,
 }
 
@@ -531,8 +531,15 @@ impl fmt::Display for BundleScanError {
                 path.display()
             ),
             Self::Cache(error) => write!(formatter, "{error}"),
-            Self::Listing { bundle_path, message } => {
-                write!(formatter, "Unable to list bundle '{}': {message}", bundle_path.display())
+            Self::Listing {
+                bundle_path,
+                message,
+            } => {
+                write!(
+                    formatter,
+                    "Unable to list bundle '{}': {message}",
+                    bundle_path.display()
+                )
             }
             Self::WorkerPanicked => formatter.write_str("A bundle scan worker panicked."),
         }
@@ -800,7 +807,9 @@ mod tests {
         write_bundle(&bundle, "scripts\\player.ws");
         let cache = BundleListingCache::new(root.join("cache")).unwrap();
         let first = cache
-            .get_or_create(&bundle, |_| -> Result<Vec<String>, String> { Ok(Vec::new()) })
+            .get_or_create(&bundle, |_| -> Result<Vec<String>, String> {
+                Ok(Vec::new())
+            })
             .unwrap();
         let cache_file = fs::read_dir(cache.cache_directory())
             .unwrap()
@@ -811,7 +820,9 @@ mod tests {
         fs::write(&cache_file, b"not-json").unwrap();
 
         let second = cache
-            .get_or_create(&bundle, |_| -> Result<Vec<String>, String> { Ok(Vec::new()) })
+            .get_or_create(&bundle, |_| -> Result<Vec<String>, String> {
+                Ok(Vec::new())
+            })
             .unwrap();
         assert!(!second.cache_hit);
         assert_eq!(first.paths, second.paths);
@@ -825,11 +836,15 @@ mod tests {
         write_bundle(&bundle, "scripts\\before.ws");
         let cache = BundleListingCache::new(root.join("cache")).unwrap();
         let first = cache
-            .get_or_create(&bundle, |_| -> Result<Vec<String>, String> { Ok(Vec::new()) })
+            .get_or_create(&bundle, |_| -> Result<Vec<String>, String> {
+                Ok(Vec::new())
+            })
             .unwrap();
         write_bundle(&bundle, "scripts\\after.ws");
         let second = cache
-            .get_or_create(&bundle, |_| -> Result<Vec<String>, String> { Ok(Vec::new()) })
+            .get_or_create(&bundle, |_| -> Result<Vec<String>, String> {
+                Ok(Vec::new())
+            })
             .unwrap();
 
         assert!(!second.cache_hit);
@@ -847,24 +862,18 @@ mod tests {
         fs::write(&bundle, b"legacy bundle").unwrap();
         fs::write(&executable, b"tool version one").unwrap();
         fs::write(&companion, b"companion").unwrap();
-        let cache = BundleListingCache::with_tool_files(
-            root.join("cache"),
-            &executable,
-            &companion,
-        )
-        .unwrap();
+        let cache =
+            BundleListingCache::with_tool_files(root.join("cache"), &executable, &companion)
+                .unwrap();
         let first = cache
             .get_or_create(&bundle, |_| -> Result<Vec<String>, String> {
                 Ok(vec!["scripts\\legacy.ws".to_owned()])
             })
             .unwrap();
         fs::write(&executable, b"tool version two").unwrap();
-        let changed_cache = BundleListingCache::with_tool_files(
-            root.join("cache"),
-            &executable,
-            &companion,
-        )
-        .unwrap();
+        let changed_cache =
+            BundleListingCache::with_tool_files(root.join("cache"), &executable, &companion)
+                .unwrap();
         let second = changed_cache
             .get_or_create(&bundle, |_| -> Result<Vec<String>, String> {
                 Ok(vec!["scripts\\legacy.ws".to_owned()])

@@ -112,14 +112,10 @@ pub fn analyze_mod_file_conflicts(
     let is_scoped_member = is_scoped_member_path(&input.relative_path);
     let precompiled = build_precompiled_analysis(input);
     let normalized_sources = precompiled.source_indices.clone();
-    let conflict_sources = map_source_indices(
-        &precompiled.analysis.conflict_sources,
-        &normalized_sources,
-    );
-    let enabled_sources = map_source_indices(
-        &precompiled.analysis.enabled_sources,
-        &normalized_sources,
-    );
+    let conflict_sources =
+        map_source_indices(&precompiled.analysis.conflict_sources, &normalized_sources);
+    let enabled_sources =
+        map_source_indices(&precompiled.analysis.enabled_sources, &normalized_sources);
     let blocked_loose_wrappers = map_source_indices(
         &precompiled.analysis.blocked_loose_wrappers,
         &normalized_sources,
@@ -136,10 +132,7 @@ pub fn analyze_mod_file_conflicts(
         &precompiled.analysis.bypassed_loose_sources,
         &normalized_sources,
     );
-    let body_sources = map_source_indices(
-        &precompiled.analysis.body_sources,
-        &normalized_sources,
-    );
+    let body_sources = map_source_indices(&precompiled.analysis.body_sources, &normalized_sources);
     let winning_body = precompiled
         .analysis
         .winning_body
@@ -150,17 +143,15 @@ pub fn analyze_mod_file_conflicts(
         .copied()
         .filter(|index| {
             let source = &input.mods[*index];
-            source.has_precompiled_script_definition()
-                || !source.is_loose_script_vanilla_equivalent
+            source.has_precompiled_script_definition() || !source.is_loose_script_vanilla_equivalent
         })
         .collect::<Vec<_>>();
 
-    let scoped_member_conflict =
-        if is_scoped_member {
-            scoped_member_conflict(input, &scoped_member_sources)?
-        } else {
-            false
-        };
+    let scoped_member_conflict = if is_scoped_member {
+        scoped_member_conflict(input, &scoped_member_sources)?
+    } else {
+        false
+    };
 
     let enum_sources = if input.category == CategoryId::PrecompiledScript
         && is_enum_path(&input.relative_path)
@@ -187,17 +178,13 @@ pub fn analyze_mod_file_conflicts(
         scoped_member_conflict
             && scoped_member_sources
                 .iter()
-                .filter(|index| {
-                    input.mods[**index].has_precompiled_script_definition()
-                })
+                .filter(|index| input.mods[**index].has_precompiled_script_definition())
                 .count()
                 > 1
     } else {
         conflict_sources
             .iter()
-            .filter(|index| {
-                input.mods[**index].has_precompiled_priority_conflict_definition()
-            })
+            .filter(|index| input.mods[**index].has_precompiled_priority_conflict_definition())
             .count()
             > 1
     };
@@ -228,8 +215,7 @@ pub fn analyze_mod_file_conflicts(
 
     let xml_override_suppressed = input.category == CategoryId::XmlDefinitionOverride
         && input.load_order_valid != Some(false)
-        && (input.xml_override_policy_suppresses_conflict
-            || input.xml_has_no_active_variant_pair);
+        && (input.xml_override_policy_suppresses_conflict || input.xml_has_no_active_variant_pair);
 
     let has_conflict = if xml_override_suppressed {
         false
@@ -602,7 +588,13 @@ mod tests {
         let mut input = file(
             "Functions\\CActor\\Tick",
             CategoryId::PrecompiledScript,
-            vec![body, loose_wrapper, blob_wrapper, compatible_wrapper, loose_definition],
+            vec![
+                body,
+                loose_wrapper,
+                blob_wrapper,
+                compatible_wrapper,
+                loose_definition,
+            ],
         );
         input.load_order_valid = Some(true);
         input.load_order = Some(vec![
@@ -685,7 +677,10 @@ mod tests {
     fn enum_conflict_uses_numeric_name_collisions_and_enabled_settings() {
         let mut first = source("modA");
         first.precompiled_script_kinds = ScriptSymbolKind::ENUM_DEFINITION;
-        first.enum_additions = Some(vec![EnumAddition { name: "Light".into(), compiled_value: 1 }]);
+        first.enum_additions = Some(vec![EnumAddition {
+            name: "Light".into(),
+            compiled_value: 1,
+        }]);
         let mut second = source("modB");
         second.precompiled_script_kinds = ScriptSymbolKind::ENUM_DEFINITION;
         second.enum_additions = Some(vec![EnumAddition {
@@ -716,7 +711,10 @@ mod tests {
     fn enum_members_with_different_values_do_not_conflict() {
         let mut first = source("modA");
         first.precompiled_script_kinds = ScriptSymbolKind::ENUM_DEFINITION;
-        first.enum_additions = Some(vec![EnumAddition { name: "Light".into(), compiled_value: 1 }]);
+        first.enum_additions = Some(vec![EnumAddition {
+            name: "Light".into(),
+            compiled_value: 1,
+        }]);
         let mut second = source("modB");
         second.precompiled_script_kinds = ScriptSymbolKind::ENUM_DEFINITION;
         second.enum_additions = Some(vec![EnumAddition {

@@ -28,9 +28,7 @@ pub enum ScopedScriptMemberError {
 impl fmt::Display for ScopedScriptMemberError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidTypeMetadata => {
-                f.write_str("Invalid compiled field type metadata.")
-            }
+            Self::InvalidTypeMetadata => f.write_str("Invalid compiled field type metadata."),
             Self::DefaultConversion(message) => f.write_str(message),
             Self::SourceExpression(message) => f.write_str(message),
             Self::Serialization(message) => f.write_str(message),
@@ -66,7 +64,11 @@ impl ScopedScriptMember {
     /// Canonical conflict key, matching `ScriptSymbolKey.Create`.
     pub fn key(&self) -> Result<String, ScopedScriptMemberError> {
         Ok(script_symbol_key(&[
-            if self.is_default { "Defaults" } else { "Fields" },
+            if self.is_default {
+                "Defaults"
+            } else {
+                "Fields"
+            },
             &self.owner,
             &self.name,
         ])?)
@@ -130,7 +132,11 @@ impl ScopedScriptMember {
         };
 
         let mut members = Vec::new();
-        for field in declaration.fields.iter().filter(|field| !field.specifiers.is_import) {
+        for field in declaration
+            .fields
+            .iter()
+            .filter(|field| !field.specifiers.is_import)
+        {
             let specifiers = &field.specifiers;
             let mut flags = match specifiers.visibility {
                 wscompiler_core::ast::Visibility::Private => 0x10000,
@@ -289,8 +295,8 @@ fn default_node(value: &Expr) -> Result<ScriptDefaultNode, ScopedScriptMemberErr
 
 fn normalize_value(type_name: &str, value: &str) -> Result<String, ScopedScriptMemberError> {
     if type_name == "float" {
-        let without_suffix = value
-            .trim_end_matches(|character| character == 'f' || character == 'F');
+        let without_suffix =
+            value.trim_end_matches(|character| character == 'f' || character == 'F');
         if let Ok(number) = without_suffix.trim().parse::<f32>() {
             return Ok(format!("{:08X}", number.to_bits()));
         }
@@ -411,17 +417,14 @@ impl serde_json::ser::Formatter for SystemTextJsonFormatter {
 fn serialize_dotnet_json<T: Serialize>(value: &T) -> Result<String, ScopedScriptMemberError> {
     let mut buffer = Vec::new();
     {
-        let mut serializer = serde_json::Serializer::with_formatter(
-            &mut buffer,
-            SystemTextJsonFormatter,
-        );
+        let mut serializer =
+            serde_json::Serializer::with_formatter(&mut buffer, SystemTextJsonFormatter);
         value
             .serialize(&mut serializer)
             .map_err(|error| ScopedScriptMemberError::Serialization(error.to_string()))?;
     }
-    Ok(String::from_utf8(buffer).map_err(|error| {
-        ScopedScriptMemberError::Serialization(error.to_string())
-    })?)
+    Ok(String::from_utf8(buffer)
+        .map_err(|error| ScopedScriptMemberError::Serialization(error.to_string()))?)
 }
 
 /// Serialize plain JSON with real quotes, matching the inner C#
@@ -486,7 +489,10 @@ mod tests {
         let members = ScopedScriptMember::from_class(&class, None).unwrap();
         assert_eq!(members[0].key().unwrap(), "Fields\\Actor\\Health");
         assert_eq!(members[0].kind(), ScriptSymbolKind::ADDED_FIELD);
-        assert_eq!(default_member("int", "1").kind(), ScriptSymbolKind::FIELD_DEFAULT);
+        assert_eq!(
+            default_member("int", "1").kind(),
+            ScriptSymbolKind::FIELD_DEFAULT
+        );
     }
 
     #[test]
@@ -580,7 +586,8 @@ mod tests {
                 children: vec![],
             }],
         }];
-        let members = ScopedScriptMember::default_members("Actor", "Defaults", "", &children).unwrap();
+        let members =
+            ScopedScriptMember::default_members("Actor", "Defaults", "", &children).unwrap();
         assert_eq!(members.len(), 1);
         assert_eq!(members[0].name, "Defaults.Transform.Position");
         assert_eq!(members[0].value, "1");
@@ -589,12 +596,23 @@ mod tests {
     #[test]
     fn mixed_or_unkeyed_default_children_remain_compound_json() {
         let children = vec![
-            ScriptDefaultNode { key: "A".to_owned(), value: "1".to_owned(), children: vec![] },
-            ScriptDefaultNode { key: String::new(), value: "2".to_owned(), children: vec![] },
+            ScriptDefaultNode {
+                key: "A".to_owned(),
+                value: "1".to_owned(),
+                children: vec![],
+            },
+            ScriptDefaultNode {
+                key: String::new(),
+                value: "2".to_owned(),
+                children: vec![],
+            },
         ];
         let members = ScopedScriptMember::default_members("Actor", "Value", "", &children).unwrap();
         assert_eq!(members.len(), 1);
-        assert_eq!(members[0].value, r#"[{"Key":"A","Value":"1","Children":[]},{"Key":"","Value":"2","Children":[]}]"#);
+        assert_eq!(
+            members[0].value,
+            r#"[{"Key":"A","Value":"1","Children":[]},{"Key":"","Value":"2","Children":[]}]"#
+        );
     }
 
     #[test]
@@ -607,9 +625,18 @@ mod tests {
                 children: vec![],
             }],
             defaults: vec![
-                DefaultAssignment { field: "Health".to_owned(), value: expr(ExprKind::IntLit(1)) },
-                DefaultAssignment { field: "Armor".to_owned(), value: expr(ExprKind::IntLit(2)) },
-                DefaultAssignment { field: "Health".to_owned(), value: expr(ExprKind::IntLit(3)) },
+                DefaultAssignment {
+                    field: "Health".to_owned(),
+                    value: expr(ExprKind::IntLit(1)),
+                },
+                DefaultAssignment {
+                    field: "Armor".to_owned(),
+                    value: expr(ExprKind::IntLit(2)),
+                },
+                DefaultAssignment {
+                    field: "Health".to_owned(),
+                    value: expr(ExprKind::IntLit(3)),
+                },
             ],
             ..ClassDecl::default()
         };
@@ -636,20 +663,35 @@ mod tests {
             is_default: false,
             is_annotation: false,
         };
-        assert_eq!(member.fingerprint(None).unwrap(), r#"["int","2080783","single"]"#);
+        assert_eq!(
+            member.fingerprint(None).unwrap(),
+            r#"["int","2080783","single"]"#
+        );
     }
 
     #[test]
     fn default_fingerprints_normalize_integer_float_and_boolean_literals() {
-        assert_eq!(default_member("int", "+001").fingerprint(None).unwrap(), default_member("int", "1").fingerprint(None).unwrap());
-        assert_eq!(default_member("float", "1.0f").fingerprint(None).unwrap(), default_member("float", "1.0").fingerprint(None).unwrap());
-        assert_eq!(default_member("bool", " TRUE ").fingerprint(None).unwrap(), default_member("bool", "true").fingerprint(None).unwrap());
+        assert_eq!(
+            default_member("int", "+001").fingerprint(None).unwrap(),
+            default_member("int", "1").fingerprint(None).unwrap()
+        );
+        assert_eq!(
+            default_member("float", "1.0f").fingerprint(None).unwrap(),
+            default_member("float", "1.0").fingerprint(None).unwrap()
+        );
+        assert_eq!(
+            default_member("bool", " TRUE ").fingerprint(None).unwrap(),
+            default_member("bool", "true").fingerprint(None).unwrap()
+        );
     }
 
     #[test]
     fn inherited_field_type_is_used_for_default_fingerprints() {
         let member = default_member("", "1.0f");
-        assert_eq!(member.fingerprint(Some("Float")).unwrap(), r#"["float","3F800000"]"#);
+        assert_eq!(
+            member.fingerprint(Some("Float")).unwrap(),
+            r#"["float","3F800000"]"#
+        );
     }
 
     #[test]
@@ -680,8 +722,14 @@ mod tests {
     fn normalizes_compiler_type_names_and_rejects_malformed_map_metadata() {
         assert_eq!(normalize_type("handle:ptr:Float").unwrap(), "float");
         assert_eq!(normalize_type("array:2,0,Int32").unwrap(), "array<int>");
-        assert_eq!(normalize_type("map:2,0,Int32,String").unwrap(), "map<int,string>");
-        assert_eq!(normalize_type("map:2,1,Int32,String"), Err(ScopedScriptMemberError::InvalidTypeMetadata));
+        assert_eq!(
+            normalize_type("map:2,0,Int32,String").unwrap(),
+            "map<int,string>"
+        );
+        assert_eq!(
+            normalize_type("map:2,1,Int32,String"),
+            Err(ScopedScriptMemberError::InvalidTypeMetadata)
+        );
     }
 
     #[test]
@@ -737,11 +785,16 @@ mod tests {
                 children: vec![],
             },
         ];
-        let member = ScopedScriptMember::default_members("Actor", "Value", "", &children).unwrap().remove(0);
+        let member = ScopedScriptMember::default_members("Actor", "Value", "", &children)
+            .unwrap()
+            .remove(0);
         // The compound value itself is plain JSON (C# JsonSerializer.Serialize
         // of the children); the System.Text.Json escaping only happens when
         // the value is embedded into a fingerprint.
-        assert_eq!(member.value, r#"[{"Key":"café","Value":"<&>","Children":[]},{"Key":"","Value":"","Children":[]}]"#);
+        assert_eq!(
+            member.value,
+            r#"[{"Key":"café","Value":"<&>","Children":[]},{"Key":"","Value":"","Children":[]}]"#
+        );
         assert_eq!(
             member.fingerprint(Some("int")).unwrap(),
             r#"["int","[{\u0022Key\u0022:\u0022caf\u00E9\u0022,\u0022Value\u0022:\u0022\u003C\u0026\u003E\u0022,\u0022Children\u0022:[]},{\u0022Key\u0022:\u0022\u0022,\u0022Value\u0022:\u0022\u0022,\u0022Children\u0022:[]}]"]"#

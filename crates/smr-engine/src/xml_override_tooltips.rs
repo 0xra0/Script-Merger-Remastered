@@ -84,10 +84,7 @@ pub struct XmlOverrideTooltipFile {
 }
 
 impl XmlOverrideTooltipFile {
-    pub fn new(
-        relative_path: impl Into<String>,
-        sources: Vec<XmlOverrideTooltipSource>,
-    ) -> Self {
+    pub fn new(relative_path: impl Into<String>, sources: Vec<XmlOverrideTooltipSource>) -> Self {
         Self {
             relative_path: relative_path.into(),
             category: CategoryId::XmlDefinitionOverride,
@@ -125,7 +122,14 @@ impl XmlOverrideTooltipFile {
         let sources = conflict
             .sources
             .iter()
-            .map(|source| tooltip_source_from_conflict(conflict, source, has_vanilla_definition, definition_source_count))
+            .map(|source| {
+                tooltip_source_from_conflict(
+                    conflict,
+                    source,
+                    has_vanilla_definition,
+                    definition_source_count,
+                )
+            })
             .collect();
         Self {
             relative_path: conflict.display_path(),
@@ -200,13 +204,12 @@ fn tooltip_source_from_conflict(
     definition_source_count: usize,
 ) -> XmlOverrideTooltipSource {
     let name = source.source.mod_name.clone();
-    let runtime_order_name = if source.source.origin.is_none()
-        && !source.source.dlc_name.trim().is_empty()
-    {
-        source.source.dlc_name.clone()
-    } else {
-        name.clone()
-    };
+    let runtime_order_name =
+        if source.source.origin.is_none() && !source.source.dlc_name.trim().is_empty() {
+            source.source.dlc_name.clone()
+        } else {
+            name.clone()
+        };
     let policies = if source.conflict_modes.is_empty() {
         vec![source.conflict_mode.clone()]
     } else {
@@ -380,10 +383,7 @@ pub fn describe_xml_override_conflict(file: &XmlOverrideTooltipFile) -> String {
 }
 
 /// Match `XmlOverrideToolTips.DescribeSource` for a source index.
-pub fn describe_xml_override_source(
-    file: &XmlOverrideTooltipFile,
-    source_index: usize,
-) -> String {
+pub fn describe_xml_override_source(file: &XmlOverrideTooltipFile, source_index: usize) -> String {
     describe_xml_override_source_with(file, source_index, &|value| value.to_owned())
 }
 
@@ -413,7 +413,9 @@ where
         .get(source_index)
         .is_none_or(|source| source.xml_override_info.is_none())
     {
-        return translate("XML definition override: this source contributes to the conflicting definition.");
+        return translate(
+            "XML definition override: this source contributes to the conflicting definition.",
+        );
     }
     describe(file, Some(source_index), translate)
 }
@@ -434,9 +436,14 @@ where
         return translate("XML definition conflict: multiple sources declare the same definition.");
     }
 
-    let first = sources[0].1.xml_override_info.as_ref().expect("filtered XML source");
+    let first = sources[0]
+        .1
+        .xml_override_info
+        .as_ref()
+        .expect("filtered XML source");
     if first.parameter == "variants" && !first.is_whole_definition_conflict {
-        let mut summary = describe_xml_variant_priority(file, hovered_source, None, false, translate);
+        let mut summary =
+            describe_xml_variant_priority(file, hovered_source, None, false, translate);
         summary.push(String::new());
         let technical = describe_xml_variant_priority(file, hovered_source, None, true, translate);
         let mut technical_seen = Vec::<String>::new();
@@ -447,7 +454,10 @@ where
             }
         }
         for (_, source) in &sources {
-            let info = source.xml_override_info.as_ref().expect("filtered XML source");
+            let info = source
+                .xml_override_info
+                .as_ref()
+                .expect("filtered XML source");
             let templates = describe_equipment(info, translate);
             summary.push(localized_format(
                 translate,
@@ -462,7 +472,10 @@ where
         localized_format(
             translate,
             "{0} \"{1}\" — whole definition.",
-            &[first.key.definition_type.clone(), first.key.identity.clone()],
+            &[
+                first.key.definition_type.clone(),
+                first.key.identity.clone(),
+            ],
         )
     } else {
         localized_format(
@@ -477,7 +490,10 @@ where
     };
     let mut lines = vec![heading];
     for (_, source) in &sources {
-        let info = source.xml_override_info.as_ref().expect("filtered XML source");
+        let info = source
+            .xml_override_info
+            .as_ref()
+            .expect("filtered XML source");
         let value = if info.is_whole_definition_conflict {
             if info.policies.iter().any(|policy| policy == "replace") {
                 translate("replaces the whole definition")
@@ -493,7 +509,12 @@ where
             &[source.name.clone(), info.policies.join(" / "), value],
         ));
     }
-    lines.extend(describe_xml_override_priority(file, hovered_source, None, translate));
+    lines.extend(describe_xml_override_priority(
+        file,
+        hovered_source,
+        None,
+        translate,
+    ));
     lines.join("\n")
 }
 
@@ -559,15 +580,17 @@ pub fn describe_xml_variant_priority(
         let winner_name = pair.winner.as_deref();
         if !valid_order || winner_name.is_none() {
             if technical_details {
-                result.push(if pair.interaction == XmlVariantInteraction::ExtensionOverItem {
-                    translate("The active item list or item_extension source is uncertain.")
-                } else {
-                    localized_format(
-                        translate,
-                        "XML order: {0} / {1} — unavailable",
-                        &[pair.left.clone(), pair.right.clone()],
-                    )
-                });
+                result.push(
+                    if pair.interaction == XmlVariantInteraction::ExtensionOverItem {
+                        translate("The active item list or item_extension source is uncertain.")
+                    } else {
+                        localized_format(
+                            translate,
+                            "XML order: {0} / {1} — unavailable",
+                            &[pair.left.clone(), pair.right.clone()],
+                        )
+                    },
+                );
             } else if pair.interaction == XmlVariantInteraction::ItemLists {
                 result.push(localized_format(
                     translate,
@@ -585,7 +608,11 @@ pub fn describe_xml_variant_priority(
         }
 
         let winner_name = winner_name.expect("checked winner");
-        let Some(winner) = file.sources.iter().find(|source| ordinal_ignore_case_eq(&source.name, winner_name)) else {
+        let Some(winner) = file
+            .sources
+            .iter()
+            .find(|source| ordinal_ignore_case_eq(&source.name, winner_name))
+        else {
             continue;
         };
         let other_name = if ordinal_ignore_case_eq(&pair.left, winner_name) {
@@ -593,7 +620,11 @@ pub fn describe_xml_variant_priority(
         } else {
             pair.left.as_str()
         };
-        let Some(other) = file.sources.iter().find(|source| ordinal_ignore_case_eq(&source.name, other_name)) else {
+        let Some(other) = file
+            .sources
+            .iter()
+            .find(|source| ordinal_ignore_case_eq(&source.name, other_name))
+        else {
             continue;
         };
 
@@ -658,8 +689,16 @@ pub fn describe_xml_variant_priority(
                 translate,
                 "XML order: {0} → {1}",
                 &[
-                    other.runtime_order_name.as_deref().unwrap_or(&other.name).to_owned(),
-                    winner.runtime_order_name.as_deref().unwrap_or(&winner.name).to_owned(),
+                    other
+                        .runtime_order_name
+                        .as_deref()
+                        .unwrap_or(&other.name)
+                        .to_owned(),
+                    winner
+                        .runtime_order_name
+                        .as_deref()
+                        .unwrap_or(&winner.name)
+                        .to_owned(),
                 ],
             ));
         }
@@ -703,7 +742,9 @@ pub fn describe_xml_override_priority(
         return Vec::new();
     }
     if resolution.outcome == XmlDefinitionOrderOutcome::VanillaDefaultRetained {
-        return vec![translate("The game's existing default definition is retained.")];
+        return vec![translate(
+            "The game's existing default definition is retained.",
+        )];
     }
     let Some(winner_name) = resolution.winner.as_deref().filter(|name| !name.is_empty()) else {
         return Vec::new();
@@ -841,7 +882,10 @@ fn variant_setting_priority(
     settings: &[XmlDefinitionOrderLoadSetting],
 ) -> String {
     match find_setting(settings, &source.name) {
-        Some(setting) => setting.priority.map(|value| value.to_string()).unwrap_or_default(),
+        Some(setting) => setting
+            .priority
+            .map(|value| value.to_string())
+            .unwrap_or_default(),
         None => BOTTOM_PRIORITY.to_string(),
     }
 }
@@ -895,7 +939,11 @@ mod tests {
         XmlOverrideTooltipFile::new("Normal\\items\\item\\sword", sources)
     }
 
-    fn competition(left: &str, right: &str, interaction: XmlVariantInteraction) -> XmlVariantCompetition {
+    fn competition(
+        left: &str,
+        right: &str,
+        interaction: XmlVariantInteraction,
+    ) -> XmlVariantCompetition {
         XmlVariantCompetition {
             left_mod: left.to_owned(),
             right_mod: right.to_owned(),
@@ -904,16 +952,20 @@ mod tests {
         }
     }
 
-    fn settings(entries: &[(&str, Option<bool>, bool, bool, Option<i32>)]) -> Vec<XmlDefinitionOrderLoadSetting> {
+    fn settings(
+        entries: &[(&str, Option<bool>, bool, bool, Option<i32>)],
+    ) -> Vec<XmlDefinitionOrderLoadSetting> {
         entries
             .iter()
-            .map(|(name, enabled, known, external, priority)| XmlDefinitionOrderLoadSetting {
-                mod_name: (*name).to_owned(),
-                is_enabled: *enabled,
-                priority: *priority,
-                is_external: *external,
-                state_known: *known,
-            })
+            .map(
+                |(name, enabled, known, external, priority)| XmlDefinitionOrderLoadSetting {
+                    mod_name: (*name).to_owned(),
+                    is_enabled: *enabled,
+                    priority: *priority,
+                    is_external: *external,
+                    state_known: *known,
+                },
+            )
             .collect()
     }
 
@@ -949,7 +1001,11 @@ mod tests {
     #[test]
     fn parameter_heading_strips_all_leading_at_signs() {
         let file = file(vec![
-            source("A", "dlc_a", info("item", "@@damage", "1", "default", false)),
+            source(
+                "A",
+                "dlc_a",
+                info("item", "@@damage", "1", "default", false),
+            ),
             source("B", "dlc_b", info("item", "@@damage", "2", "extend", false)),
         ]);
         assert!(describe_xml_override_conflict(&file).starts_with("item \"sword\" — damage."));
@@ -958,8 +1014,22 @@ mod tests {
     #[test]
     fn multiline_values_are_collapsed_like_string_replace_line_endings() {
         let file = file(vec![
-            source("A", "dlc_a", info("ability", "power", "one\r\ntwo\u{2028}three", "default", false)),
-            source("B", "dlc_b", info("ability", "power", "other", "default", false)),
+            source(
+                "A",
+                "dlc_a",
+                info(
+                    "ability",
+                    "power",
+                    "one\r\ntwo\u{2028}three",
+                    "default",
+                    false,
+                ),
+            ),
+            source(
+                "B",
+                "dlc_b",
+                info("ability", "power", "other", "default", false),
+            ),
         ]);
         assert!(describe_xml_override_conflict(&file).contains("one two three."));
     }
@@ -967,8 +1037,16 @@ mod tests {
     #[test]
     fn hovered_source_is_moved_to_the_first_tooltip_position() {
         let file = file(vec![
-            source("A", "dlc_a", info("ability", "power", "1", "default", false)),
-            source("B", "dlc_b", info("ability", "power", "2", "default", false)),
+            source(
+                "A",
+                "dlc_a",
+                info("ability", "power", "1", "default", false),
+            ),
+            source(
+                "B",
+                "dlc_b",
+                info("ability", "power", "2", "default", false),
+            ),
         ]);
         let text = describe_xml_override_source(&file, 1);
         assert!(text.starts_with("ability \"sword\" — power.\nB (on_conflict=default): 2."));
@@ -977,8 +1055,16 @@ mod tests {
     #[test]
     fn valid_load_order_filters_known_disabled_participating_sources() {
         let file = file(vec![
-            source("A", "dlc_a", info("ability", "power", "1", "default", false)),
-            source("B", "dlc_b", info("ability", "power", "2", "default", false)),
+            source(
+                "A",
+                "dlc_a",
+                info("ability", "power", "1", "default", false),
+            ),
+            source(
+                "B",
+                "dlc_b",
+                info("ability", "power", "2", "default", false),
+            ),
         ])
         .with_load_order(true, settings(&[("B", Some(false), true, false, None)]));
         let text = describe_xml_override_conflict(&file);
@@ -989,10 +1075,19 @@ mod tests {
     #[test]
     fn invalid_or_missing_load_order_keeps_all_sources_participating() {
         let sources = vec![
-            source("A", "dlc_a", info("ability", "power", "1", "default", false)),
-            source("B", "dlc_b", info("ability", "power", "2", "default", false)),
+            source(
+                "A",
+                "dlc_a",
+                info("ability", "power", "1", "default", false),
+            ),
+            source(
+                "B",
+                "dlc_b",
+                info("ability", "power", "2", "default", false),
+            ),
         ];
-        let invalid = file(sources.clone()).with_load_order(false, settings(&[("B", Some(false), true, false, None)]));
+        let invalid = file(sources.clone())
+            .with_load_order(false, settings(&[("B", Some(false), true, false, None)]));
         let missing = file(sources);
         assert!(describe_xml_override_conflict(&invalid).contains("B (on_conflict=default): 2."));
         assert!(describe_xml_override_conflict(&missing).contains("B (on_conflict=default): 2."));
@@ -1000,31 +1095,46 @@ mod tests {
 
     #[test]
     fn external_source_is_not_disabled_by_same_named_conventional_setting() {
-        let mut a = source("A", "dlc_a", info("ability", "power", "1", "default", false));
+        let mut a = source(
+            "A",
+            "dlc_a",
+            info("ability", "power", "1", "default", false),
+        );
         a.source_directory = Some("/external/a".to_owned());
-        let file = file(vec![a]).with_load_order(true, settings(&[("A", Some(false), true, false, None)]));
+        let file =
+            file(vec![a]).with_load_order(true, settings(&[("A", Some(false), true, false, None)]));
         assert!(describe_xml_override_conflict(&file).contains("A (on_conflict=default): 1."));
     }
 
     #[test]
     fn localization_callback_receives_english_templates() {
         let file = file(vec![XmlOverrideTooltipSource::new("A", None)]);
-        let translated = describe_xml_override_conflict_with(&file, &|english| format!("T:{english}"));
-        assert_eq!(translated, "T:XML definition conflict: multiple sources declare the same definition.");
+        let translated =
+            describe_xml_override_conflict_with(&file, &|english| format!("T:{english}"));
+        assert_eq!(
+            translated,
+            "T:XML definition conflict: multiple sources declare the same definition."
+        );
     }
 
     #[test]
     fn localization_callback_formats_translated_placeholders() {
         let file = file(vec![
-            source("A", "dlc_a", info("ability", "power", "1", "default", false)),
-            source("B", "dlc_b", info("ability", "power", "2", "default", false)),
+            source(
+                "A",
+                "dlc_a",
+                info("ability", "power", "1", "default", false),
+            ),
+            source(
+                "B",
+                "dlc_b",
+                info("ability", "power", "2", "default", false),
+            ),
         ]);
-        let translated = describe_xml_override_conflict_with(&file, &|english| {
-            match english {
-                "{0} \"{1}\" — {2}." => "{0} — {1} ({2})".to_owned(),
-                "{0} (on_conflict={1}): {2}." => "{0}: {2} [{1}]".to_owned(),
-                other => other.to_owned(),
-            }
+        let translated = describe_xml_override_conflict_with(&file, &|english| match english {
+            "{0} \"{1}\" — {2}." => "{0} — {1} ({2})".to_owned(),
+            "{0} (on_conflict={1}): {2}." => "{0}: {2} [{1}]".to_owned(),
+            other => other.to_owned(),
         });
         assert!(translated.starts_with("ability — sword (power)"));
         assert!(translated.contains("A: 1 [default]"));
@@ -1035,9 +1145,18 @@ mod tests {
         let mut a = info("item", "variants", "", "default", false);
         a.equipment_variants = Some(XmlEquipmentVariants {
             rules: vec![
-                crate::xml_equipment_variant_analysis::XmlEquipmentRule { equip_template: "armor".to_owned(), items: vec![] },
-                crate::xml_equipment_variant_analysis::XmlEquipmentRule { equip_template: "gloves".to_owned(), items: vec![] },
-                crate::xml_equipment_variant_analysis::XmlEquipmentRule { equip_template: "armor".to_owned(), items: vec![] },
+                crate::xml_equipment_variant_analysis::XmlEquipmentRule {
+                    equip_template: "armor".to_owned(),
+                    items: vec![],
+                },
+                crate::xml_equipment_variant_analysis::XmlEquipmentRule {
+                    equip_template: "gloves".to_owned(),
+                    items: vec![],
+                },
+                crate::xml_equipment_variant_analysis::XmlEquipmentRule {
+                    equip_template: "armor".to_owned(),
+                    items: vec![],
+                },
             ],
         });
         let b = info("item", "variants", "", "default", false);
@@ -1053,7 +1172,8 @@ mod tests {
         a.equipment_variants = Some(XmlEquipmentVariants::default());
         let b = info("item", "variants", "", "default", false);
         let file = file(vec![source("A", "dlc_a", a), source("B", "dlc_b", b)]);
-        assert!(describe_xml_override_conflict(&file).contains("empty item appearance list (clears item-owned rules)"));
+        assert!(describe_xml_override_conflict(&file)
+            .contains("empty item appearance list (clears item-owned rules)"));
     }
 
     #[test]
@@ -1063,22 +1183,37 @@ mod tests {
         a.equipment_variants = Some(XmlEquipmentVariants::default());
         let b = info("item", "variants", "", "extend", false);
         let file = file(vec![source("A", "dlc_a", a), source("B", "dlc_b", b)]);
-        assert!(describe_xml_override_conflict(&file).contains("empty appearance list (keeps earlier rules)"));
+        assert!(describe_xml_override_conflict(&file)
+            .contains("empty appearance list (keeps earlier rules)"));
     }
 
     #[test]
     fn variant_without_competition_projection_reports_uncomparable_conditions() {
         let file = file(vec![
-            source("A", "dlc_a", info("item", "variants", "a", "default", false)),
-            source("B", "dlc_b", info("item", "variants", "b", "default", false)),
+            source(
+                "A",
+                "dlc_a",
+                info("item", "variants", "a", "default", false),
+            ),
+            source(
+                "B",
+                "dlc_b",
+                info("item", "variants", "b", "default", false),
+            ),
         ]);
-        assert!(describe_xml_override_conflict(&file).contains("These appearance rules differ; their equipment conditions could not be compared."));
+        assert!(describe_xml_override_conflict(&file).contains(
+            "These appearance rules differ; their equipment conditions could not be compared."
+        ));
     }
 
     fn variant_file(interaction: XmlVariantInteraction) -> XmlOverrideTooltipFile {
         let mut a = info("item", "variants", "a", "extend", false);
         let mut b = info("item", "variants", "b", "extend", false);
-        let a_type = if interaction == XmlVariantInteraction::ExtensionOverItem { "item" } else { "item_extension" };
+        let a_type = if interaction == XmlVariantInteraction::ExtensionOverItem {
+            "item"
+        } else {
+            "item_extension"
+        };
         let b_type = if interaction == XmlVariantInteraction::ExtensionOverItem {
             "item_extension"
         } else if interaction == XmlVariantInteraction::ItemLists {
@@ -1094,9 +1229,18 @@ mod tests {
         if interaction == XmlVariantInteraction::ExtensionOverItem {
             // The item list is a single active item declaration; the extension
             // has its own source and wins when the pair is active.
-            file.sources[0].xml_override_info.as_mut().unwrap().policies = vec!["default".to_owned()];
-            file.sources[0].xml_override_info.as_mut().unwrap().has_vanilla_definition = Some(false);
-            file.sources[0].xml_override_info.as_mut().unwrap().definition_source_count = 1;
+            file.sources[0].xml_override_info.as_mut().unwrap().policies =
+                vec!["default".to_owned()];
+            file.sources[0]
+                .xml_override_info
+                .as_mut()
+                .unwrap()
+                .has_vanilla_definition = Some(false);
+            file.sources[0]
+                .xml_override_info
+                .as_mut()
+                .unwrap()
+                .definition_source_count = 1;
         }
         file
     }
@@ -1128,10 +1272,8 @@ mod tests {
 
     #[test]
     fn disabled_variant_pairs_are_omitted() {
-        let file = variant_file(XmlVariantInteraction::EquipmentRules).with_load_order(
-            true,
-            settings(&[("B", Some(false), true, false, None)]),
-        );
+        let file = variant_file(XmlVariantInteraction::EquipmentRules)
+            .with_load_order(true, settings(&[("B", Some(false), true, false, None)]));
         assert_eq!(
             describe_xml_variant_priority(&file, None, None, false, &|v| v.to_owned()),
             vec!["No competing pair is enabled."]
@@ -1140,7 +1282,8 @@ mod tests {
 
     #[test]
     fn invalid_current_order_marks_pair_result_unavailable() {
-        let file = variant_file(XmlVariantInteraction::EquipmentRules).with_load_order(false, vec![]);
+        let file =
+            variant_file(XmlVariantInteraction::EquipmentRules).with_load_order(false, vec![]);
         let text = describe_xml_variant_priority(&file, None, None, false, &|v| v.to_owned());
         assert!(text[0].contains("winner between A and B is unknown"));
     }
@@ -1151,7 +1294,11 @@ mod tests {
         let mut c = info("item", "variants", "c", "extend", false);
         c.variant_definition_type = Some("item_extension".to_owned());
         file.sources.push(source("C", "dlc_c", c));
-        file.sources[0].xml_override_info.as_mut().unwrap().variant_competitions = Some(vec![
+        file.sources[0]
+            .xml_override_info
+            .as_mut()
+            .unwrap()
+            .variant_competitions = Some(vec![
             competition("A", "B", XmlVariantInteraction::EquipmentRules),
             competition("B", "C", XmlVariantInteraction::EquipmentRules),
         ]);
@@ -1169,7 +1316,10 @@ mod tests {
         let mut b = info("item", "@damage", "2", "default", false);
         a.has_vanilla_definition = Some(false);
         b.has_vanilla_definition = Some(false);
-        let file = file(vec![source("Extension", "dlc_a", a), source("Default", "dlc_z", b)]);
+        let file = file(vec![
+            source("Extension", "dlc_a", a),
+            source("Default", "dlc_z", b),
+        ]);
         let lines = describe_xml_override_priority(&file, None, None, &|v| v.to_owned());
         assert!(lines[0].contains("extend is registered before"));
     }
@@ -1220,8 +1370,12 @@ mod tests {
 
     #[test]
     fn priority_reports_the_only_enabled_source() {
-        let file = file(vec![source("A", "dlc_a", info("ability", "power", "1", "default", false))])
-            .with_category(CategoryId::Xml);
+        let file = file(vec![source(
+            "A",
+            "dlc_a",
+            info("ability", "power", "1", "default", false),
+        )])
+        .with_category(CategoryId::Xml);
         assert_eq!(
             describe_xml_override_priority(&file, None, None, &|v| v.to_owned()),
             vec!["A is the only enabled source."]
@@ -1230,9 +1384,17 @@ mod tests {
 
     #[test]
     fn priority_reports_mod_io_over_conventional_dlc() {
-        let mut a = source("ModIO", "external", info("ability", "power", "1", "default", false));
+        let mut a = source(
+            "ModIO",
+            "external",
+            info("ability", "power", "1", "default", false),
+        );
         a.source_directory = Some("/external/ModIO".to_owned());
-        let b = source("Conventional", "dlc_b", info("ability", "power", "2", "default", false));
+        let b = source(
+            "Conventional",
+            "dlc_b",
+            info("ability", "power", "2", "default", false),
+        );
         let file = file(vec![a, b]).with_category(CategoryId::Xml);
         let settings = settings(&[
             ("ModIO", Some(true), true, true, Some(5)),
@@ -1260,8 +1422,16 @@ mod tests {
     #[test]
     fn priority_conventional_explanation_uses_runtime_dlc_names() {
         let file = file(vec![
-            source("A", "dlc_a", info("ability", "power", "1", "default", false)),
-            source("B", "dlc_z", info("ability", "power", "2", "default", false)),
+            source(
+                "A",
+                "dlc_a",
+                info("ability", "power", "1", "default", false),
+            ),
+            source(
+                "B",
+                "dlc_z",
+                info("ability", "power", "2", "default", false),
+            ),
         ])
         .with_category(CategoryId::Xml);
         let lines = describe_xml_override_priority(&file, None, None, &|v| v.to_owned());
@@ -1271,8 +1441,16 @@ mod tests {
     #[test]
     fn invalid_load_order_suppresses_general_priority_explanation() {
         let file = file(vec![
-            source("A", "dlc_a", info("ability", "power", "1", "default", false)),
-            source("B", "dlc_z", info("ability", "power", "2", "default", false)),
+            source(
+                "A",
+                "dlc_a",
+                info("ability", "power", "1", "default", false),
+            ),
+            source(
+                "B",
+                "dlc_z",
+                info("ability", "power", "2", "default", false),
+            ),
         ])
         .with_category(CategoryId::Xml)
         .with_load_order(false, vec![]);
@@ -1305,7 +1483,8 @@ mod tests {
             }],
             variant_competitions: None,
         };
-        let file = XmlOverrideTooltipFile::from_conflict(&conflict, Some(true), 3, Some(true), vec![]);
+        let file =
+            XmlOverrideTooltipFile::from_conflict(&conflict, Some(true), 3, Some(true), vec![]);
         assert_eq!(file.relative_path, conflict.display_path());
         assert_eq!(file.sources.len(), 1);
         let source = &file.sources[0];
@@ -1314,7 +1493,10 @@ mod tests {
         assert!(source.is_external());
         assert_eq!(source.mod_io_id, 77);
         let info = source.xml_override_info.as_ref().unwrap();
-        assert_eq!(info.policies, vec!["default".to_owned(), "extend".to_owned()]);
+        assert_eq!(
+            info.policies,
+            vec!["default".to_owned(), "extend".to_owned()]
+        );
         assert_eq!(info.has_vanilla_definition, Some(true));
         assert_eq!(info.definition_source_count, 3);
         assert_eq!(info.declaration_count, 2);

@@ -43,7 +43,10 @@ pub enum ModFileError {
     /// C# throws `NotImplementedException` for unmergeable categories.
     UnsupportedCategory,
     /// C# throws `InvalidOperationException` when no bundle was recorded.
-    MissingBundle { mod_name: String, resource_path: String },
+    MissingBundle {
+        mod_name: String,
+        resource_path: String,
+    },
     /// C# would throw a `NullReferenceException` without a game directory.
     GameDirectoryUnavailable,
     /// C# would throw a `NullReferenceException` without a mods directory.
@@ -163,9 +166,7 @@ impl ModFile {
             .filter(|(_, source)| {
                 let setting = settings
                     .iter()
-                    .find(|setting| {
-                        setting.mod_name.eq_ignore_ascii_case(&source.name)
-                    });
+                    .find(|setting| setting.mod_name.eq_ignore_ascii_case(&source.name));
                 !source.is_disabled_by(setting)
             })
             .map(|(index, _)| index)
@@ -253,14 +254,8 @@ impl ModFile {
                     enum_additions: source.enum_additions.clone(),
                 })
                 .collect(),
-            load_order: self
-                .load_order
-                .as_ref()
-                .map(|order| order.mods.clone()),
-            load_order_valid: self
-                .load_order
-                .as_ref()
-                .map(|order| order.is_valid),
+            load_order: self.load_order.as_ref().map(|order| order.mods.clone()),
+            load_order_valid: self.load_order.as_ref().map(|order| order.is_valid),
             xml_override_policy_suppresses_conflict,
             xml_has_no_active_variant_pair,
         };
@@ -283,8 +278,7 @@ impl ModFile {
 
     /// `ModFile.IsScopedMember`.
     pub fn is_scoped_member(&self) -> bool {
-        self.relative_path.starts_with("Fields\\")
-            || self.relative_path.starts_with("Defaults\\")
+        self.relative_path.starts_with("Fields\\") || self.relative_path.starts_with("Defaults\\")
     }
 
     /// `ModFile.GetPrecompiledAnalysis`.
@@ -306,9 +300,7 @@ impl ModFile {
     }
 
     /// `ModFile.HasPrecompiledPriorityConflict`.
-    pub fn has_precompiled_priority_conflict(
-        &self,
-    ) -> Result<bool, ScopedScriptMemberError> {
+    pub fn has_precompiled_priority_conflict(&self) -> Result<bool, ScopedScriptMemberError> {
         Ok(self.conflict_analysis()?.has_precompiled_priority_conflict)
     }
 
@@ -328,9 +320,7 @@ impl ModFile {
     }
 
     /// `ModFile.GetConflictDisplaySources` as indices into `mods`.
-    pub fn get_conflict_display_sources(
-        &self,
-    ) -> Result<Vec<usize>, ScopedScriptMemberError> {
+    pub fn get_conflict_display_sources(&self) -> Result<Vec<usize>, ScopedScriptMemberError> {
         Ok(self.conflict_analysis()?.display_sources)
     }
 
@@ -371,8 +361,7 @@ impl ModFile {
                     return Ok(vanilla);
                 }
 
-                let dlc_relative =
-                    windows_join(&[r"content\scripts", &self.relative_path]);
+                let dlc_relative = windows_join(&[r"content\scripts", &self.relative_path]);
                 Ok(game
                     .game_directory()
                     .and_then(|directory| {
@@ -394,9 +383,7 @@ impl ModFile {
     ///
     /// The strings are the English catalog fallbacks; the live application
     /// routes them through its translation catalog.
-    pub fn get_semantic_conflict_description(
-        &self,
-    ) -> Result<String, ScopedScriptMemberError> {
+    pub fn get_semantic_conflict_description(&self) -> Result<String, ScopedScriptMemberError> {
         match self.category() {
             CategoryId::PrecompiledScript => {
                 if self.relative_path.starts_with("Enums\\") {
@@ -469,11 +456,7 @@ impl ModFile {
     }
 
     /// `ModFile.GetModFile`.
-    pub fn get_mod_file(
-        &self,
-        mod_name: &str,
-        game: &GamePaths,
-    ) -> Result<String, ModFileError> {
+    pub fn get_mod_file(&self, mod_name: &str, game: &GamePaths) -> Result<String, ModFileError> {
         let source = self
             .mods
             .iter()
@@ -516,7 +499,11 @@ impl ModFile {
                     });
                 }
 
-                Ok(windows_join(&[&source_directory, BUNDLE_BASE, &bundle_name]))
+                Ok(windows_join(&[
+                    &source_directory,
+                    BUNDLE_BASE,
+                    &bundle_name,
+                ]))
             }
             _ => Err(ModFileError::UnsupportedCategory),
         }
@@ -529,7 +516,12 @@ impl std::fmt::Display for ModFile {
         if self.mods.len() == 1 {
             write!(formatter, "(1 mod) {}", self.relative_path)
         } else {
-            write!(formatter, "({} mods) {}", self.mods.len(), self.relative_path)
+            write!(
+                formatter,
+                "({} mods) {}",
+                self.mods.len(),
+                self.relative_path
+            )
         }
     }
 }
@@ -541,13 +533,15 @@ fn analyze_precompiled_from_mods(
 ) -> PrecompiledConflictAnalysis {
     let sources: Vec<crate::precompiled_conflict_analysis::PrecompiledConflictSource> = mods
         .iter()
-        .map(|source| crate::precompiled_conflict_analysis::PrecompiledConflictSource {
-            name: source.name.clone(),
-            is_external: source.is_external(),
-            loose_script_kinds: source.loose_script_kinds,
-            precompiled_script_kinds: source.precompiled_script_kinds,
-            is_loose_script_vanilla_equivalent: source.is_loose_script_vanilla_equivalent,
-        })
+        .map(
+            |source| crate::precompiled_conflict_analysis::PrecompiledConflictSource {
+                name: source.name.clone(),
+                is_external: source.is_external(),
+                loose_script_kinds: source.loose_script_kinds,
+                precompiled_script_kinds: source.precompiled_script_kinds,
+                is_loose_script_vanilla_equivalent: source.is_loose_script_vanilla_equivalent,
+            },
+        )
         .collect();
 
     crate::precompiled_conflict_analysis::analyze_precompiled_conflicts(
@@ -594,7 +588,9 @@ fn definition_order_info(info: &XmlOverrideTooltipInfo) -> XmlDefinitionOrderToo
     }
 }
 
-fn definition_order_settings(settings: &[BlobModLoadSetting]) -> Vec<XmlDefinitionOrderLoadSetting> {
+fn definition_order_settings(
+    settings: &[BlobModLoadSetting],
+) -> Vec<XmlDefinitionOrderLoadSetting> {
     settings
         .iter()
         .map(|setting| XmlDefinitionOrderLoadSetting {
@@ -611,9 +607,7 @@ fn definition_order_settings(settings: &[BlobModLoadSetting]) -> Vec<XmlDefiniti
 /// shape. Kept for symmetry with `definition_order_info`; the projections
 /// differ only in the equipment-variant field.
 #[allow(dead_code)]
-fn to_runtime_tooltip_info(
-    info: &XmlDefinitionOrderTooltipInfo,
-) -> XmlOverrideTooltipInfo {
+fn to_runtime_tooltip_info(info: &XmlDefinitionOrderTooltipInfo) -> XmlOverrideTooltipInfo {
     XmlOverrideTooltipInfo {
         key: info.key.clone(),
         parameter: info.parameter.clone(),
@@ -628,7 +622,6 @@ fn to_runtime_tooltip_info(
         variant_definition_type: info.variant_definition_type.clone(),
     }
 }
-
 
 fn path_file_name(path: &str) -> String {
     path.rsplit(['\\', '/'])
@@ -780,12 +773,12 @@ mod tests {
             file.get_bundle_name("modA").as_deref(),
             Some("override.bundle")
         );
+        assert_eq!(file.get_bundle_name("modB").as_deref(), Some("base.bundle"));
+        // C# falls back to the file-level bundle for unknown mods.
         assert_eq!(
-            file.get_bundle_name("modB").as_deref(),
+            file.get_bundle_name("missing").as_deref(),
             Some("base.bundle")
         );
-        // C# falls back to the file-level bundle for unknown mods.
-        assert_eq!(file.get_bundle_name("missing").as_deref(), Some("base.bundle"));
     }
 
     #[test]

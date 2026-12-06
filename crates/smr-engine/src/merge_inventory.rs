@@ -150,12 +150,14 @@ impl MergeInventorySnapshot {
 
             for source in node.children_named("IncludedMod") {
                 let mod_io_id = match source.attributes.get("ModIoId") {
-                    Some(value) => value.parse::<i64>().map_err(|_| {
-                        InventoryXmlError::InvalidInteger {
-                            field: "ModIoId",
-                            value: value.clone(),
-                        }
-                    })?,
+                    Some(value) => {
+                        value
+                            .parse::<i64>()
+                            .map_err(|_| InventoryXmlError::InvalidInteger {
+                                field: "ModIoId",
+                                value: value.clone(),
+                            })?
+                    }
                     None => 0,
                 };
 
@@ -264,9 +266,13 @@ impl std::fmt::Display for InventoryXmlError {
                 write!(f, "Invalid {field} value in merge inventory: {value}")
             }
             Self::MultipleRoots => f.write_str("Merge inventory XML contains multiple roots."),
-            Self::UnclosedElement => f.write_str("Merge inventory XML contains an unclosed element."),
+            Self::UnclosedElement => {
+                f.write_str("Merge inventory XML contains an unclosed element.")
+            }
             Self::InvalidCharacter(value) => write!(f, "Invalid XML 1.0 character U+{value:04X}."),
-            Self::InvalidBlobMergeState => f.write_str("The preserved BlobMergeState XML is invalid."),
+            Self::InvalidBlobMergeState => {
+                f.write_str("The preserved BlobMergeState XML is invalid.")
+            }
         }
     }
 }
@@ -398,9 +404,9 @@ fn parse_xml(bytes: &[u8]) -> Result<XmlNode, InventoryXmlError> {
                 }
             }
             Ok(Event::End(_)) => {
-                let node = stack.pop().ok_or_else(|| {
-                    InventoryXmlError::Xml("Unexpected closing element.".into())
-                })?;
+                let node = stack
+                    .pop()
+                    .ok_or_else(|| InventoryXmlError::Xml("Unexpected closing element.".into()))?;
                 attach_node(&mut stack, &mut root, node)?;
             }
             Ok(Event::Eof) => break,
@@ -564,9 +570,7 @@ fn managed_path(root: &Path, relative: &str) -> Result<PathBuf, UnregisteredOutp
 }
 
 fn path_key(path: &Path) -> String {
-    path.to_string_lossy()
-        .replace('\\', "/")
-        .to_lowercase()
+    path.to_string_lossy().replace('\\', "/").to_lowercase()
 }
 
 fn valid_mod_directory_name(name: &str) -> bool {
@@ -601,7 +605,10 @@ fn add_name(names: &mut Vec<String>, seen: &mut HashSet<String>, value: &str) {
 }
 
 fn is_output(path: &Path) -> bool {
-    let file_name = path.file_name().and_then(|value| value.to_str()).unwrap_or_default();
+    let file_name = path
+        .file_name()
+        .and_then(|value| value.to_str())
+        .unwrap_or_default();
     if file_name.eq_ignore_ascii_case("metadata.store") {
         return true;
     }
@@ -657,9 +664,9 @@ fn enumerate_files_without_links(
         } else if file_type.is_file() {
             // Keep every discovered path lexically beneath the approved mod
             // root; safe_path also rejects any link in an existing prefix.
-            let relative = path
-                .strip_prefix(root)
-                .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "Output escaped mod root."))?;
+            let relative = path.strip_prefix(root).map_err(|_| {
+                io::Error::new(io::ErrorKind::InvalidData, "Output escaped mod root.")
+            })?;
             let checked = safe_path(root, relative).map_err(|error| match error {
                 MergeBuildError::Io(error) => error,
                 other => io::Error::new(io::ErrorKind::InvalidData, other.to_string()),
@@ -710,7 +717,10 @@ pub fn find_unregistered_merge_outputs(
         if merge.is_bundle_content() {
             let bundle = managed_path(
                 &mod_root,
-                &format!("content/{}", merge.bundle_name.as_deref().unwrap_or_default()),
+                &format!(
+                    "content/{}",
+                    merge.bundle_name.as_deref().unwrap_or_default()
+                ),
             )?;
             owned.insert(path_key(&bundle));
             if let Some(parent) = bundle.parent() {
@@ -727,16 +737,13 @@ pub fn find_unregistered_merge_outputs(
     for entry in fs::read_dir(mods_directory)? {
         let entry = entry?;
         let file_type = entry.file_type()?;
-        let is_directory = file_type.is_dir()
-            || (file_type.is_symlink() && entry.path().is_dir());
+        let is_directory = file_type.is_dir() || (file_type.is_symlink() && entry.path().is_dir());
         if !is_directory {
             continue;
         }
         let name = entry.file_name().to_string_lossy().into_owned();
         if name.starts_with_ignore_ascii_case("mod")
-            && name
-                .to_ascii_lowercase()
-                .ends_with("smr_mergedcompiled")
+            && name.to_ascii_lowercase().ends_with("smr_mergedcompiled")
         {
             add_name(&mut names, &mut seen, &name);
         }
@@ -766,9 +773,7 @@ pub fn find_unregistered_merge_outputs(
         }
     }
 
-    result.sort_by(|left, right| {
-        path_key(&left.path).cmp(&path_key(&right.path))
-    });
+    result.sort_by(|left, right| path_key(&left.path).cmp(&path_key(&right.path)));
     Ok(result)
 }
 
@@ -781,10 +786,8 @@ mod tests {
 
     fn temp_dir(label: &str) -> PathBuf {
         let id = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
-        let path = std::env::temp_dir().join(format!(
-            "smr-inventory-{label}-{}-{id}",
-            std::process::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("smr-inventory-{label}-{}-{id}", std::process::id()));
         let _ = fs::remove_dir_all(&path);
         fs::create_dir_all(&path).unwrap();
         path
@@ -860,7 +863,11 @@ mod tests {
         write(&mods, "modConfigured/content/scripts/orphan.ws", b"orphan");
         write(&mods, "modConfigured/content/extra.xml", b"xml");
         write(&mods, "modConfigured/content/readme.txt", b"ignore");
-        write(&mods, "modzzSMR_MergedCompiled/content/precompiled.rsblob", b"blob");
+        write(
+            &mods,
+            "modzzSMR_MergedCompiled/content/precompiled.rsblob",
+            b"blob",
+        );
         write(&mods, "modUnrelated/content/not-scanned.ws", b"ignore");
 
         let inventory = MergeInventorySnapshot::from_xml(SAMPLE.as_bytes()).unwrap();
@@ -869,7 +876,14 @@ mod tests {
 
         let relative: Vec<String> = result
             .iter()
-            .map(|output| output.path.strip_prefix(&mods).unwrap().to_string_lossy().replace('\\', "/"))
+            .map(|output| {
+                output
+                    .path
+                    .strip_prefix(&mods)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            })
             .collect();
 
         assert_eq!(
@@ -894,7 +908,11 @@ mod tests {
         write(&mods, "modOwned/content/scripts/scripts/owned.ws", b"loose");
         write(&mods, "modOwned/content/owned.rsblob", b"blob");
         write(&mods, "modBundle/content/bundles/archive.bundle", b"bundle");
-        write(&mods, "modBundle/content/bundles/metadata.store", b"metadata");
+        write(
+            &mods,
+            "modBundle/content/bundles/metadata.store",
+            b"metadata",
+        );
         write(&mods, "modBundle/content/bundles/orphan.xml", b"orphan");
 
         let xml = r#"<MergeInventory>
@@ -915,7 +933,11 @@ mod tests {
         let root = temp_dir("metadata");
         let mods = root.join("Mods");
         write(&mods, "modBundle/content/bundles/archive.bundle", b"bundle");
-        write(&mods, "modBundle/content/bundles/metadata.store", b"metadata");
+        write(
+            &mods,
+            "modBundle/content/bundles/metadata.store",
+            b"metadata",
+        );
 
         let xml = r#"<MergeInventory><Merge><RelativePath>archive.bundle</RelativePath><BundleName>bundles/archive.bundle</BundleName><MergedModName>modBundle</MergedModName></Merge></MergeInventory>"#;
         let inventory = MergeInventorySnapshot::from_xml(xml.as_bytes()).unwrap();
@@ -983,7 +1005,11 @@ mod tests {
         write(&outside, "external.ws", b"outside");
         fs::create_dir_all(mods.join("modConfigured")).unwrap();
         symlink(&outside, mods.join("modConfigured/linked-dir")).unwrap();
-        symlink(outside.join("external.ws"), mods.join("modConfigured/linked.ws")).unwrap();
+        symlink(
+            outside.join("external.ws"),
+            mods.join("modConfigured/linked.ws"),
+        )
+        .unwrap();
 
         let inventory = MergeInventorySnapshot::default();
         let result =
@@ -1018,7 +1044,9 @@ mod tests {
         let existing = write(&root, "present.ws", b"present");
         assert!(!is_path_absence_confirmed(existing));
         assert!(is_path_absence_confirmed(root.join("missing.ws")));
-        assert!(is_path_absence_confirmed(root.join("missing-parent/file.ws")));
+        assert!(is_path_absence_confirmed(
+            root.join("missing-parent/file.ws")
+        ));
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -1038,8 +1066,7 @@ mod tests {
         write(&mods, "modGood/file.ws", b"good");
         write(&mods, "modBad:name/file.ws", b"bad");
         let inventory = MergeInventorySnapshot::default();
-        let result =
-            find_unregistered_merge_outputs(&mods, "modGood", &inventory, None).unwrap();
+        let result = find_unregistered_merge_outputs(&mods, "modGood", &inventory, None).unwrap();
         assert_eq!(result.len(), 1);
         assert!(result[0].path.ends_with("file.ws"));
 

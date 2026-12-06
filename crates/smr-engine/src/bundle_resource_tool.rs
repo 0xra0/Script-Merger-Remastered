@@ -152,7 +152,10 @@ mod tests {
 
     fn temp_root(label: &str) -> PathBuf {
         let id = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
-        std::env::temp_dir().join(format!("smr-bundle-tool-{label}-{}-{id}", std::process::id()))
+        std::env::temp_dir().join(format!(
+            "smr-bundle-tool-{label}-{}-{id}",
+            std::process::id()
+        ))
     }
 
     fn write_bundle(path: &Path, resource_path: &str, content: &[u8]) {
@@ -206,7 +209,10 @@ mod tests {
             &context,
             None,
         );
-        assert!(matches!(result, Err(BundleResourceToolError::JobContext(_))));
+        assert!(matches!(
+            result,
+            Err(BundleResourceToolError::JobContext(_))
+        ));
         let _ = fs::remove_dir_all(root);
     }
 

@@ -79,7 +79,8 @@ pub fn discover_bundle_groups(game_directory: &str) -> Vec<Vec<String>> {
     let content = Path::new(game_directory).join("content");
 
     if content.is_dir() {
-        for directory in collect_official_child_directories(&content, is_official_content_directory_name)
+        for directory in
+            collect_official_child_directories(&content, is_official_content_directory_name)
         {
             let bundles = Path::new(&directory).join("bundles");
 
@@ -121,14 +122,12 @@ pub fn discover_bundle_groups(game_directory: &str) -> Vec<Vec<String>> {
         let left_is_patch = left.to_ascii_lowercase().contains("patch");
         let right_is_patch = right.to_ascii_lowercase().contains("patch");
 
-        left_is_patch
-            .cmp(&right_is_patch)
-            .then_with(|| {
-                compare_natural_paths(
-                    &relative_path_text(&game_root, left),
-                    &relative_path_text(&game_root, right),
-                )
-            })
+        left_is_patch.cmp(&right_is_patch).then_with(|| {
+            compare_natural_paths(
+                &relative_path_text(&game_root, left),
+                &relative_path_text(&game_root, right),
+            )
+        })
     });
 
     let mut groups = Vec::new();
@@ -306,8 +305,8 @@ fn compare_number_runs(
     }
 
     for offset in 0..left_significant_length {
-        let digit_comparison = left[left_significant_start + offset]
-            .cmp(&right[right_significant_start + offset]);
+        let digit_comparison =
+            left[left_significant_start + offset].cmp(&right[right_significant_start + offset]);
 
         if digit_comparison != Ordering::Equal {
             return (left_index, right_index, digit_comparison);
@@ -404,13 +403,7 @@ mod tests {
         let groups = discover_bundle_groups(game.to_str().unwrap());
         let first_of: Vec<String> = groups
             .iter()
-            .map(|group| {
-                    group[0]
-                        .rsplit(['/', '\\'])
-                        .next()
-                        .unwrap()
-                        .to_owned()
-                })
+            .map(|group| group[0].rsplit(['/', '\\']).next().unwrap().to_owned())
             .collect();
 
         assert_eq!(first_of, vec!["a.bundle", "e.bundle", "p.bundle"]);

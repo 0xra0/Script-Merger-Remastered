@@ -135,7 +135,12 @@ impl ProcessRunResult {
         }
 
         let newline = if cfg!(windows) { "\r\n" } else { "\n" };
-        format!("{}{}{}", self.standard_output.trim_end(), newline, self.standard_error)
+        format!(
+            "{}{}{}",
+            self.standard_output.trim_end(),
+            newline,
+            self.standard_error
+        )
     }
 }
 
@@ -235,7 +240,10 @@ mod tests {
     #[test]
     fn combined_output_trims_only_the_end_of_stdout_before_joining() {
         let output = result("first  \n\n", "second\n", 1).combined_output();
-        assert_eq!(output, format!("first{}second\n", if cfg!(windows) { "\r\n" } else { "\n" }));
+        assert_eq!(
+            output,
+            format!("first{}second\n", if cfg!(windows) { "\r\n" } else { "\n" })
+        );
     }
 
     #[test]

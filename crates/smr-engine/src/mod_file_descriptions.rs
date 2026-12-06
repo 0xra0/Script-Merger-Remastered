@@ -18,9 +18,9 @@ pub enum ModFileDescriptionError {
 impl fmt::Display for ModFileDescriptionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::MissingXmlOverrideDescription => {
-                f.write_str("XML override descriptions must be supplied by the XML tooltip analyzer.")
-            }
+            Self::MissingXmlOverrideDescription => f.write_str(
+                "XML override descriptions must be supplied by the XML tooltip analyzer.",
+            ),
         }
     }
 }
@@ -213,12 +213,9 @@ mod tests {
             (CategoryId::FlatNotMergeable, "same loose file"),
         ];
         for (category, expected) in cases {
-            let text = semantic_conflict_description(
-                &input("resource", category),
-                &analysis(),
-                None,
-            )
-            .unwrap();
+            let text =
+                semantic_conflict_description(&input("resource", category), &analysis(), None)
+                    .unwrap();
             assert!(text.contains(expected), "{category:?}: {text}");
         }
     }
@@ -231,7 +228,10 @@ mod tests {
             None,
         )
         .unwrap_err();
-        assert_eq!(error, ModFileDescriptionError::MissingXmlOverrideDescription);
+        assert_eq!(
+            error,
+            ModFileDescriptionError::MissingXmlOverrideDescription
+        );
     }
 
     #[test]

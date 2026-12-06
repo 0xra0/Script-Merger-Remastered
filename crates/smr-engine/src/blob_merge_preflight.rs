@@ -26,8 +26,10 @@ use crate::merge_inventory::MergeInventorySnapshot;
 use crate::merge_plan::MergePlan;
 use crate::script_symbols::{script_symbol_function_key, script_symbol_key};
 
-const LOAD_ORDER_UNAVAILABLE: &str = "Load order is unavailable. Check the Game Documents and mod.io folders, then refresh.";
-const SELECTION_NOT_CHECKED: &str = "The selected source was not checked. Refresh conflicts before merging.";
+const LOAD_ORDER_UNAVAILABLE: &str =
+    "Load order is unavailable. Check the Game Documents and mod.io folders, then refresh.";
+const SELECTION_NOT_CHECKED: &str =
+    "The selected source was not checked. Refresh conflicts before merging.";
 const CACHES_CLEARED: &str = "Caches were cleared. Refresh conflicts before merging.";
 const EDITED_COMPILED_OUTPUT: &str = "The compiled merge was edited outside Script Merger. Preserve those changes before rebuilding it.";
 
@@ -130,7 +132,10 @@ fn inspect_uncached(request: &BlobMergePreflightRequest<'_>) -> PreflightInspect
         return failed(error, None);
     }
     if let Some(error) = &request.inventory.load_error {
-        return failed(&format!("The merge inventory could not be read safely: {error}"), None);
+        return failed(
+            &format!("The merge inventory could not be read safely: {error}"),
+            None,
+        );
     }
 
     let selected = distinct_ignore_ascii_case(request.selection);
@@ -201,8 +206,7 @@ fn check_output_paths(
         let scripts_root_relative = format!("{}/content/scripts", request.loose_mod_name);
         let scripts_root = safe_path(request.mods_directory, Path::new(&scripts_root_relative))
             .map_err(|error| error.to_string())?;
-        safe_path(&scripts_root, Path::new(&relative_file))
-            .map_err(|error| error.to_string())?;
+        safe_path(&scripts_root, Path::new(&relative_file)).map_err(|error| error.to_string())?;
         let physical = safe_path(request.mods_directory, Path::new(&relative))
             .map_err(|error| error.to_string())?;
 
@@ -235,9 +239,10 @@ fn is_registered_loose_merge_output(
 
     request.inventory.merges.iter().any(|merge| {
         !merge.is_blob_merge()
-            && merge.merged_mod_name.eq_ignore_ascii_case(request.loose_mod_name)
-            && normalize_separators(&merge.relative_path)
-                .eq_ignore_ascii_case(relative_path)
+            && merge
+                .merged_mod_name
+                .eq_ignore_ascii_case(request.loose_mod_name)
+            && normalize_separators(&merge.relative_path).eq_ignore_ascii_case(relative_path)
     })
 }
 
@@ -256,9 +261,7 @@ fn has_edited_compiled_output(request: &BlobMergePreflightRequest<'_>) -> bool {
         })
 }
 
-fn ready_result(
-    request: &BlobMergePreflightRequest<'_>,
-) -> Result<BlobMergeReadiness, String> {
+fn ready_result(request: &BlobMergePreflightRequest<'_>) -> Result<BlobMergeReadiness, String> {
     let mut output_paths = Vec::new();
     for file in &request.plan.files {
         if !output_paths
@@ -331,7 +334,11 @@ fn item_symbol_keys(item: &Item) -> Result<Vec<String>, String> {
                 keys.push(create_symbol_key(&["Types", &class.name])?);
             }
 
-            for field in class.fields.iter().filter(|field| !field.specifiers.is_import) {
+            for field in class
+                .fields
+                .iter()
+                .filter(|field| !field.specifiers.is_import)
+            {
                 for name in &field.names {
                     keys.push(create_symbol_key(&["Fields", &scope, name])?);
                 }
@@ -440,10 +447,7 @@ fn failed(message: &str, blocking_enum: Option<String>) -> PreflightInspection {
     failed_deferred(DeferredText::new(message), blocking_enum)
 }
 
-fn failed_deferred(
-    failure: DeferredText,
-    blocking_enum: Option<String>,
-) -> PreflightInspection {
+fn failed_deferred(failure: DeferredText, blocking_enum: Option<String>) -> PreflightInspection {
     PreflightInspection {
         readiness: BlobMergeReadiness {
             available: false,
@@ -615,11 +619,16 @@ mod tests {
         let inventory = MergeInventorySnapshot::default();
         let recovery = HashMap::new();
         let previous = HashMap::new();
-        let mut request = basic_request(&selected, &sources, &plan, &root, &inventory, &recovery, &previous);
+        let mut request = basic_request(
+            &selected, &sources, &plan, &root, &inventory, &recovery, &previous,
+        );
         request.order_known = false;
         let result = BlobMergePreflight::new().inspect(&request);
         assert!(!result.readiness.available);
-        assert_eq!(result.readiness.failure.unwrap().text, LOAD_ORDER_UNAVAILABLE);
+        assert_eq!(
+            result.readiness.failure.unwrap().text,
+            LOAD_ORDER_UNAVAILABLE
+        );
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -633,8 +642,15 @@ mod tests {
         let previous = HashMap::new();
         for candidate in [source("A", false, false), source("A", true, true)] {
             let sources = vec![candidate];
-            let request = basic_request(&selected, &sources, &plan, &root, &inventory, &recovery, &previous);
-            assert!(!BlobMergePreflight::new().inspect(&request).readiness.available);
+            let request = basic_request(
+                &selected, &sources, &plan, &root, &inventory, &recovery, &previous,
+            );
+            assert!(
+                !BlobMergePreflight::new()
+                    .inspect(&request)
+                    .readiness
+                    .available
+            );
         }
         fs::remove_dir_all(root).unwrap();
     }
@@ -648,9 +664,14 @@ mod tests {
         let inventory = MergeInventorySnapshot::default();
         let recovery = HashMap::from([("a".into(), DeferredText::new("source recovery failed"))]);
         let previous = HashMap::new();
-        let request = basic_request(&selected, &sources, &plan, &root, &inventory, &recovery, &previous);
+        let request = basic_request(
+            &selected, &sources, &plan, &root, &inventory, &recovery, &previous,
+        );
         let result = BlobMergePreflight::new().inspect(&request);
-        assert_eq!(result.readiness.failure.unwrap().text, "source recovery failed");
+        assert_eq!(
+            result.readiness.failure.unwrap().text,
+            "source recovery failed"
+        );
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -666,10 +687,17 @@ mod tests {
         let inventory = MergeInventorySnapshot::default();
         let recovery = HashMap::new();
         let previous = HashMap::new();
-        let request = basic_request(&selected, &sources, &plan, &root, &inventory, &recovery, &previous);
+        let request = basic_request(
+            &selected, &sources, &plan, &root, &inventory, &recovery, &previous,
+        );
         let result = BlobMergePreflight::new().inspect(&request);
         assert!(!result.readiness.available);
-        assert!(result.readiness.failure.unwrap().text.contains("already owns"));
+        assert!(result
+            .readiness
+            .failure
+            .unwrap()
+            .text
+            .contains("already owns"));
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -692,10 +720,17 @@ mod tests {
         };
         let recovery = HashMap::new();
         let previous = HashMap::new();
-        let request = basic_request(&selected, &sources, &plan, &root, &inventory, &recovery, &previous);
+        let request = basic_request(
+            &selected, &sources, &plan, &root, &inventory, &recovery, &previous,
+        );
         let result = BlobMergePreflight::new().inspect(&request);
         assert!(result.readiness.available, "{:?}", result.readiness.failure);
-        assert_eq!(result.checked_outputs.get("mod0000_MergedFiles/content/scripts/a.ws"), Some(&true));
+        assert_eq!(
+            result
+                .checked_outputs
+                .get("mod0000_MergedFiles/content/scripts/a.ws"),
+            Some(&true)
+        );
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -710,8 +745,13 @@ mod tests {
         let plan = loose_plan("a.ws");
         let inventory = MergeInventorySnapshot::default();
         let recovery = HashMap::new();
-        let previous = HashMap::from([("mod0000_MergedFiles\\content\\scripts\\a.ws".into(), "old-hash".into())]);
-        let request = basic_request(&selected, &sources, &plan, &root, &inventory, &recovery, &previous);
+        let previous = HashMap::from([(
+            "mod0000_MergedFiles\\content\\scripts\\a.ws".into(),
+            "old-hash".into(),
+        )]);
+        let request = basic_request(
+            &selected, &sources, &plan, &root, &inventory, &recovery, &previous,
+        );
         let result = BlobMergePreflight::new().inspect(&request);
         assert!(result.readiness.available, "{:?}", result.readiness.failure);
         assert!(result.checked_outputs.is_empty());
@@ -741,10 +781,15 @@ mod tests {
         let inventory = MergeInventorySnapshot::default();
         let recovery = HashMap::new();
         let previous = HashMap::new();
-        let request = basic_request(&selected, &sources, &plan, &root, &inventory, &recovery, &previous);
+        let request = basic_request(
+            &selected, &sources, &plan, &root, &inventory, &recovery, &previous,
+        );
         let result = BlobMergePreflight::new().inspect(&request);
         assert!(result.readiness.available, "{:?}", result.readiness.failure);
-        assert_eq!(result.checked_outputs.get("modzzSMR_MergedCompiled"), Some(&true));
+        assert_eq!(
+            result.checked_outputs.get("modzzSMR_MergedCompiled"),
+            Some(&true)
+        );
         assert!(result.readiness.needs_compilation);
         fs::remove_dir_all(root).unwrap();
     }
@@ -757,7 +802,10 @@ mod tests {
         let plan = loose_plan("a.ws");
         let inventory = MergeInventorySnapshot::default();
         let recovery = HashMap::new();
-        let previous = HashMap::from([("modzzSMR_MergedCompiled/content/scripts.ws.rsblob".into(), "CHANGED".into())]);
+        let previous = HashMap::from([(
+            "modzzSMR_MergedCompiled/content/scripts.ws.rsblob".into(),
+            "CHANGED".into(),
+        )]);
         let manifest = BlobMergeManifest {
             id: "id".into(),
             mods_root: root.to_string_lossy().into_owned(),
@@ -776,10 +824,15 @@ mod tests {
             shared_loose_folder: false,
             vanilla_baseline: None,
         };
-        let mut request = basic_request(&selected, &sources, &plan, &root, &inventory, &recovery, &previous);
+        let mut request = basic_request(
+            &selected, &sources, &plan, &root, &inventory, &recovery, &previous,
+        );
         request.previous_manifest = Some(&manifest);
         let result = BlobMergePreflight::new().inspect(&request);
-        assert_eq!(result.readiness.failure.unwrap().text, EDITED_COMPILED_OUTPUT);
+        assert_eq!(
+            result.readiness.failure.unwrap().text,
+            EDITED_COMPILED_OUTPUT
+        );
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -795,7 +848,9 @@ mod tests {
         let inventory = MergeInventorySnapshot::default();
         let recovery = HashMap::new();
         let previous = HashMap::new();
-        let request = basic_request(&selected, &sources, &plan, &root, &inventory, &recovery, &previous);
+        let request = basic_request(
+            &selected, &sources, &plan, &root, &inventory, &recovery, &previous,
+        );
         let result = BlobMergePreflight::new().inspect(&request);
         assert!(result.readiness.available);
         assert_eq!(result.readiness.merge_inputs.unwrap(), vec!["A", "B"]);
@@ -816,12 +871,36 @@ mod tests {
         let selected_ab = vec!["A".into(), "B".into()];
         let selected_ba = vec!["b".into(), "a".into()];
         let mut cache = BlobMergePreflight::new();
-        let first = basic_request(&selected_ab, &sources, &plan, &root, &inventory, &recovery, &previous);
+        let first = basic_request(
+            &selected_ab,
+            &sources,
+            &plan,
+            &root,
+            &inventory,
+            &recovery,
+            &previous,
+        );
         let _ = cache.inspect(&first);
-        let second = basic_request(&selected_ba, &sources, &plan, &root, &inventory, &recovery, &previous);
+        let second = basic_request(
+            &selected_ba,
+            &sources,
+            &plan,
+            &root,
+            &inventory,
+            &recovery,
+            &previous,
+        );
         let _ = cache.inspect(&second);
         assert_eq!(cache.cached_result_count(), 1);
-        let mut third = basic_request(&selected_ab, &sources, &plan, &root, &inventory, &recovery, &previous);
+        let mut third = basic_request(
+            &selected_ab,
+            &sources,
+            &plan,
+            &root,
+            &inventory,
+            &recovery,
+            &previous,
+        );
         third.input_fingerprint = "scan-2";
         let _ = cache.inspect(&third);
         assert_eq!(cache.cached_result_count(), 2);
@@ -837,10 +916,15 @@ mod tests {
         let inventory = MergeInventorySnapshot::default();
         let recovery = HashMap::new();
         let previous = HashMap::new();
-        let request = basic_request(&selected, &sources, &plan, &root, &inventory, &recovery, &previous);
+        let request = basic_request(
+            &selected, &sources, &plan, &root, &inventory, &recovery, &previous,
+        );
         let mut cache = BlobMergePreflight::new();
         cache.invalidate();
-        assert_eq!(cache.inspect(&request).readiness.failure.unwrap().text, CACHES_CLEARED);
+        assert_eq!(
+            cache.inspect(&request).readiness.failure.unwrap().text,
+            CACHES_CLEARED
+        );
         cache.refresh();
         assert!(cache.inspect(&request).readiness.available);
         fs::remove_dir_all(root).unwrap();
@@ -855,7 +939,9 @@ mod tests {
         let inventory = MergeInventorySnapshot::default();
         let recovery = HashMap::new();
         let previous = HashMap::new();
-        let request = basic_request(&selected, &sources, &plan, &root, &inventory, &recovery, &previous);
+        let request = basic_request(
+            &selected, &sources, &plan, &root, &inventory, &recovery, &previous,
+        );
         let result = BlobMergePreflight::new().inspect(&request);
         assert!(!result.readiness.available);
         assert!(result.readiness.failure.unwrap().text.contains("escapes"));
@@ -890,14 +976,20 @@ mod tests {
             defaults: vec![
                 DefaultAssignment {
                     field: "Health".into(),
-                    value: Expr { kind: ExprKind::IntLit(10), line: 1 },
+                    value: Expr {
+                        kind: ExprKind::IntLit(10),
+                        line: 1,
+                    },
                 },
                 DefaultAssignment {
                     field: "Config".into(),
                     value: Expr {
                         kind: ExprKind::DefaultStruct(vec![DefaultAssignment {
                             field: "Nested".into(),
-                            value: Expr { kind: ExprKind::IntLit(2), line: 1 },
+                            value: Expr {
+                                kind: ExprKind::IntLit(2),
+                                line: 1,
+                            },
                         }]),
                         line: 1,
                     },

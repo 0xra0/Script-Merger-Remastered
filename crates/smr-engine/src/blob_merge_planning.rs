@@ -29,10 +29,7 @@ pub fn compiled_function_paths(plan: &MergePlan) -> HashSet<String> {
         .collect()
 }
 
-pub fn script_symbol_function(
-    scope: &str,
-    name: &str,
-) -> Result<String, ScriptSymbolKeyError> {
+pub fn script_symbol_function(scope: &str, name: &str) -> Result<String, ScriptSymbolKeyError> {
     script_symbol_function_key(scope, name)
 }
 

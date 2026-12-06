@@ -81,9 +81,7 @@ impl BlobMergeReadiness {
         self.available
             && source.map_or(true, |name| {
                 self.merge_inputs.as_ref().is_some_and(|inputs| {
-                    inputs
-                        .iter()
-                        .any(|input| input.eq_ignore_ascii_case(name))
+                    inputs.iter().any(|input| input.eq_ignore_ascii_case(name))
                 })
             })
     }
@@ -112,9 +110,9 @@ impl BlobMergeReadiness {
                 .as_ref()
                 .map_or(true, |values| values.iter().all(|value| !value.is_empty()))
             && self.symbol_outputs.as_ref().map_or(true, |values| {
-                values
-                    .iter()
-                    .all(|(key, paths)| !key.is_empty() && paths.iter().all(|path| !path.is_empty()))
+                values.iter().all(|(key, paths)| {
+                    !key.is_empty() && paths.iter().all(|path| !path.is_empty())
+                })
             })
     }
 }
@@ -176,15 +174,9 @@ impl SavedBlobMergeChecks {
             && self.inputs.iter().all(valid_input)
             && self.vanilla_paths.iter().all(|path| !path.is_empty())
             && unique_case_insensitive_keys(&self.sources)
-            && self
-                .sources
-                .values()
-                .all(|source| valid_source(source))
+            && self.sources.values().all(|source| valid_source(source))
             && self.recovered.iter().all(|name| !name.is_empty())
-            && self
-                .recovery_failures
-                .values()
-                .all(DeferredText::is_valid)
+            && self.recovery_failures.values().all(DeferredText::is_valid)
             && !self.results.is_empty()
             && self.results.values().all(BlobMergeReadiness::is_valid)
             && unique_case_insensitive_keys(&self.scopes)
@@ -199,7 +191,10 @@ impl SavedBlobMergeChecks {
             || self.identity != current.identity
             || !current.valid
             || current.inventory_update_interrupted
-            || current.sources.iter().any(|source| source.is_mod_io && !source.state_known)
+            || current
+                .sources
+                .iter()
+                .any(|source| source.is_mod_io && !source.state_known)
             || !same_path(&self.mods_directory, &current.mods_directory)
             || !same_path(&self.vanilla_directory, &current.vanilla_directory)
             || !same_path(&self.inventory_path, &current.inventory_path)
@@ -210,9 +205,9 @@ impl SavedBlobMergeChecks {
             return false;
         }
 
-        self.output_checks.keys().all(|relative| {
-            safe_path(&current.mods_directory, relative).is_ok()
-        })
+        self.output_checks
+            .keys()
+            .all(|relative| safe_path(&current.mods_directory, relative).is_ok())
     }
 
     /// Keep only readiness results whose selection-specific facts remain valid.
@@ -220,10 +215,7 @@ impl SavedBlobMergeChecks {
     /// A changed source may be ignored only when the scanner successfully
     /// inspected it and its declarations, references and paths are disjoint
     /// from the saved dependency scope. `changed_facts == None` fails closed.
-    pub fn filter(
-        &self,
-        current: &BlobMergeCheckValidationContext<'_>,
-    ) -> Option<Self> {
+    pub fn filter(&self, current: &BlobMergeCheckValidationContext<'_>) -> Option<Self> {
         if !self.matches_global(current) {
             return None;
         }
@@ -273,8 +265,7 @@ impl SavedBlobMergeChecks {
                     && before.paths.iter().all(|path| {
                         contains_case_insensitive(&now.paths, path)
                             || before.inputs.iter().any(|input| {
-                                input.path.eq_ignore_ascii_case(path)
-                                    && input.read_path.is_some()
+                                input.path.eq_ignore_ascii_case(path) && input.read_path.is_some()
                             })
                     })
                     && verify_inputs(&before.inputs).is_ok()
@@ -292,17 +283,19 @@ impl SavedBlobMergeChecks {
                 continue;
             }
 
-            let inventory_matches = lookup_case_insensitive(
-                current.inventory_fingerprints,
-                selection,
-            )
-            .is_some_and(|fingerprint| fingerprint == &scope.inventory);
+            let inventory_matches =
+                lookup_case_insensitive(current.inventory_fingerprints, selection)
+                    .is_some_and(|fingerprint| fingerprint == &scope.inventory);
             if !inventory_matches {
                 continue;
             }
 
             let relevant_change = current.sources.iter().any(|source| {
-                if unchanged.get(&case_key(&source.name)).copied().unwrap_or(false) {
+                if unchanged
+                    .get(&case_key(&source.name))
+                    .copied()
+                    .unwrap_or(false)
+                {
                     return false;
                 }
                 match source.changed_facts.as_ref() {
@@ -524,18 +517,23 @@ impl BlobMergeCheckCache {
         if saved.identity != current.identity
             || !saved.is_structurally_valid()
             || (!snapshot_verified && !saved.matches_global(current))
-            || saved.inputs.iter().chain(
-                saved
-                    .sources
-                    .values()
-                    .flat_map(|source| source.inputs.iter()),
-            ).chain(
-                saved
-                    .scopes
-                    .values()
-                    .flat_map(|scope| scope.sources.values())
-                    .flat_map(|source| source.inputs.iter()),
-            ).any(|input| verify_inputs(std::slice::from_ref(input)).is_err())
+            || saved
+                .inputs
+                .iter()
+                .chain(
+                    saved
+                        .sources
+                        .values()
+                        .flat_map(|source| source.inputs.iter()),
+                )
+                .chain(
+                    saved
+                        .scopes
+                        .values()
+                        .flat_map(|scope| scope.sources.values())
+                        .flat_map(|source| source.inputs.iter()),
+                )
+                .any(|input| verify_inputs(std::slice::from_ref(input)).is_err())
         {
             return false;
         }
@@ -592,7 +590,10 @@ impl BlobMergeCheckCache {
             .unwrap_or_default()
             .as_nanos();
         let mut name = self.file_path.as_os_str().to_os_string();
-        name.push(format!(".{}-{timestamp}-{sequence}.tmp", std::process::id()));
+        name.push(format!(
+            ".{}-{timestamp}-{sequence}.tmp",
+            std::process::id()
+        ));
         PathBuf::from(name)
     }
 }
@@ -604,7 +605,10 @@ fn valid_input(input: &MergeInputFile) -> bool {
             .suppressed_path
             .as_ref()
             .map_or(true, |path| !path.is_empty())
-        && input.read_path.as_ref().map_or(true, |path| !path.is_empty())
+        && input
+            .read_path
+            .as_ref()
+            .map_or(true, |path| !path.is_empty())
 }
 
 fn valid_source(source: &SavedBlobMergeSource) -> bool {
@@ -618,13 +622,26 @@ fn valid_scope(scope: &SavedBlobMergeScope) -> bool {
         && !scope.inventory.is_empty()
         && scope.settings_mods.iter().all(|name| !name.is_empty())
         && scope.outputs.keys().all(|path| !path.is_empty())
-        && scope.sources.iter().all(|(name, source)| {
-            !name.is_empty() && valid_source(source)
-        })
+        && scope
+            .sources
+            .iter()
+            .all(|(name, source)| !name.is_empty() && valid_source(source))
         && scope.dependencies.mods.iter().all(|name| !name.is_empty())
-        && scope.dependencies.changed_names.iter().all(|name| !name.is_empty())
-        && scope.dependencies.overlap_names.iter().all(|name| !name.is_empty())
-        && scope.dependencies.used_names.iter().all(|name| !name.is_empty())
+        && scope
+            .dependencies
+            .changed_names
+            .iter()
+            .all(|name| !name.is_empty())
+        && scope
+            .dependencies
+            .overlap_names
+            .iter()
+            .all(|name| !name.is_empty())
+        && scope
+            .dependencies
+            .used_names
+            .iter()
+            .all(|name| !name.is_empty())
         && scope.dependencies.paths.iter().all(|path| !path.is_empty())
         && scope
             .dependencies
@@ -699,8 +716,7 @@ fn contains_case_insensitive(values: &[String], value: &str) -> bool {
 }
 
 fn same_path(left: &str, right: &Path) -> bool {
-    normalized_full_path(Path::new(left))
-        .eq_ignore_ascii_case(&normalized_full_path(right))
+    normalized_full_path(Path::new(left)).eq_ignore_ascii_case(&normalized_full_path(right))
 }
 
 fn normalized_full_path(path: &Path) -> String {
@@ -737,10 +753,7 @@ fn case_key(value: &str) -> String {
     value.chars().flat_map(char::to_lowercase).collect()
 }
 
-fn lookup_case_insensitive<'a, T>(
-    values: &'a BTreeMap<String, T>,
-    key: &str,
-) -> Option<&'a T> {
+fn lookup_case_insensitive<'a, T>(values: &'a BTreeMap<String, T>, key: &str) -> Option<&'a T> {
     values
         .iter()
         .find(|(candidate, _)| candidate.eq_ignore_ascii_case(key))
@@ -748,7 +761,9 @@ fn lookup_case_insensitive<'a, T>(
 }
 
 fn contains_case_insensitive_key<T>(values: &BTreeMap<String, T>, key: &str) -> bool {
-    values.keys().any(|candidate| candidate.eq_ignore_ascii_case(key))
+    values
+        .keys()
+        .any(|candidate| candidate.eq_ignore_ascii_case(key))
 }
 
 fn is_sha256_hex(value: &str) -> bool {
@@ -808,7 +823,10 @@ mod tests {
             inputs: Vec::new(),
             mods_directory: root.join("Mods").to_string_lossy().into_owned(),
             vanilla_directory: root.join("Vanilla").to_string_lossy().into_owned(),
-            inventory_path: root.join("MergeInventory.xml").to_string_lossy().into_owned(),
+            inventory_path: root
+                .join("MergeInventory.xml")
+                .to_string_lossy()
+                .into_owned(),
             vanilla_paths: Vec::new(),
             sources: BTreeMap::new(),
             recovered: Vec::new(),
@@ -1018,16 +1036,8 @@ mod tests {
         assert!(saved.filter(&current).is_none());
 
         let (settings, inventories) = fingerprints();
-        let changed_inventory =
-            BTreeMap::from([("modA\nmodB".into(), "Y".repeat(64))]);
-        let current = context(
-            &saved,
-            &root,
-            &[],
-            &settings,
-            &changed_inventory,
-            &outputs,
-        );
+        let changed_inventory = BTreeMap::from([("modA\nmodB".into(), "Y".repeat(64))]);
+        let current = context(&saved, &root, &[], &settings, &changed_inventory, &outputs);
         assert!(saved.filter(&current).is_none());
         let _ = fs::remove_dir_all(root);
     }
@@ -1039,10 +1049,12 @@ mod tests {
         fs::create_dir_all(root.join("Vanilla")).unwrap();
         let mut saved = sample_saved(&root);
         let selection = "modA\nmodB";
-        saved.scopes.get_mut(selection).unwrap().outputs.insert(
-            "modA/content/scripts/output.ws".into(),
-            true,
-        );
+        saved
+            .scopes
+            .get_mut(selection)
+            .unwrap()
+            .outputs
+            .insert("modA/content/scripts/output.ws".into(), true);
         let (settings, inventories) = fingerprints();
         let absent = BTreeMap::from([("modA/content/scripts/output.ws".into(), false)]);
         let current = context(&saved, &root, &[], &settings, &inventories, &absent);
@@ -1116,18 +1128,14 @@ mod tests {
         fs::create_dir_all(root.join("Mods")).unwrap();
         fs::create_dir_all(root.join("Vanilla")).unwrap();
         let mut saved = sample_saved(&root);
-        saved.scopes
-            .get_mut("modA\nmodB")
-            .unwrap()
-            .sources
-            .insert(
-                "modA".into(),
-                SavedBlobMergeSource {
-                    identity: "old".into(),
-                    inputs: Vec::new(),
-                    paths: vec!["blob.rsblob".into()],
-                },
-            );
+        saved.scopes.get_mut("modA\nmodB").unwrap().sources.insert(
+            "modA".into(),
+            SavedBlobMergeSource {
+                identity: "old".into(),
+                inputs: Vec::new(),
+                paths: vec!["blob.rsblob".into()],
+            },
+        );
         let sources = vec![CurrentPlanSource {
             name: "modA".into(),
             identity: "new".into(),
@@ -1149,10 +1157,9 @@ mod tests {
         fs::create_dir_all(root.join("Mods")).unwrap();
         fs::create_dir_all(root.join("Vanilla")).unwrap();
         let mut saved = sample_saved(&root);
-        saved.recovery_failures.insert(
-            "modA".into(),
-            DeferredText::new("recovery failed"),
-        );
+        saved
+            .recovery_failures
+            .insert("modA".into(), DeferredText::new("recovery failed"));
         let (settings, inventories) = fingerprints();
         let outputs = BTreeMap::new();
         let current = context(&saved, &root, &[], &settings, &inventories, &outputs);

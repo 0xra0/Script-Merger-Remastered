@@ -32,31 +32,30 @@
 //! Each mode prints one SHA-256 per line (or one relative path per line for
 //! `discovery`) so outputs can be compared with the C# harness byte-for-byte.
 
-use smr_engine::{
-    extract_remastered_bundle_resource, list_remastered_bundle_paths,
-    read_remastered_bundle_index, read_remastered_bundle_resources,
-    calculate_enum_additions as added_members, analyze_mod_file_conflicts, analyze_precompiled_conflicts,
-    build_enum_conflict_report, category_uses_dlc_runtime_order, describe_vanilla_baseline,
-    enum_conflict_sources, find_unregistered_merge_outputs, has_enum_conflict_report,
-    merge_hash_file, mod_file_category, select_loose_script_inputs, BlobModLoadSetting,
-    get_mod_name_from_path, is_bundle, is_precompiled_script_symbol, is_rs_blob, is_script,
-    mod_file_bundle_name, mod_file_category_for_path, mod_file_contains_mod, resolve_mod_file_path,
-    resolve_vanilla_file_path, ModFilePathContext, ModFileResolutionError, ModFileSource,
-    is_text_file, is_xml, CategoryId, EnumAddition, EnumConflictFile, EnumConflictSource,
-    xml_equipment_variants_compete, xml_item_categories, xml_item_key, XmlEquipmentRule,
-    XmlEquipmentVariants, XmlOverrideDefinition, XmlOverrideDefinitionKey, XmlParameterMap,
-    resolve_xml_override_policy, resolve_xml_variant_competitions, XmlDefinitionOrderInput,
-    XmlDefinitionOrderLoadSetting, XmlDefinitionOrderOutcome, XmlDefinitionOrderSource,
-    XmlDefinitionOrderTooltipInfo, XmlVariantCompetition, XmlVariantInteraction,
-    describe_xml_override_conflict, describe_xml_override_source,
-    read_xml_override_bundle, XmlOverrideSource, XmlOverrideTooltipFile,
-    XmlOverrideTooltipInfo, XmlOverrideTooltipSource,
-    MergeInputFile, MergeInventorySnapshot, ModFileConflictInput, ModFileConflictSource,
-    PrecompiledConflictSource, RsBlobEnumDefinition, RsBlobEnumMember, RsBlobSymbolCache,
-    RsBlobSymbolReader, ScriptSemanticSymbol, ScopedScriptMember, ScriptSymbolKind,
-    VanillaBaseline, WitcherScriptSymbolReadOptions, WitcherScriptSymbolReader,
-};
 use sha2::{Digest, Sha256};
+use smr_engine::{
+    analyze_mod_file_conflicts, analyze_precompiled_conflicts, build_enum_conflict_report,
+    calculate_enum_additions as added_members, category_uses_dlc_runtime_order,
+    describe_vanilla_baseline, describe_xml_override_conflict, describe_xml_override_source,
+    enum_conflict_sources, extract_remastered_bundle_resource, find_unregistered_merge_outputs,
+    get_mod_name_from_path, has_enum_conflict_report, is_bundle, is_precompiled_script_symbol,
+    is_rs_blob, is_script, is_text_file, is_xml, list_remastered_bundle_paths, merge_hash_file,
+    mod_file_bundle_name, mod_file_category, mod_file_category_for_path, mod_file_contains_mod,
+    read_remastered_bundle_index, read_remastered_bundle_resources, read_xml_override_bundle,
+    resolve_mod_file_path, resolve_vanilla_file_path, resolve_xml_override_policy,
+    resolve_xml_variant_competitions, select_loose_script_inputs, xml_equipment_variants_compete,
+    xml_item_categories, xml_item_key, BlobModLoadSetting, CategoryId, EnumAddition,
+    EnumConflictFile, EnumConflictSource, MergeInputFile, MergeInventorySnapshot,
+    ModFileConflictInput, ModFileConflictSource, ModFilePathContext, ModFileResolutionError,
+    ModFileSource, PrecompiledConflictSource, RsBlobEnumDefinition, RsBlobEnumMember,
+    RsBlobSymbolCache, RsBlobSymbolReader, ScopedScriptMember, ScriptSemanticSymbol,
+    ScriptSymbolKind, VanillaBaseline, WitcherScriptSymbolReadOptions, WitcherScriptSymbolReader,
+    XmlDefinitionOrderInput, XmlDefinitionOrderLoadSetting, XmlDefinitionOrderOutcome,
+    XmlDefinitionOrderSource, XmlDefinitionOrderTooltipInfo, XmlEquipmentRule,
+    XmlEquipmentVariants, XmlOverrideDefinition, XmlOverrideDefinitionKey, XmlOverrideSource,
+    XmlOverrideTooltipFile, XmlOverrideTooltipInfo, XmlOverrideTooltipSource, XmlParameterMap,
+    XmlVariantCompetition, XmlVariantInteraction,
+};
 use std::path::{Path, PathBuf};
 
 fn sha256(bytes: &[u8]) -> String {
@@ -84,8 +83,8 @@ fn main() {
         "discovery" => {
             let mods = Path::new(&args[2]);
             let inventory = MergeInventorySnapshot::read(Path::new(&args[4]));
-            let found =
-                find_unregistered_merge_outputs(mods, &args[3], &inventory, None).expect("discovery");
+            let found = find_unregistered_merge_outputs(mods, &args[3], &inventory, None)
+                .expect("discovery");
             for output in found {
                 let relative = output.path.strip_prefix(mods).expect("relative path");
                 println!("{}", relative.to_string_lossy().replace('\\', "/"));
@@ -185,7 +184,11 @@ fn main() {
                 })
                 .collect();
 
-            let output = Output { suffixes, symbols, mod_names };
+            let output = Output {
+                suffixes,
+                symbols,
+                mod_names,
+            };
             // System.Text.Json escapes non-ASCII and HTML-sensitive characters
             // by default; match that byte-for-byte.
             let json = escape_dotnet_json(
@@ -259,7 +262,8 @@ fn main() {
             std::fs::create_dir_all(&mods).expect("create mods root");
             std::fs::write(scripts.join("player.ws"), "vanilla").expect("write base script");
             let dlc_file = game.join("DLC/DLC1/content/scripts/dlc-only.ws");
-            std::fs::create_dir_all(dlc_file.parent().expect("DLC parent")).expect("create DLC scripts");
+            std::fs::create_dir_all(dlc_file.parent().expect("DLC parent"))
+                .expect("create DLC scripts");
             std::fs::write(&dlc_file, "dlc").expect("write DLC script");
 
             let context = ModFilePathContext::new(
@@ -276,9 +280,12 @@ fn main() {
             let script_category = mod_file_category_for_path("player.ws", None, None);
             let xml_category = mod_file_category_for_path("items.xml", None, None);
             let flat_category = mod_file_category_for_path("readme.json", None, None);
-            let bundle_text_category = mod_file_category_for_path("dialogue.csv", Some("base.bundle"), None);
-            let bundle_binary_category = mod_file_category_for_path("texture.dds", Some("base.bundle"), None);
-            let override_category = mod_file_category_for_path("player.ws", None, Some(CategoryId::PrecompiledScript));
+            let bundle_text_category =
+                mod_file_category_for_path("dialogue.csv", Some("base.bundle"), None);
+            let bundle_binary_category =
+                mod_file_category_for_path("texture.dds", Some("base.bundle"), None);
+            let override_category =
+                mod_file_category_for_path("player.ws", None, Some(CategoryId::PrecompiledScript));
 
             let mut source_bundle_source = source("ModAlpha");
             source_bundle_source.bundle_name = Some("source.bundle".to_owned());
@@ -286,47 +293,110 @@ fn main() {
 
             let default_script_sources = vec![source("ModAlpha")];
             let default_script = resolve_mod_file_path(
-                CategoryId::Script, "player.ws", None, "ModAlpha", &default_script_sources, &context,
-            ).expect("default mod script path");
+                CategoryId::Script,
+                "player.ws",
+                None,
+                "ModAlpha",
+                &default_script_sources,
+                &context,
+            )
+            .expect("default mod script path");
 
             let mut external_source = source("ModAlpha");
-            external_source.source_directory = Some(root.join("external").to_string_lossy().into_owned());
+            external_source.source_directory =
+                Some(root.join("external").to_string_lossy().into_owned());
             let external_script = resolve_mod_file_path(
-                CategoryId::Script, "player.ws", None, "ModAlpha", &[external_source], &context,
-            ).expect("external mod script path");
+                CategoryId::Script,
+                "player.ws",
+                None,
+                "ModAlpha",
+                &[external_source],
+                &context,
+            )
+            .expect("external mod script path");
 
             let mut direct_source_value = source("ModAlpha");
-            direct_source_value.source_file_path = Some(root.join("direct.bundle").to_string_lossy().into_owned());
+            direct_source_value.source_file_path =
+                Some(root.join("direct.bundle").to_string_lossy().into_owned());
             let direct_source = resolve_mod_file_path(
-                CategoryId::PrecompiledScript, "anything.bin", None, "ModAlpha", &[direct_source_value], &context,
-            ).expect("direct source path");
+                CategoryId::PrecompiledScript,
+                "anything.bin",
+                None,
+                "ModAlpha",
+                &[direct_source_value],
+                &context,
+            )
+            .expect("direct source path");
 
-            let xml = resolve_mod_file_path(CategoryId::Xml, "definitions/items.xml", None, "ModAlpha", &[], &context)
-                .expect("XML source path");
-            let flat = resolve_mod_file_path(CategoryId::FlatNotMergeable, "readme.json", None, "ModAlpha", &[], &context)
-                .expect("flat source path");
+            let xml = resolve_mod_file_path(
+                CategoryId::Xml,
+                "definitions/items.xml",
+                None,
+                "ModAlpha",
+                &[],
+                &context,
+            )
+            .expect("XML source path");
+            let flat = resolve_mod_file_path(
+                CategoryId::FlatNotMergeable,
+                "readme.json",
+                None,
+                "ModAlpha",
+                &[],
+                &context,
+            )
+            .expect("flat source path");
             let source_bundle = resolve_mod_file_path(
-                CategoryId::BundleText, "dialogue.csv", Some("file.bundle"), "ModAlpha", &source_bundle_sources, &context,
-            ).expect("source-specific bundle path");
+                CategoryId::BundleText,
+                "dialogue.csv",
+                Some("file.bundle"),
+                "ModAlpha",
+                &source_bundle_sources,
+                &context,
+            )
+            .expect("source-specific bundle path");
             let fallback_bundle = resolve_mod_file_path(
-                CategoryId::BundleNotMergeable, "texture.dds", Some("fallback.bundle"), "ModAlpha", &[], &context,
-            ).expect("file-level bundle path");
+                CategoryId::BundleNotMergeable,
+                "texture.dds",
+                Some("fallback.bundle"),
+                "ModAlpha",
+                &[],
+                &context,
+            )
+            .expect("file-level bundle path");
             let missing_bundle_error = match resolve_mod_file_path(
-                CategoryId::BundleText, "dialogue.csv", None, "ModAlpha", &[], &context,
+                CategoryId::BundleText,
+                "dialogue.csv",
+                None,
+                "ModAlpha",
+                &[],
+                &context,
             ) {
-                Err(ModFileResolutionError::MissingBundleName { .. }) => "InvalidOperationException".to_owned(),
+                Err(ModFileResolutionError::MissingBundleName { .. }) => {
+                    "InvalidOperationException".to_owned()
+                }
                 Err(_) => "OtherError".to_owned(),
                 Ok(_) => "NoError".to_owned(),
             };
             let unsupported_category_error = match resolve_mod_file_path(
-                CategoryId::PrecompiledScript, "Enums/EArmor", None, "ModAlpha", &[], &context,
+                CategoryId::PrecompiledScript,
+                "Enums/EArmor",
+                None,
+                "ModAlpha",
+                &[],
+                &context,
             ) {
-                Err(ModFileResolutionError::UnsupportedModCategory(_)) => "NotImplementedException".to_owned(),
+                Err(ModFileResolutionError::UnsupportedModCategory(_)) => {
+                    "NotImplementedException".to_owned()
+                }
                 Err(_) => "OtherError".to_owned(),
                 Ok(_) => "NoError".to_owned(),
             };
 
-            let compiled_path = root.join("compiled/precompiled.rsblob").to_string_lossy().into_owned();
+            let compiled_path = root
+                .join("compiled/precompiled.rsblob")
+                .to_string_lossy()
+                .into_owned();
             let precompiled = resolve_vanilla_file_path(
                 CategoryId::PrecompiledScript,
                 "Enums/EArmor",
@@ -334,38 +404,70 @@ fn main() {
                 &context,
                 |_| false,
                 |_, _| None,
-            ).expect("precompiled vanilla path");
+            )
+            .expect("precompiled vanilla path");
             let script = resolve_vanilla_file_path(
-                CategoryId::Script, "player.ws", None, &context,
+                CategoryId::Script,
+                "player.ws",
+                None,
+                &context,
                 |path| Path::new(path).is_file(),
                 |game_root, relative| {
                     let candidate = Path::new(game_root).join("DLC/DLC1").join(relative);
-                    candidate.is_file().then(|| candidate.to_string_lossy().into_owned())
+                    candidate
+                        .is_file()
+                        .then(|| candidate.to_string_lossy().into_owned())
                 },
-            ).expect("base vanilla script path");
+            )
+            .expect("base vanilla script path");
             let dlc_script = resolve_vanilla_file_path(
-                CategoryId::Script, "dlc-only.ws", None, &context,
+                CategoryId::Script,
+                "dlc-only.ws",
+                None,
+                &context,
                 |path| Path::new(path).is_file(),
                 |game_root, relative| {
                     let candidate = Path::new(game_root).join("DLC/DLC1").join(relative);
-                    candidate.is_file().then(|| candidate.to_string_lossy().into_owned())
+                    candidate
+                        .is_file()
+                        .then(|| candidate.to_string_lossy().into_owned())
                 },
-            ).expect("DLC vanilla script path");
+            )
+            .expect("DLC vanilla script path");
             let missing_script = resolve_vanilla_file_path(
-                CategoryId::Script, "missing.ws", None, &context,
+                CategoryId::Script,
+                "missing.ws",
+                None,
+                &context,
                 |path| Path::new(path).is_file(),
                 |game_root, relative| {
                     let candidate = Path::new(game_root).join("DLC/DLC1").join(relative);
-                    candidate.is_file().then(|| candidate.to_string_lossy().into_owned())
+                    candidate
+                        .is_file()
+                        .then(|| candidate.to_string_lossy().into_owned())
                 },
-            ).expect("missing vanilla script fallback");
+            )
+            .expect("missing vanilla script fallback");
             let xml_vanilla = resolve_vanilla_file_path(
-                CategoryId::Xml, "definitions/items.xml", None, &context, |_| false, |_, _| None,
-            ).expect("vanilla XML path");
+                CategoryId::Xml,
+                "definitions/items.xml",
+                None,
+                &context,
+                |_| false,
+                |_, _| None,
+            )
+            .expect("vanilla XML path");
             let unsupported_vanilla_error = match resolve_vanilla_file_path(
-                CategoryId::BundleText, "dialogue.csv", None, &context, |_| false, |_, _| None,
+                CategoryId::BundleText,
+                "dialogue.csv",
+                None,
+                &context,
+                |_| false,
+                |_, _| None,
             ) {
-                Err(ModFileResolutionError::UnsupportedVanillaCategory(_)) => "Exception".to_owned(),
+                Err(ModFileResolutionError::UnsupportedVanillaCategory(_)) => {
+                    "Exception".to_owned()
+                }
                 Err(_) => "OtherError".to_owned(),
                 Ok(_) => "NoError".to_owned(),
             };
@@ -382,7 +484,11 @@ fn main() {
                 },
                 source_lookup: SourceLookup {
                     contains: mod_file_contains_mod(&source_bundle_sources, "modalpha"),
-                    specific_bundle: mod_file_bundle_name(&source_bundle_sources, Some("file.bundle"), "MODALPHA"),
+                    specific_bundle: mod_file_bundle_name(
+                        &source_bundle_sources,
+                        Some("file.bundle"),
+                        "MODALPHA",
+                    ),
                     fallback_bundle: mod_file_bundle_name(&[], Some("fallback.bundle"), "ModAlpha"),
                 },
                 mod_paths: ModPaths {
@@ -405,7 +511,10 @@ fn main() {
                     unsupported_category_error: unsupported_vanilla_error,
                 },
             };
-            let bytes = escape_dotnet_json(&serde_json::to_string(&output).expect("serialize ModFile path resolution")).into_bytes();
+            let bytes = escape_dotnet_json(
+                &serde_json::to_string(&output).expect("serialize ModFile path resolution"),
+            )
+            .into_bytes();
             std::fs::write(&args[3], &bytes).expect("write ModFile resolution");
             println!("{}", sha256(&bytes));
         }
@@ -444,7 +553,10 @@ fn main() {
                 })
                 .collect();
             let output = Output { categories };
-            let bytes = escape_dotnet_json(&serde_json::to_string(&output).expect("serialize file-index categories")).into_bytes();
+            let bytes = escape_dotnet_json(
+                &serde_json::to_string(&output).expect("serialize file-index categories"),
+            )
+            .into_bytes();
             std::fs::write(&args[2], &bytes).expect("write file-index categories");
             println!("{}", sha256(&bytes));
         }
@@ -482,7 +594,11 @@ fn main() {
                     definition_type: "item".to_owned(),
                     identity: item.to_owned(),
                 };
-                XmlOverrideDefinition::new(key, mode, XmlParameterMap::from_pairs(pairs.iter().copied()))
+                XmlOverrideDefinition::new(
+                    key,
+                    mode,
+                    XmlParameterMap::from_pairs(pairs.iter().copied()),
+                )
             }
 
             fn rule(template: &str, items: &[&str]) -> XmlEquipmentRule {
@@ -508,13 +624,30 @@ fn main() {
             }
 
             let definitions = vec![
-                definition("helmet", "", &[("@category", "armor"), ("@equip_slot", "head")]),
-                definition("faceMask", "", &[("@category", "mask"), ("@equip_slot", "head")]),
+                definition(
+                    "helmet",
+                    "",
+                    &[("@category", "armor"), ("@equip_slot", "head")],
+                ),
+                definition(
+                    "faceMask",
+                    "",
+                    &[("@category", "mask"), ("@equip_slot", "head")],
+                ),
                 definition("replacement", "replace", &[]),
                 definition("wolf", "extend", &[("@category", "gloves")]),
             ];
             let categories = xml_item_categories(&definitions, Some(&vanilla));
-            let category_keys = ["helmet", "faceMask", "replacement", "wolf", "armorA", "maskA", "glovesA", "glovesB"];
+            let category_keys = [
+                "helmet",
+                "faceMask",
+                "replacement",
+                "wolf",
+                "armorA",
+                "maskA",
+                "glovesA",
+                "glovesB",
+            ];
             let category_snapshot = category_keys
                 .iter()
                 .map(|item| {
@@ -530,13 +663,31 @@ fn main() {
                 xml_equipment_variants_compete(&left, &right, "Normal", &categories)
             };
             let competition = CompetitionView {
-                same_items: compete(variants(vec![rule("left", &["wolf"])]), variants(vec![rule("right", &["WOLF"])])),
-                armor_and_mask: compete(variants(vec![rule("left", &["armorA"])]), variants(vec![rule("right", &["maskA"])])),
-                same_single_slot: compete(variants(vec![rule("left", &["glovesA"])]), variants(vec![rule("right", &["glovesB"])])),
-                unknown: compete(variants(vec![rule("left", &["mysteryA"])]), variants(vec![rule("right", &["mysteryB"])])),
-                same_template: compete(variants(vec![rule("same", &["mysteryA"])]), variants(vec![rule("same", &["mysteryB"])])),
+                same_items: compete(
+                    variants(vec![rule("left", &["wolf"])]),
+                    variants(vec![rule("right", &["WOLF"])]),
+                ),
+                armor_and_mask: compete(
+                    variants(vec![rule("left", &["armorA"])]),
+                    variants(vec![rule("right", &["maskA"])]),
+                ),
+                same_single_slot: compete(
+                    variants(vec![rule("left", &["glovesA"])]),
+                    variants(vec![rule("right", &["glovesB"])]),
+                ),
+                unknown: compete(
+                    variants(vec![rule("left", &["mysteryA"])]),
+                    variants(vec![rule("right", &["mysteryB"])]),
+                ),
+                same_template: compete(
+                    variants(vec![rule("same", &["mysteryA"])]),
+                    variants(vec![rule("same", &["mysteryB"])]),
+                ),
                 shadowed_rule: compete(
-                    variants(vec![rule("old", &["armorA", "glovesA"]), rule("new", &["armorA"])]),
+                    variants(vec![
+                        rule("old", &["armorA", "glovesA"]),
+                        rule("new", &["armorA"]),
+                    ]),
                     variants(vec![rule("right", &["glovesA"])]),
                 ),
             };
@@ -545,7 +696,10 @@ fn main() {
                 categories: category_snapshot,
                 competition,
             };
-            let bytes = escape_dotnet_json(&serde_json::to_string(&output).expect("serialize XML equipment analysis")).into_bytes();
+            let bytes = escape_dotnet_json(
+                &serde_json::to_string(&output).expect("serialize XML equipment analysis"),
+            )
+            .into_bytes();
             std::fs::write(&args[2], &bytes).expect("write XML equipment analysis");
             println!("{}", sha256(&bytes));
         }
@@ -622,16 +776,86 @@ fn main() {
                         None,
                     ));
                 }
-                values.push(definition("IgnoredThreeWay", "extend", "mod_A", "dlc_a", "item", None));
-                values.push(definition("IgnoredThreeWay", "default", "mod_B", "dlc_b", "item", None));
-                values.push(definition("IgnoredThreeWay", "extend", "mod_C", "dlc_c", "item", None));
-                values.push(definition("IgnoredDuplicate", "extend", "mod_A", "dlc_a", "item", None));
-                values.push(definition("IgnoredDuplicate", "extend", "mod_A", "dlc_a", "item", None));
-                values.push(definition("IgnoredDuplicate", "default", "mod_B", "dlc_b", "item", None));
-                values.push(definition("IgnoredType", "extend", "mod_A", "dlc_a", "item_extension", None));
-                values.push(definition("IgnoredType", "default", "mod_B", "dlc_b", "item_extension", None));
-                values.push(definition("IgnoredCase", "Extend", "mod_A", "dlc_a", "item", None));
-                values.push(definition("IgnoredCase", "default", "mod_B", "dlc_b", "item", None));
+                values.push(definition(
+                    "IgnoredThreeWay",
+                    "extend",
+                    "mod_A",
+                    "dlc_a",
+                    "item",
+                    None,
+                ));
+                values.push(definition(
+                    "IgnoredThreeWay",
+                    "default",
+                    "mod_B",
+                    "dlc_b",
+                    "item",
+                    None,
+                ));
+                values.push(definition(
+                    "IgnoredThreeWay",
+                    "extend",
+                    "mod_C",
+                    "dlc_c",
+                    "item",
+                    None,
+                ));
+                values.push(definition(
+                    "IgnoredDuplicate",
+                    "extend",
+                    "mod_A",
+                    "dlc_a",
+                    "item",
+                    None,
+                ));
+                values.push(definition(
+                    "IgnoredDuplicate",
+                    "extend",
+                    "mod_A",
+                    "dlc_a",
+                    "item",
+                    None,
+                ));
+                values.push(definition(
+                    "IgnoredDuplicate",
+                    "default",
+                    "mod_B",
+                    "dlc_b",
+                    "item",
+                    None,
+                ));
+                values.push(definition(
+                    "IgnoredType",
+                    "extend",
+                    "mod_A",
+                    "dlc_a",
+                    "item_extension",
+                    None,
+                ));
+                values.push(definition(
+                    "IgnoredType",
+                    "default",
+                    "mod_B",
+                    "dlc_b",
+                    "item_extension",
+                    None,
+                ));
+                values.push(definition(
+                    "IgnoredCase",
+                    "Extend",
+                    "mod_A",
+                    "dlc_a",
+                    "item",
+                    None,
+                ));
+                values.push(definition(
+                    "IgnoredCase",
+                    "default",
+                    "mod_B",
+                    "dlc_b",
+                    "item",
+                    None,
+                ));
                 values
             }
 
@@ -641,7 +865,8 @@ fn main() {
                 entries
                     .iter()
                     .map(|(name, enabled, known, external)| {
-                        let mut setting = smr_engine::XmlDefinitionOrderLoadSetting::new(*name, *enabled);
+                        let mut setting =
+                            smr_engine::XmlDefinitionOrderLoadSetting::new(*name, *enabled);
                         setting.state_known = *known;
                         setting.is_external = *external;
                         setting
@@ -652,21 +877,21 @@ fn main() {
             let wrong_inputs = smr_engine::create_xml_definition_order_inputs(&build_definitions(
                 "dlc_a", "dlc_z", None,
             ));
-            let correct_inputs = smr_engine::create_xml_definition_order_inputs(&build_definitions(
-                "dlc_z", "dlc_a", None,
-            ));
-            let disabled_default_inputs = smr_engine::create_xml_definition_order_inputs(&build_definitions(
-                "dlc_a", "dlc_z", None,
-            ));
-            let unknown_inputs = smr_engine::create_xml_definition_order_inputs(&build_definitions(
-                "dlc_a", "dlc_z", None,
-            ));
-            let external_inputs = smr_engine::create_xml_definition_order_inputs(&build_definitions(
-                "dlc_a", "dlc_z", Some("/external/mod"),
-            ));
-            let duplicate_runtime_inputs = smr_engine::create_xml_definition_order_inputs(&build_definitions(
-                "same", "same", None,
-            ));
+            let correct_inputs = smr_engine::create_xml_definition_order_inputs(
+                &build_definitions("dlc_z", "dlc_a", None),
+            );
+            let disabled_default_inputs = smr_engine::create_xml_definition_order_inputs(
+                &build_definitions("dlc_a", "dlc_z", None),
+            );
+            let unknown_inputs = smr_engine::create_xml_definition_order_inputs(
+                &build_definitions("dlc_a", "dlc_z", None),
+            );
+            let external_inputs = smr_engine::create_xml_definition_order_inputs(
+                &build_definitions("dlc_a", "dlc_z", Some("/external/mod")),
+            );
+            let duplicate_runtime_inputs = smr_engine::create_xml_definition_order_inputs(
+                &build_definitions("same", "same", None),
+            );
 
             let inputs = wrong_inputs
                 .iter()
@@ -686,8 +911,14 @@ fn main() {
 
             let output = Output {
                 inputs,
-                wrong_order: smr_engine::format_xml_definition_order_diagnostics(&wrong_inputs, &[]),
-                correct_order: smr_engine::format_xml_definition_order_diagnostics(&correct_inputs, &[]),
+                wrong_order: smr_engine::format_xml_definition_order_diagnostics(
+                    &wrong_inputs,
+                    &[],
+                ),
+                correct_order: smr_engine::format_xml_definition_order_diagnostics(
+                    &correct_inputs,
+                    &[],
+                ),
                 disabled_default: smr_engine::format_xml_definition_order_diagnostics(
                     &disabled_default_inputs,
                     &load_settings(&[
@@ -709,13 +940,20 @@ fn main() {
                         ("mod_Default", Some(true), true, false),
                     ]),
                 ),
-                external_source: smr_engine::format_xml_definition_order_diagnostics(&external_inputs, &[]),
+                external_source: smr_engine::format_xml_definition_order_diagnostics(
+                    &external_inputs,
+                    &[],
+                ),
                 duplicate_runtime_name: smr_engine::format_xml_definition_order_diagnostics(
                     &duplicate_runtime_inputs,
                     &[],
                 ),
             };
-            let bytes = escape_dotnet_json(&serde_json::to_string(&output).expect("serialize XML definition-order diagnostics")).into_bytes();
+            let bytes = escape_dotnet_json(
+                &serde_json::to_string(&output)
+                    .expect("serialize XML definition-order diagnostics"),
+            )
+            .into_bytes();
             std::fs::write(&args[2], &bytes).expect("write XML definition-order diagnostics");
             println!("{}", sha256(&bytes));
         }
@@ -792,7 +1030,10 @@ fn main() {
                     },
                 }
             }
-            fn file(category: CategoryId, mods: Vec<XmlDefinitionOrderSource>) -> XmlDefinitionOrderInput {
+            fn file(
+                category: CategoryId,
+                mods: Vec<XmlDefinitionOrderSource>,
+            ) -> XmlDefinitionOrderInput {
                 XmlDefinitionOrderInput {
                     relative_path: "Normal\\items\\item\\sword".to_owned(),
                     category,
@@ -814,7 +1055,10 @@ fn main() {
                     state_known: known,
                 }
             }
-            fn resolution(input: &XmlDefinitionOrderInput, settings: &[XmlDefinitionOrderLoadSetting]) -> ResolutionView {
+            fn resolution(
+                input: &XmlDefinitionOrderInput,
+                settings: &[XmlDefinitionOrderLoadSetting],
+            ) -> ResolutionView {
                 let value = resolve_xml_override_policy(Some(input), settings);
                 ResolutionView {
                     resolved: value.resolved,
@@ -824,7 +1068,10 @@ fn main() {
                     extension_source: value.extension_source,
                 }
             }
-            fn variant(input: &XmlDefinitionOrderInput, settings: &[XmlDefinitionOrderLoadSetting]) -> VariantView {
+            fn variant(
+                input: &XmlDefinitionOrderInput,
+                settings: &[XmlDefinitionOrderLoadSetting],
+            ) -> VariantView {
                 let result = resolution(input, settings);
                 let pairs = resolve_xml_variant_competitions(Some(input), settings)
                     .unwrap_or_default()
@@ -850,68 +1097,167 @@ fn main() {
             let mixed_good = file(
                 CategoryId::XmlDefinitionOverride,
                 vec![
-                    source("mod_Extension", "dlc_z", "extend", Some(false), None, None, "@damage", None),
-                    source("mod_Default", "dlc_a", "default", Some(false), None, None, "@damage", None),
+                    source(
+                        "mod_Extension",
+                        "dlc_z",
+                        "extend",
+                        Some(false),
+                        None,
+                        None,
+                        "@damage",
+                        None,
+                    ),
+                    source(
+                        "mod_Default",
+                        "dlc_a",
+                        "default",
+                        Some(false),
+                        None,
+                        None,
+                        "@damage",
+                        None,
+                    ),
                 ],
             );
             let mixed_bad = file(
                 CategoryId::XmlDefinitionOverride,
                 vec![
-                    source("mod_Extension", "dlc_a", "extend", Some(false), None, None, "@damage", None),
-                    source("mod_Default", "dlc_z", "default", Some(false), None, None, "@damage", None),
+                    source(
+                        "mod_Extension",
+                        "dlc_a",
+                        "extend",
+                        Some(false),
+                        None,
+                        None,
+                        "@damage",
+                        None,
+                    ),
+                    source(
+                        "mod_Default",
+                        "dlc_z",
+                        "default",
+                        Some(false),
+                        None,
+                        None,
+                        "@damage",
+                        None,
+                    ),
                 ],
             );
             let disabled_default = mixed_bad.clone();
             let external_tie = file(
                 CategoryId::Xml,
                 vec![
-                    source("mod_A", "a", "", None, None, Some("/external/a"), "@damage", None),
-                    source("mod_B", "b", "", None, None, Some("/external/b"), "@damage", None),
+                    source(
+                        "mod_A",
+                        "a",
+                        "",
+                        None,
+                        None,
+                        Some("/external/a"),
+                        "@damage",
+                        None,
+                    ),
+                    source(
+                        "mod_B",
+                        "b",
+                        "",
+                        None,
+                        None,
+                        Some("/external/b"),
+                        "@damage",
+                        None,
+                    ),
                 ],
             );
             let equipment = file(
                 CategoryId::XmlDefinitionOverride,
                 vec![
                     source(
-                        "mod_A", "dlc_a", "extend", Some(false), Some("item_extension"), None,
-                        "variants", Some(vec![XmlVariantCompetition {
+                        "mod_A",
+                        "dlc_a",
+                        "extend",
+                        Some(false),
+                        Some("item_extension"),
+                        None,
+                        "variants",
+                        Some(vec![XmlVariantCompetition {
                             left_mod: "mod_A".to_owned(),
                             right_mod: "mod_Z".to_owned(),
                             conditions_known: true,
                             interaction: XmlVariantInteraction::EquipmentRules,
                         }]),
                     ),
-                    source("mod_Z", "dlc_z", "extend", Some(false), Some("item_extension"), None, "variants", None),
+                    source(
+                        "mod_Z",
+                        "dlc_z",
+                        "extend",
+                        Some(false),
+                        Some("item_extension"),
+                        None,
+                        "variants",
+                        None,
+                    ),
                 ],
             );
             let item_lists = file(
                 CategoryId::XmlDefinitionOverride,
                 vec![
                     source(
-                        "mod_ItemA", "dlc_a", "default", Some(false), Some("item"), None,
-                        "variants", Some(vec![XmlVariantCompetition {
+                        "mod_ItemA",
+                        "dlc_a",
+                        "default",
+                        Some(false),
+                        Some("item"),
+                        None,
+                        "variants",
+                        Some(vec![XmlVariantCompetition {
                             left_mod: "mod_ItemA".to_owned(),
                             right_mod: "mod_ItemZ".to_owned(),
                             conditions_known: true,
                             interaction: XmlVariantInteraction::ItemLists,
                         }]),
                     ),
-                    source("mod_ItemZ", "dlc_z", "default", Some(false), Some("item"), None, "variants", None),
+                    source(
+                        "mod_ItemZ",
+                        "dlc_z",
+                        "default",
+                        Some(false),
+                        Some("item"),
+                        None,
+                        "variants",
+                        None,
+                    ),
                 ],
             );
             let extension_over_item = file(
                 CategoryId::XmlDefinitionOverride,
                 vec![
                     source(
-                        "mod_Item", "dlc_a", "extend", Some(false), Some("item"), None,
-                        "variants", Some(vec![XmlVariantCompetition {
+                        "mod_Item",
+                        "dlc_a",
+                        "extend",
+                        Some(false),
+                        Some("item"),
+                        None,
+                        "variants",
+                        Some(vec![XmlVariantCompetition {
                             left_mod: "mod_Item".to_owned(),
                             right_mod: "mod_Extension".to_owned(),
                             conditions_known: true,
                             interaction: XmlVariantInteraction::ExtensionOverItem,
                         }]),
                     ),
-                    source("mod_Extension", "dlc_z", "extend", Some(false), Some("item_extension"), None, "variants", None),
+                    source(
+                        "mod_Extension",
+                        "dlc_z",
+                        "extend",
+                        Some(false),
+                        Some("item_extension"),
+                        None,
+                        "variants",
+                        None,
+                    ),
                 ],
             );
 
@@ -939,7 +1285,10 @@ fn main() {
                 item_lists: variant(&item_lists, &no_settings),
                 extension_over_item: variant(&extension_over_item, &no_settings),
             };
-            let bytes = escape_dotnet_json(&serde_json::to_string(&output).expect("serialize XML policy snapshot")).into_bytes();
+            let bytes = escape_dotnet_json(
+                &serde_json::to_string(&output).expect("serialize XML policy snapshot"),
+            )
+            .into_bytes();
             std::fs::write(&args[2], &bytes).expect("write XML policy snapshot");
             println!("{}", sha256(&bytes));
         }
@@ -969,7 +1318,11 @@ fn main() {
                 quality_sources: Vec<SourceView>,
             }
 
-            fn source(mod_name: &str, resource_path: &str, dlc_name: &str) -> smr_engine::XmlOverrideSource {
+            fn source(
+                mod_name: &str,
+                resource_path: &str,
+                dlc_name: &str,
+            ) -> smr_engine::XmlOverrideSource {
                 smr_engine::XmlOverrideSource {
                     mod_name: mod_name.to_owned(),
                     bundle_path: "content\\bundles\\base.bundle".to_owned(),
@@ -1032,7 +1385,10 @@ fn main() {
                 variant_sources: project("variants"),
                 quality_sources: project("quality"),
             };
-            let bytes = escape_dotnet_json(&serde_json::to_string(&output).expect("serialize XML aggregation snapshot")).into_bytes();
+            let bytes = escape_dotnet_json(
+                &serde_json::to_string(&output).expect("serialize XML aggregation snapshot"),
+            )
+            .into_bytes();
             std::fs::write(&args[2], &bytes).expect("write XML aggregation snapshot");
             println!("{}", sha256(&bytes));
         }
@@ -1152,16 +1508,18 @@ fn main() {
                             value: source.value.clone(),
                             declaration_count: source.declaration_count,
                             variant_definition_type: source.variant_definition_type.clone(),
-                            equipment_variants: source.equipment_variants.as_ref().map(|variants| {
-                                variants
-                                    .rules
-                                    .iter()
-                                    .map(|rule| EquipmentRuleView {
-                                        equip_template: rule.equip_template.clone(),
-                                        items: rule.items.clone(),
-                                    })
-                                    .collect()
-                            }),
+                            equipment_variants: source.equipment_variants.as_ref().map(
+                                |variants| {
+                                    variants
+                                        .rules
+                                        .iter()
+                                        .map(|rule| EquipmentRuleView {
+                                            equip_template: rule.equip_template.clone(),
+                                            items: rule.items.clone(),
+                                        })
+                                        .collect()
+                                },
+                            ),
                         })
                         .collect(),
                     variant_competitions: conflict.variant_competitions.as_ref().map(|pairs| {
@@ -1172,9 +1530,13 @@ fn main() {
                                 right_mod: pair.right_mod.clone(),
                                 conditions_known: pair.conditions_known,
                                 interaction: match pair.interaction {
-                                    smr_engine::XmlVariantInteraction::EquipmentRules => "EquipmentRules",
+                                    smr_engine::XmlVariantInteraction::EquipmentRules => {
+                                        "EquipmentRules"
+                                    }
                                     smr_engine::XmlVariantInteraction::ItemLists => "ItemLists",
-                                    smr_engine::XmlVariantInteraction::ExtensionOverItem => "ExtensionOverItem",
+                                    smr_engine::XmlVariantInteraction::ExtensionOverItem => {
+                                        "ExtensionOverItem"
+                                    }
                                 }
                                 .to_owned(),
                             })
@@ -1182,7 +1544,10 @@ fn main() {
                     }),
                 })
                 .collect();
-            let bytes = escape_dotnet_json(&serde_json::to_string(&output).expect("serialize XML conflict-analysis snapshot")).into_bytes();
+            let bytes = escape_dotnet_json(
+                &serde_json::to_string(&output).expect("serialize XML conflict-analysis snapshot"),
+            )
+            .into_bytes();
             std::fs::write(&args[2], &bytes).expect("write XML conflict-analysis snapshot");
             println!("{}", sha256(&bytes));
         }
@@ -1279,7 +1644,11 @@ fn main() {
             };
             let bundle_xml_definitions = read_xml_override_bundle(
                 bundle304,
-                ["content/scripts/raw.ws", "content/xml/items.xml", "CONTENT\\XML\\ITEMS.XML"],
+                [
+                    "content/scripts/raw.ws",
+                    "content/xml/items.xml",
+                    "CONTENT\\XML\\ITEMS.XML",
+                ],
                 &source_template,
             )
             .expect("read XML definitions from bundle")
@@ -1401,38 +1770,198 @@ fn main() {
             }
 
             let runtime_order = file(vec![
-                source("RuntimeA", "dlc_a", Some(info("ability", "power", "1", false, &["default"], None, None, None))),
-                source("RuntimeB", "dlc_z", Some(info("ability", "power", "2", false, &["default"], None, None, None))),
+                source(
+                    "RuntimeA",
+                    "dlc_a",
+                    Some(info(
+                        "ability",
+                        "power",
+                        "1",
+                        false,
+                        &["default"],
+                        None,
+                        None,
+                        None,
+                    )),
+                ),
+                source(
+                    "RuntimeB",
+                    "dlc_z",
+                    Some(info(
+                        "ability",
+                        "power",
+                        "2",
+                        false,
+                        &["default"],
+                        None,
+                        None,
+                        None,
+                    )),
+                ),
             ])
             .with_category(CategoryId::Xml);
 
             let whole = file(vec![
-                source("WholeA", "dlc_a", Some(info("card", "[replace]", "whole", true, &["replace"], None, None, None))),
-                source("WholeB", "dlc_z", Some(info("card", "[replace]", "whole", true, &["default"], None, None, None))),
+                source(
+                    "WholeA",
+                    "dlc_a",
+                    Some(info(
+                        "card",
+                        "[replace]",
+                        "whole",
+                        true,
+                        &["replace"],
+                        None,
+                        None,
+                        None,
+                    )),
+                ),
+                source(
+                    "WholeB",
+                    "dlc_z",
+                    Some(info(
+                        "card",
+                        "[replace]",
+                        "whole",
+                        true,
+                        &["default"],
+                        None,
+                        None,
+                        None,
+                    )),
+                ),
             ]);
 
             let parameter = file(vec![
-                source("DefaultMod", "dlc_a", Some(info("item", "@damage", "1\r\nfirst", false, &["default"], None, None, None))),
-                source("ExtendMod", "dlc_z", Some(info("item", "@damage", "2", false, &["extend"], None, None, None))),
+                source(
+                    "DefaultMod",
+                    "dlc_a",
+                    Some(info(
+                        "item",
+                        "@damage",
+                        "1\r\nfirst",
+                        false,
+                        &["default"],
+                        None,
+                        None,
+                        None,
+                    )),
+                ),
+                source(
+                    "ExtendMod",
+                    "dlc_z",
+                    Some(info(
+                        "item",
+                        "@damage",
+                        "2",
+                        false,
+                        &["extend"],
+                        None,
+                        None,
+                        None,
+                    )),
+                ),
             ]);
 
-            let equipment_pairs = vec![competition("VariantA", "VariantB", XmlVariantInteraction::EquipmentRules)];
+            let equipment_pairs = vec![competition(
+                "VariantA",
+                "VariantB",
+                XmlVariantInteraction::EquipmentRules,
+            )];
             let variants = file(vec![
-                source("VariantA", "dlc_a", Some(info("item", "variants", "A", false, &["extend"], Some(equipment("armor")), Some(equipment_pairs.clone()), Some("item_extension")))),
-                source("VariantB", "dlc_z", Some(info("item", "variants", "B", false, &["extend"], Some(equipment("gloves")), Some(equipment_pairs), Some("item_extension")))),
+                source(
+                    "VariantA",
+                    "dlc_a",
+                    Some(info(
+                        "item",
+                        "variants",
+                        "A",
+                        false,
+                        &["extend"],
+                        Some(equipment("armor")),
+                        Some(equipment_pairs.clone()),
+                        Some("item_extension"),
+                    )),
+                ),
+                source(
+                    "VariantB",
+                    "dlc_z",
+                    Some(info(
+                        "item",
+                        "variants",
+                        "B",
+                        false,
+                        &["extend"],
+                        Some(equipment("gloves")),
+                        Some(equipment_pairs),
+                        Some("item_extension"),
+                    )),
+                ),
             ]);
 
-            let item_pairs = vec![competition("ItemA", "ItemB", XmlVariantInteraction::ItemLists)];
+            let item_pairs = vec![competition(
+                "ItemA",
+                "ItemB",
+                XmlVariantInteraction::ItemLists,
+            )];
             let item_lists = file(vec![
-                source("ItemA", "dlc_a", Some(info("item", "variants", "A", false, &["default"], None, Some(item_pairs.clone()), Some("item")))),
-                source("ItemB", "dlc_z", Some(info("item", "variants", "B", false, &["default"], None, Some(item_pairs), Some("item")))),
+                source(
+                    "ItemA",
+                    "dlc_a",
+                    Some(info(
+                        "item",
+                        "variants",
+                        "A",
+                        false,
+                        &["default"],
+                        None,
+                        Some(item_pairs.clone()),
+                        Some("item"),
+                    )),
+                ),
+                source(
+                    "ItemB",
+                    "dlc_z",
+                    Some(info(
+                        "item",
+                        "variants",
+                        "B",
+                        false,
+                        &["default"],
+                        None,
+                        Some(item_pairs),
+                        Some("item"),
+                    )),
+                ),
             ]);
 
-            let extension_pairs = vec![competition("ItemMod", "ExtensionMod", XmlVariantInteraction::ExtensionOverItem)];
-            let mut item_info = info("item", "variants", "item", false, &["default"], None, Some(extension_pairs.clone()), Some("item"));
+            let extension_pairs = vec![competition(
+                "ItemMod",
+                "ExtensionMod",
+                XmlVariantInteraction::ExtensionOverItem,
+            )];
+            let mut item_info = info(
+                "item",
+                "variants",
+                "item",
+                false,
+                &["default"],
+                None,
+                Some(extension_pairs.clone()),
+                Some("item"),
+            );
             item_info.has_vanilla_definition = Some(false);
             item_info.definition_source_count = 1;
-            let mut extension_info = info("item", "variants", "extension", false, &["extend"], None, Some(extension_pairs), Some("item_extension"));
+            let mut extension_info = info(
+                "item",
+                "variants",
+                "extension",
+                false,
+                &["extend"],
+                None,
+                Some(extension_pairs),
+                Some("item_extension"),
+            );
             extension_info.definition_source_count = 1;
             let extension_over_item = file(vec![
                 source("ItemMod", "dlc_a", Some(item_info)),
@@ -1452,7 +1981,10 @@ fn main() {
                 generic_source_fallback: describe_xml_override_source(&fallback_file, 0),
                 generic_conflict_fallback: describe_xml_override_conflict(&fallback_file),
             };
-            let bytes = escape_dotnet_json(&serde_json::to_string(&output).expect("serialize XML tooltip snapshot")).into_bytes();
+            let bytes = escape_dotnet_json(
+                &serde_json::to_string(&output).expect("serialize XML tooltip snapshot"),
+            )
+            .into_bytes();
             std::fs::write(&args[2], &bytes).expect("write XML tooltip snapshot");
             println!("{}", sha256(&bytes));
         }
@@ -1560,7 +2092,10 @@ fn main() {
                 context: smr_engine::xml_override_context(&source.resource_path),
                 definitions,
             };
-            let bytes = escape_dotnet_json(&serde_json::to_string(&output).expect("serialize XML override reader output")).into_bytes();
+            let bytes = escape_dotnet_json(
+                &serde_json::to_string(&output).expect("serialize XML override reader output"),
+            )
+            .into_bytes();
             std::fs::write(&args[2], &bytes).expect("write XML override reader output");
             println!("{}", sha256(&bytes));
         }
@@ -1584,10 +2119,22 @@ fn main() {
             let definition = RsBlobEnumDefinition {
                 name: "EExample".to_owned(),
                 members: vec![
-                    RsBlobEnumMember { name: "Existing".to_owned(), value: 1 },
-                    RsBlobEnumMember { name: "Explicit".to_owned(), value: 4 },
-                    RsBlobEnumMember { name: "AutoA".to_owned(), value: i32::MAX },
-                    RsBlobEnumMember { name: "AutoB".to_owned(), value: i32::MAX },
+                    RsBlobEnumMember {
+                        name: "Existing".to_owned(),
+                        value: 1,
+                    },
+                    RsBlobEnumMember {
+                        name: "Explicit".to_owned(),
+                        value: 4,
+                    },
+                    RsBlobEnumMember {
+                        name: "AutoA".to_owned(),
+                        value: i32::MAX,
+                    },
+                    RsBlobEnumMember {
+                        name: "AutoB".to_owned(),
+                        value: i32::MAX,
+                    },
                 ],
             };
             let baseline = std::collections::HashMap::from([
@@ -1615,8 +2162,14 @@ fn main() {
                     source(
                         "modA",
                         vec![
-                            EnumAddition { name: "Light".into(), compiled_value: 1 },
-                            EnumAddition { name: "Medium".into(), compiled_value: 2 },
+                            EnumAddition {
+                                name: "Light".into(),
+                                compiled_value: 1,
+                            },
+                            EnumAddition {
+                                name: "Medium".into(),
+                                compiled_value: 2,
+                            },
                         ],
                     ),
                     source(
@@ -1672,8 +2225,10 @@ fn main() {
                 has_report,
                 report,
             };
-            let bytes =
-                escape_dotnet_json(&serde_json::to_string(&output).expect("serialize enum conflict analysis")).into_bytes();
+            let bytes = escape_dotnet_json(
+                &serde_json::to_string(&output).expect("serialize enum conflict analysis"),
+            )
+            .into_bytes();
             std::fs::write(&args[2], &bytes).expect("write enum conflict analysis");
             println!("{}", sha256(&bytes));
         }
@@ -1759,10 +2314,17 @@ fn main() {
             ];
             let analysis = analyze_precompiled_conflicts(&sources, &settings, true);
             let names = |indices: &[usize]| {
-                indices.iter().map(|index| analysis.sources[*index].name.clone()).collect()
+                indices
+                    .iter()
+                    .map(|index| analysis.sources[*index].name.clone())
+                    .collect()
             };
             let output = Output {
-                sources: analysis.sources.iter().map(|source| source.name.clone()).collect(),
+                sources: analysis
+                    .sources
+                    .iter()
+                    .map(|source| source.name.clone())
+                    .collect(),
                 conflict_sources: names(&analysis.conflict_sources),
                 enabled_sources: names(&analysis.enabled_sources),
                 blocked_loose_wrappers: names(&analysis.blocked_loose_wrappers),
@@ -1776,15 +2338,20 @@ fn main() {
                 has_wrapper_conflict: analysis.has_wrapper_conflict(),
                 has_multiple_compiled_sources: analysis.has_multiple_compiled_sources(),
                 description: analysis.describe(),
-                source_descriptions: analysis.sources.iter().enumerate().map(|(index, source)| {
-                    SourceDescription {
+                source_descriptions: analysis
+                    .sources
+                    .iter()
+                    .enumerate()
+                    .map(|(index, source)| SourceDescription {
                         name: source.name.clone(),
                         description: analysis.describe_source(index),
-                    }
-                }).collect(),
+                    })
+                    .collect(),
             };
-            let bytes =
-                escape_dotnet_json(&serde_json::to_string(&output).expect("serialize precompiled conflict analysis")).into_bytes();
+            let bytes = escape_dotnet_json(
+                &serde_json::to_string(&output).expect("serialize precompiled conflict analysis"),
+            )
+            .into_bytes();
             std::fs::write(&args[2], &bytes).expect("write precompiled conflict analysis");
             println!("{}", sha256(&bytes));
         }
@@ -1835,8 +2402,7 @@ fn main() {
             }
 
             fn snapshot(input: &ModFileConflictInput) -> Snapshot {
-                let result =
-                    analyze_mod_file_conflicts(input).expect("analyze ModFile conflicts");
+                let result = analyze_mod_file_conflicts(input).expect("analyze ModFile conflicts");
                 let names = |indices: &[usize]| -> Vec<String> {
                     indices
                         .iter()
@@ -1993,7 +2559,10 @@ fn main() {
                 scoped_member: snapshot(&scoped_member_input),
                 enum_conflict: snapshot(&enum_conflict),
             };
-            let bytes = escape_dotnet_json(&serde_json::to_string(&output).expect("serialize ModFile conflict analysis")).into_bytes();
+            let bytes = escape_dotnet_json(
+                &serde_json::to_string(&output).expect("serialize ModFile conflict analysis"),
+            )
+            .into_bytes();
             std::fs::write(&args[2], &bytes).expect("write ModFile conflict analysis");
             println!("{}", sha256(&bytes));
         }
@@ -2002,8 +2571,10 @@ fn main() {
             let manifest = std::fs::read_to_string(&args[2]).expect("read path manifest");
             let paths: Vec<String> = manifest.lines().map(str::to_owned).collect();
             let selected = select_loose_script_inputs(&paths).expect("select script inputs");
-            let bytes =
-                escape_dotnet_json(&serde_json::to_string(&selected).expect("serialize selected script inputs")).into_bytes();
+            let bytes = escape_dotnet_json(
+                &serde_json::to_string(&selected).expect("serialize selected script inputs"),
+            )
+            .into_bytes();
             std::fs::write(&args[3], &bytes).expect("write selected script inputs");
             println!("{}", sha256(&bytes));
         }
@@ -2018,20 +2589,30 @@ fn main() {
                 },
             )
             .expect("read WitcherScript symbols");
-            result
-                .declared_types
-                .sort_by(|left, right| left.to_uppercase().encode_utf16().cmp(right.to_uppercase().encode_utf16()));
-            result
-                .type_parents
-                .sort_by(|left, right| left.0.to_uppercase().encode_utf16().cmp(right.0.to_uppercase().encode_utf16()));
-            let bytes = escape_dotnet_json(&serde_json::to_string(&result).expect("serialize WitcherScript symbol index")).into_bytes();
+            result.declared_types.sort_by(|left, right| {
+                left.to_uppercase()
+                    .encode_utf16()
+                    .cmp(right.to_uppercase().encode_utf16())
+            });
+            result.type_parents.sort_by(|left, right| {
+                left.0
+                    .to_uppercase()
+                    .encode_utf16()
+                    .cmp(right.0.to_uppercase().encode_utf16())
+            });
+            let bytes = escape_dotnet_json(
+                &serde_json::to_string(&result).expect("serialize WitcherScript symbol index"),
+            )
+            .into_bytes();
             std::fs::write(&args[3], &bytes).expect("write WitcherScript symbol index");
             println!("{}", sha256(&bytes));
         }
         "rsblob-symbols" => {
             // args: sourcePath outputJsonPath
             let index = RsBlobSymbolReader::read(&args[2]).expect("read rsblob symbols");
-            let bytes = escape_dotnet_json(&serde_json::to_string(&index).expect("serialize symbol index")).into_bytes();
+            let bytes =
+                escape_dotnet_json(&serde_json::to_string(&index).expect("serialize symbol index"))
+                    .into_bytes();
             std::fs::write(&args[3], &bytes).expect("write symbol index");
             println!("{}", sha256(&bytes));
         }
@@ -2060,7 +2641,10 @@ fn main() {
             let entries: Vec<PathBuf> = std::fs::read_dir(cache_directory)
                 .expect("read bundle cache directory")
                 .filter_map(|entry| entry.ok().map(|value| value.path()))
-                .filter(|path| path.extension().is_some_and(|extension| extension == "json"))
+                .filter(|path| {
+                    path.extension()
+                        .is_some_and(|extension| extension == "json")
+                })
                 .collect();
             assert_eq!(entries.len(), 1, "expected exactly one bundle cache entry");
             std::fs::copy(&entries[0], Path::new(&args[4]))
@@ -2103,7 +2687,10 @@ fn main() {
             let entries: Vec<PathBuf> = std::fs::read_dir(cache_directory)
                 .expect("read cache directory")
                 .filter_map(|entry| entry.ok().map(|value| value.path()))
-                .filter(|path| path.extension().is_some_and(|extension| extension == "json"))
+                .filter(|path| {
+                    path.extension()
+                        .is_some_and(|extension| extension == "json")
+                })
                 .collect();
             assert_eq!(entries.len(), 1, "expected exactly one symbol-cache entry");
             std::fs::copy(&entries[0], Path::new(&args[4])).expect("copy symbol-cache entry");
@@ -2178,7 +2765,10 @@ fn collect_scripts(root: &Path) -> Vec<MergeInputFile> {
             let path = entry.path();
             if path.is_dir() {
                 stack.push(path);
-            } else if path.extension().is_some_and(|value| value.eq_ignore_ascii_case("ws")) {
+            } else if path
+                .extension()
+                .is_some_and(|value| value.eq_ignore_ascii_case("ws"))
+            {
                 let hash = merge_hash_file(&path).expect("hash");
                 inputs.push(MergeInputFile::new(
                     path.to_string_lossy().into_owned(),

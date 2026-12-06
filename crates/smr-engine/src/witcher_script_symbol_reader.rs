@@ -7,7 +7,9 @@
 //! discovery useful for scripts containing syntax outside the compiler port.
 
 use crate::scoped_script_member::{ScopedScriptMember, ScopedScriptMemberError};
-use crate::script_symbols::{script_symbol_function_key, script_symbol_key, ScriptSymbolKeyError, ScriptSymbolKind};
+use crate::script_symbols::{
+    script_symbol_function_key, script_symbol_key, ScriptSymbolKeyError, ScriptSymbolKind,
+};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
@@ -21,7 +23,8 @@ use wscompiler_core::lexer::ScriptSyntaxException;
 use wscompiler_core::parser::Parser;
 
 const MERGE_OPERATORS: &[&str] = &[
-    ">>>=", "<<=", ">>=", "&&=", "||=", "**=", ">>>", "===", "!==", "++", "--", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "&&", "||", "==", "!=", "<=", ">=", "<<", ">>", "**", "<>",
+    ">>>=", "<<=", ">>=", "&&=", "||=", "**=", ">>>", "===", "!==", "++", "--", "+=", "-=", "*=",
+    "/=", "%=", "&=", "|=", "^=", "&&", "||", "==", "!=", "<=", ">=", "<<", ">>", "**", "<>",
 ];
 
 /// One function or scoped-member symbol found in a WitcherScript source file.
@@ -254,13 +257,11 @@ fn decode(data: &[u8]) -> Result<String, WitcherScriptSymbolReaderError> {
     if data.starts_with(&[0xFE, 0xFF]) {
         return decode_utf16(&data[2..], false);
     }
-    std::str::from_utf8(data)
-        .map(str::to_owned)
-        .map_err(|_| {
-            WitcherScriptSymbolReaderError::InvalidEncoding(
-                "The WitcherScript file contains invalid UTF-8.".to_owned(),
-            )
-        })
+    std::str::from_utf8(data).map(str::to_owned).map_err(|_| {
+        WitcherScriptSymbolReaderError::InvalidEncoding(
+            "The WitcherScript file contains invalid UTF-8.".to_owned(),
+        )
+    })
 }
 
 fn decode_utf16(
@@ -332,12 +333,7 @@ struct SymbolMap {
 }
 
 impl SymbolMap {
-    fn insert(
-        &mut self,
-        key: String,
-        kind: ScriptSymbolKind,
-        fingerprint: Option<String>,
-    ) {
+    fn insert(&mut self, key: String, kind: ScriptSymbolKind, fingerprint: Option<String>) {
         let folded = key.to_uppercase();
         if let Some(index) = self.indices.get(&folded).copied() {
             let existing = &mut self.values[index];
@@ -363,10 +359,7 @@ struct MemberMap {
 }
 
 impl MemberMap {
-    fn insert(
-        &mut self,
-        member: ScopedScriptMember,
-    ) -> Result<(), WitcherScriptSymbolReaderError> {
+    fn insert(&mut self, member: ScopedScriptMember) -> Result<(), WitcherScriptSymbolReaderError> {
         let key = member.key()?;
         let folded = key.to_uppercase();
         if let Some(index) = self.indices.get(&folded).copied() {
@@ -618,7 +611,8 @@ impl<'a> SymbolScan<'a> {
         }
         self.pending_scope = Some(format!(
             "{}State{}",
-            self.tokens[self.index + 3].text, self.tokens[self.index + 1].text
+            self.tokens[self.index + 3].text,
+            self.tokens[self.index + 1].text
         ));
         self.clear_annotation();
         true
@@ -635,10 +629,7 @@ impl<'a> SymbolScan<'a> {
         }
     }
 
-    fn try_read_member(
-        &mut self,
-        token: &str,
-    ) -> Result<bool, WitcherScriptSymbolReaderError> {
+    fn try_read_member(&mut self, token: &str) -> Result<bool, WitcherScriptSymbolReaderError> {
         if !self.options.include_members
             || self.scopes.is_empty()
             || self.scopes.last().unwrap().brace_depth != self.brace_depth
@@ -701,10 +692,7 @@ impl<'a> SymbolScan<'a> {
         Ok(())
     }
 
-    fn try_record_function(
-        &mut self,
-        token: &str,
-    ) -> Result<(), WitcherScriptSymbolReaderError> {
+    fn try_record_function(&mut self, token: &str) -> Result<(), WitcherScriptSymbolReaderError> {
         let is_function = (token.eq_ignore_ascii_case("function")
             || token.eq_ignore_ascii_case("event"))
             && self.index + 1 < self.tokens.len()
@@ -737,13 +725,24 @@ impl<'a> SymbolScan<'a> {
         Ok(())
     }
 
-    fn results(&mut self) -> Result<Vec<WitcherScriptFunctionSymbol>, WitcherScriptSymbolReaderError> {
+    fn results(
+        &mut self,
+    ) -> Result<Vec<WitcherScriptFunctionSymbol>, WitcherScriptSymbolReaderError> {
         let members = self.members.values.clone();
         for member in members.iter().filter(|member| member.is_default) {
             let field_key = script_symbol_key(&["Fields", &member.owner, &member.name])?;
-            if let Some(field_type) = self.members.get(&field_key).map(|field| field.type_name.clone()) {
+            if let Some(field_type) = self
+                .members
+                .get(&field_key)
+                .map(|field| field.type_name.clone())
+            {
                 let default_key = member.key()?;
-                if let Some(index) = self.members.indices.get(&default_key.to_uppercase()).copied() {
+                if let Some(index) = self
+                    .members
+                    .indices
+                    .get(&default_key.to_uppercase())
+                    .copied()
+                {
                     self.members.values[index].type_name = field_type;
                 }
             }
@@ -787,9 +786,7 @@ fn join_tokens(tokens: &[LexToken], start: usize, end: usize) -> String {
 }
 
 fn declaration_start(tokens: &[LexToken], mut position: usize) -> usize {
-    while position > 0
-        && !matches!(tokens[position - 1].text.as_str(), "{" | "}" | ";")
-    {
+    while position > 0 && !matches!(tokens[position - 1].text.as_str(), "{" | "}" | ";") {
         position -= 1;
     }
     position
@@ -944,9 +941,8 @@ fn tokenize(text: &str, for_merge: bool) -> Result<Vec<LexToken>, WitcherScriptS
         {
             let start = index;
             index += 1;
-            let hexadecimal = current == '0'
-                && index < chars.len()
-                && matches!(chars[index], 'x' | 'X');
+            let hexadecimal =
+                current == '0' && index < chars.len() && matches!(chars[index], 'x' | 'X');
             while index < chars.len()
                 && (is_identifier_part(chars[index])
                     || chars[index] == '.'
@@ -1033,7 +1029,10 @@ fn create_definition_fingerprint(
     for token in &tokens[start..=end] {
         // .NET's strict UTF-8 encoder rejects a non-BMP character split into
         // an unpaired UTF-16 surrogate token. String literals retain the pair.
-        if token.text.chars().any(|character| character as u32 > 0xFFFF)
+        if token
+            .text
+            .chars()
+            .any(|character| character as u32 > 0xFFFF)
             && !token.text.starts_with('"')
             && !token.text.starts_with('\'')
         {
@@ -1052,10 +1051,7 @@ fn create_definition_fingerprint(
     }
     let digest = hash.finalize();
     Ok(Some(
-        digest
-            .iter()
-            .map(|byte| format!("{byte:02X}"))
-            .collect(),
+        digest.iter().map(|byte| format!("{byte:02X}")).collect(),
     ))
 }
 
@@ -1103,7 +1099,10 @@ mod tests {
         symbols: &'a [WitcherScriptFunctionSymbol],
         key: &str,
     ) -> &'a WitcherScriptFunctionSymbol {
-        symbols.iter().find(|symbol| symbol.key.eq_ignore_ascii_case(key)).unwrap()
+        symbols
+            .iter()
+            .find(|symbol| symbol.key.eq_ignore_ascii_case(key))
+            .unwrap()
     }
 
     #[test]
@@ -1165,15 +1164,19 @@ mod tests {
     #[test]
     fn detects_class_inheritance_and_declared_types() {
         let result = read_text("class Actor extends Entity { }");
-        assert_eq!(result.type_parents, vec![("Actor".to_owned(), "Entity".to_owned())]);
+        assert_eq!(
+            result.type_parents,
+            vec![("Actor".to_owned(), "Entity".to_owned())]
+        );
     }
 
     #[test]
     fn state_functions_use_the_class_state_scope() {
         let result = read_text("state Idle in Actor { function OnEnter() { } }");
-        assert!(result.symbols.iter().any(|symbol| {
-            symbol.key == "Functions\\ActorStateIdle\\OnEnter"
-        }));
+        assert!(result
+            .symbols
+            .iter()
+            .any(|symbol| { symbol.key == "Functions\\ActorStateIdle\\OnEnter" }));
     }
 
     #[test]
@@ -1210,7 +1213,10 @@ mod tests {
             },
         )
         .unwrap();
-        assert!(result.symbols.iter().any(|symbol| symbol.key.ends_with("GetHealth")));
+        assert!(result
+            .symbols
+            .iter()
+            .any(|symbol| symbol.key.ends_with("GetHealth")));
         assert!(!result.symbols.iter().any(|symbol| symbol.member.is_some()));
     }
 
@@ -1266,9 +1272,8 @@ mod tests {
 
     #[test]
     fn duplicate_function_definitions_combine_kinds_and_drop_fingerprints() {
-        let result = read_text(
-            "class Actor { function Run() { } } @wrapMethod(Actor) function Run() { }",
-        );
+        let result =
+            read_text("class Actor { function Run() { } } @wrapMethod(Actor) function Run() { }");
         let symbol = function_symbol(&result.symbols, "Functions\\Actor\\Run");
         assert!(symbol.kind.contains_any(ScriptSymbolKind::CLASS_FUNCTION));
         assert!(symbol.kind.contains_any(ScriptSymbolKind::WRAPPED_FUNCTION));
@@ -1337,11 +1342,9 @@ mod tests {
     fn marks_matching_ordinary_function_definitions_as_vanilla_equivalent() {
         let vanilla = read_text("class Actor { function Run() { return 1; } }");
         let modified = read_text("class Actor { function Run() { return 1; } }");
-        let marked = WitcherScriptSymbolReader::mark_vanilla_equivalent(
-            &modified.symbols,
-            &vanilla.symbols,
-        )
-        .unwrap();
+        let marked =
+            WitcherScriptSymbolReader::mark_vanilla_equivalent(&modified.symbols, &vanilla.symbols)
+                .unwrap();
         assert!(function_symbol(&marked, "Functions\\Actor\\Run").is_vanilla_equivalent);
     }
 
@@ -1349,11 +1352,9 @@ mod tests {
     fn changed_function_bodies_are_not_vanilla_equivalent() {
         let vanilla = read_text("function Run() { return 1; }");
         let modified = read_text("function Run() { return 2; }");
-        let marked = WitcherScriptSymbolReader::mark_vanilla_equivalent(
-            &modified.symbols,
-            &vanilla.symbols,
-        )
-        .unwrap();
+        let marked =
+            WitcherScriptSymbolReader::mark_vanilla_equivalent(&modified.symbols, &vanilla.symbols)
+                .unwrap();
         assert!(!function_symbol(&marked, "Functions\\Global\\Run").is_vanilla_equivalent);
     }
 
@@ -1387,11 +1388,9 @@ mod tests {
             is_vanilla_equivalent: false,
             member: Some(vanilla_member),
         }];
-        let marked = WitcherScriptSymbolReader::mark_vanilla_equivalent(
-            &mod_symbols,
-            &vanilla_symbols,
-        )
-        .unwrap();
+        let marked =
+            WitcherScriptSymbolReader::mark_vanilla_equivalent(&mod_symbols, &vanilla_symbols)
+                .unwrap();
         assert!(marked[0].is_vanilla_equivalent);
     }
 
@@ -1449,7 +1448,9 @@ mod tests {
         let second = root.join("second.ws");
         fs::write(&first, "a >>>= b; // comment\n").unwrap();
         fs::write(&second, "a>>>=b;").unwrap();
-        assert!(WitcherScriptSymbolReader::have_equivalent_code(&first, &second));
+        assert!(WitcherScriptSymbolReader::have_equivalent_code(
+            &first, &second
+        ));
     }
 
     #[test]
@@ -1459,27 +1460,35 @@ mod tests {
         let second = root.join("second.ws");
         fs::write(&first, "a /* unterminated").unwrap();
         fs::write(&second, "a /* unterminated").unwrap();
-        assert!(!WitcherScriptSymbolReader::have_equivalent_code(&first, &second));
+        assert!(!WitcherScriptSymbolReader::have_equivalent_code(
+            &first, &second
+        ));
         fs::write(&first, "a = \"unterminated").unwrap();
         fs::write(&second, "a = \"unterminated").unwrap();
-        assert!(!WitcherScriptSymbolReader::have_equivalent_code(&first, &second));
+        assert!(!WitcherScriptSymbolReader::have_equivalent_code(
+            &first, &second
+        ));
         fs::write(&first, b"a\0b").unwrap();
         fs::write(&second, b"a\0b").unwrap();
-        assert!(!WitcherScriptSymbolReader::have_equivalent_code(&first, &second));
+        assert!(!WitcherScriptSymbolReader::have_equivalent_code(
+            &first, &second
+        ));
     }
 
     #[test]
     fn normal_symbol_scan_tolerates_unterminated_comments_and_strings() {
         let result = read_text("function Run() { var text = \"unterminated; /* comment");
-        assert!(result.symbols.iter().any(|symbol| symbol.key.ends_with("Run")));
+        assert!(result
+            .symbols
+            .iter()
+            .any(|symbol| symbol.key.ends_with("Run")));
     }
 
     #[test]
     fn rejects_whitespace_only_paths() {
-        assert!(WitcherScriptSymbolReader::read(
-            "   ",
-            WitcherScriptSymbolReadOptions::default()
-        )
-        .is_err());
+        assert!(
+            WitcherScriptSymbolReader::read("   ", WitcherScriptSymbolReadOptions::default())
+                .is_err()
+        );
     }
 }

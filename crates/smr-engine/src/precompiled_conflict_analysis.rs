@@ -116,9 +116,9 @@ impl PrecompiledConflictAnalysis {
         let role = match (replacement, implementation, wrapper) {
             (true, _, true) => Some("Compiled script (.rsblob): replaces and wraps this function."),
             (true, _, false) => Some("Compiled script (.rsblob): replaces this function."),
-            (false, true, true) => {
-                Some("Compiled script (.rsblob): supplies an implementation and wraps this function.")
-            }
+            (false, true, true) => Some(
+                "Compiled script (.rsblob): supplies an implementation and wraps this function.",
+            ),
             (false, true, false) => {
                 Some("Compiled script (.rsblob): supplies this function's implementation.")
             }
@@ -325,7 +325,7 @@ pub fn analyze_precompiled_conflicts(
                     || source.has_loose_priority_conflict_definition()
                         && !source.is_loose_script_vanilla_equivalent
                         && has_enabled_compiled_priority))
-            .then_some(index)
+                .then_some(index)
         })
         .collect();
 
@@ -423,8 +423,18 @@ mod tests {
     fn source_group_prefers_compiled_definition_over_loose_definition() {
         let result = analyze_precompiled_conflicts(
             &[
-                source("modA", ScriptSymbolKind::GLOBAL_FUNCTION, ScriptSymbolKind::NONE, false),
-                source("moda", ScriptSymbolKind::NONE, ScriptSymbolKind::CLASS_FUNCTION, false),
+                source(
+                    "modA",
+                    ScriptSymbolKind::GLOBAL_FUNCTION,
+                    ScriptSymbolKind::NONE,
+                    false,
+                ),
+                source(
+                    "moda",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::CLASS_FUNCTION,
+                    false,
+                ),
             ],
             &[],
             true,
@@ -437,8 +447,18 @@ mod tests {
     fn source_group_falls_back_to_first_loose_definition() {
         let result = analyze_precompiled_conflicts(
             &[
-                source("modA", ScriptSymbolKind::NONE, ScriptSymbolKind::NONE, false),
-                source("modA", ScriptSymbolKind::GLOBAL_FUNCTION, ScriptSymbolKind::NONE, false),
+                source(
+                    "modA",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::NONE,
+                    false,
+                ),
+                source(
+                    "modA",
+                    ScriptSymbolKind::GLOBAL_FUNCTION,
+                    ScriptSymbolKind::NONE,
+                    false,
+                ),
             ],
             &[],
             true,
@@ -450,7 +470,12 @@ mod tests {
     #[test]
     fn source_groups_without_any_script_definition_are_ignored() {
         let result = analyze_precompiled_conflicts(
-            &[source("modA", ScriptSymbolKind::NONE, ScriptSymbolKind::NONE, false)],
+            &[source(
+                "modA",
+                ScriptSymbolKind::NONE,
+                ScriptSymbolKind::NONE,
+                false,
+            )],
             &[],
             true,
         );
@@ -460,7 +485,12 @@ mod tests {
     #[test]
     fn enabled_sources_require_known_enabled_state_when_a_setting_exists() {
         let result = analyze_precompiled_conflicts(
-            &[source("modA", ScriptSymbolKind::GLOBAL_FUNCTION, ScriptSymbolKind::NONE, false)],
+            &[source(
+                "modA",
+                ScriptSymbolKind::GLOBAL_FUNCTION,
+                ScriptSymbolKind::NONE,
+                false,
+            )],
             &[setting("modA", None, Some(1), false, true)],
             true,
         );
@@ -471,7 +501,12 @@ mod tests {
     #[test]
     fn unknown_disabled_state_does_not_remove_conflict_source() {
         let result = analyze_precompiled_conflicts(
-            &[source("modA", ScriptSymbolKind::GLOBAL_FUNCTION, ScriptSymbolKind::NONE, false)],
+            &[source(
+                "modA",
+                ScriptSymbolKind::GLOBAL_FUNCTION,
+                ScriptSymbolKind::NONE,
+                false,
+            )],
             &[setting("modA", Some(false), Some(1), false, false)],
             true,
         );
@@ -482,7 +517,12 @@ mod tests {
     #[test]
     fn known_disabled_source_is_removed_from_conflict_sources_when_order_is_known() {
         let result = analyze_precompiled_conflicts(
-            &[source("modA", ScriptSymbolKind::GLOBAL_FUNCTION, ScriptSymbolKind::NONE, false)],
+            &[source(
+                "modA",
+                ScriptSymbolKind::GLOBAL_FUNCTION,
+                ScriptSymbolKind::NONE,
+                false,
+            )],
             &[setting("modA", Some(false), Some(1), false, true)],
             true,
         );
@@ -492,14 +532,12 @@ mod tests {
     #[test]
     fn unknown_order_keeps_disabled_sources_in_conflict_projection() {
         let result = analyze_precompiled_conflicts(
-            &[
-                source(
-                    "modA",
-                    ScriptSymbolKind::CLASS_FUNCTION,
-                    ScriptSymbolKind::CLASS_FUNCTION,
-                    false,
-                ),
-            ],
+            &[source(
+                "modA",
+                ScriptSymbolKind::CLASS_FUNCTION,
+                ScriptSymbolKind::CLASS_FUNCTION,
+                false,
+            )],
             &[setting("modA", Some(false), Some(1), false, true)],
             false,
         );
@@ -511,7 +549,12 @@ mod tests {
     #[test]
     fn conventional_source_without_setting_is_enabled() {
         let result = analyze_precompiled_conflicts(
-            &[source("modA", ScriptSymbolKind::GLOBAL_FUNCTION, ScriptSymbolKind::NONE, false)],
+            &[source(
+                "modA",
+                ScriptSymbolKind::GLOBAL_FUNCTION,
+                ScriptSymbolKind::NONE,
+                false,
+            )],
             &[],
             true,
         );
@@ -569,7 +612,12 @@ mod tests {
     #[test]
     fn first_duplicate_setting_remains_authoritative() {
         let result = analyze_precompiled_conflicts(
-            &[source("modA", ScriptSymbolKind::GLOBAL_FUNCTION, ScriptSymbolKind::NONE, false)],
+            &[source(
+                "modA",
+                ScriptSymbolKind::GLOBAL_FUNCTION,
+                ScriptSymbolKind::NONE,
+                false,
+            )],
             &[
                 setting("modA", Some(false), Some(1), false, true),
                 setting("modA", Some(true), Some(2), false, true),
@@ -584,8 +632,18 @@ mod tests {
     fn smallest_priority_wins_when_execution_order_is_known() {
         let result = analyze_precompiled_conflicts(
             &[
-                source("modA", ScriptSymbolKind::NONE, ScriptSymbolKind::CLASS_FUNCTION, false),
-                source("modB", ScriptSymbolKind::NONE, ScriptSymbolKind::GLOBAL_FUNCTION, false),
+                source(
+                    "modA",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::CLASS_FUNCTION,
+                    false,
+                ),
+                source(
+                    "modB",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::GLOBAL_FUNCTION,
+                    false,
+                ),
             ],
             &[
                 setting("modA", Some(true), Some(2), false, true),
@@ -601,8 +659,18 @@ mod tests {
     fn tied_priorities_do_not_select_a_winning_body() {
         let result = analyze_precompiled_conflicts(
             &[
-                source("modA", ScriptSymbolKind::NONE, ScriptSymbolKind::CLASS_FUNCTION, false),
-                source("modB", ScriptSymbolKind::NONE, ScriptSymbolKind::CLASS_FUNCTION, false),
+                source(
+                    "modA",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::CLASS_FUNCTION,
+                    false,
+                ),
+                source(
+                    "modB",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::CLASS_FUNCTION,
+                    false,
+                ),
             ],
             &[
                 setting("modA", Some(true), Some(1), false, true),
@@ -617,8 +685,18 @@ mod tests {
     fn non_ascii_names_without_priority_do_not_select_a_winning_body() {
         let result = analyze_precompiled_conflicts(
             &[
-                source("modÉ", ScriptSymbolKind::NONE, ScriptSymbolKind::CLASS_FUNCTION, false),
-                source("modê", ScriptSymbolKind::NONE, ScriptSymbolKind::CLASS_FUNCTION, false),
+                source(
+                    "modÉ",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::CLASS_FUNCTION,
+                    false,
+                ),
+                source(
+                    "modê",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::CLASS_FUNCTION,
+                    false,
+                ),
             ],
             &[],
             true,
@@ -630,7 +708,12 @@ mod tests {
     fn loose_wrapper_is_blocked_when_a_compiled_body_exists() {
         let result = analyze_precompiled_conflicts(
             &[
-                source("modBody", ScriptSymbolKind::NONE, ScriptSymbolKind::CLASS_FUNCTION, false),
+                source(
+                    "modBody",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::CLASS_FUNCTION,
+                    false,
+                ),
                 source(
                     "modLoose",
                     ScriptSymbolKind::WRAPPED_FUNCTION,
@@ -653,7 +736,12 @@ mod tests {
     fn compiled_wrapper_behind_winning_body_is_blocked() {
         let result = analyze_precompiled_conflicts(
             &[
-                source("modBody", ScriptSymbolKind::NONE, ScriptSymbolKind::CLASS_FUNCTION, false),
+                source(
+                    "modBody",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::CLASS_FUNCTION,
+                    false,
+                ),
                 source(
                     "modWrapper",
                     ScriptSymbolKind::NONE,
@@ -681,7 +769,12 @@ mod tests {
                     ScriptSymbolKind::WRAPPED_FUNCTION,
                     false,
                 ),
-                source("modBody", ScriptSymbolKind::NONE, ScriptSymbolKind::CLASS_FUNCTION, false),
+                source(
+                    "modBody",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::CLASS_FUNCTION,
+                    false,
+                ),
             ],
             &[
                 setting("modWrapper", Some(true), Some(1), false, true),
@@ -704,7 +797,12 @@ mod tests {
                     ScriptSymbolKind::NONE,
                     false,
                 ),
-                source("modBlob", ScriptSymbolKind::NONE, ScriptSymbolKind::CLASS_FUNCTION, false),
+                source(
+                    "modBlob",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::CLASS_FUNCTION,
+                    false,
+                ),
             ],
             &[
                 setting("modLoose", Some(true), Some(2), false, true),
@@ -719,8 +817,18 @@ mod tests {
     fn vanilla_equivalent_loose_definition_is_not_marked_bypassed() {
         let result = analyze_precompiled_conflicts(
             &[
-                source("modLoose", ScriptSymbolKind::GLOBAL_FUNCTION, ScriptSymbolKind::NONE, true),
-                source("modBlob", ScriptSymbolKind::NONE, ScriptSymbolKind::CLASS_FUNCTION, false),
+                source(
+                    "modLoose",
+                    ScriptSymbolKind::GLOBAL_FUNCTION,
+                    ScriptSymbolKind::NONE,
+                    true,
+                ),
+                source(
+                    "modBlob",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::CLASS_FUNCTION,
+                    false,
+                ),
             ],
             &[
                 setting("modLoose", Some(true), Some(2), false, true),
@@ -735,8 +843,18 @@ mod tests {
     fn multiple_compiled_priority_or_wrapper_sources_are_reported() {
         let result = analyze_precompiled_conflicts(
             &[
-                source("modA", ScriptSymbolKind::NONE, ScriptSymbolKind::CLASS_FUNCTION, false),
-                source("modB", ScriptSymbolKind::NONE, ScriptSymbolKind::WRAPPED_FUNCTION, false),
+                source(
+                    "modA",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::CLASS_FUNCTION,
+                    false,
+                ),
+                source(
+                    "modB",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::WRAPPED_FUNCTION,
+                    false,
+                ),
             ],
             &[
                 setting("modA", Some(true), Some(1), false, true),
@@ -764,7 +882,12 @@ mod tests {
 
     #[test]
     fn known_order_comparison_returns_unknown_for_tied_priorities() {
-        let first = source("modA", ScriptSymbolKind::NONE, ScriptSymbolKind::CLASS_FUNCTION, false);
+        let first = source(
+            "modA",
+            ScriptSymbolKind::NONE,
+            ScriptSymbolKind::CLASS_FUNCTION,
+            false,
+        );
         let second = source(
             "modB",
             ScriptSymbolKind::NONE,
@@ -783,7 +906,12 @@ mod tests {
     fn descriptions_match_compiled_and_bypassed_source_roles() {
         let result = analyze_precompiled_conflicts(
             &[
-                source("modBody", ScriptSymbolKind::NONE, ScriptSymbolKind::CLASS_FUNCTION, false),
+                source(
+                    "modBody",
+                    ScriptSymbolKind::NONE,
+                    ScriptSymbolKind::CLASS_FUNCTION,
+                    false,
+                ),
                 source(
                     "modLoose",
                     ScriptSymbolKind::WRAPPED_FUNCTION,
@@ -804,7 +932,9 @@ mod tests {
             ],
             true,
         );
-        assert!(result.describe().contains("Some changes to this function do not run."));
+        assert!(result
+            .describe()
+            .contains("Some changes to this function do not run."));
         assert!(result
             .describe_source(0)
             .unwrap()
@@ -813,6 +943,9 @@ mod tests {
             .describe_source(1)
             .unwrap()
             .contains("changes to this function are bypassed"));
-        assert!(result.describe_source(2).unwrap().contains("wraps this function"));
+        assert!(result
+            .describe_source(2)
+            .unwrap()
+            .contains("wraps this function"));
     }
 }

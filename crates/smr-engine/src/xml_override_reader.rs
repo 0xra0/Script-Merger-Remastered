@@ -53,7 +53,10 @@ impl XmlOverrideResource {
 pub enum XmlOverrideReadError {
     InvalidEncoding(String),
     UnsupportedEncoding(String),
-    DocumentTooLarge { characters: usize, maximum: usize },
+    DocumentTooLarge {
+        characters: usize,
+        maximum: usize,
+    },
     DtdProhibited,
     InvalidXml {
         message: String,
@@ -85,7 +88,10 @@ impl fmt::Display for XmlOverrideReadError {
                 message,
                 line,
                 column,
-            } => write!(formatter, "invalid XML at line {line}, column {column}: {message}"),
+            } => write!(
+                formatter,
+                "invalid XML at line {line}, column {column}: {message}"
+            ),
             Self::DuplicateAttribute(name) => {
                 write!(formatter, "duplicate XML attribute: {name}")
             }
@@ -231,12 +237,9 @@ impl fmt::Display for XmlOverrideBundleReadError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Bundle(error) => write!(formatter, "{error}"),
-            Self::Xml(issue) => write!(
-                formatter,
-                "{}: {}",
-                issue.source.resource_path,
-                issue.error
-            ),
+            Self::Xml(issue) => {
+                write!(formatter, "{}: {}", issue.source.resource_path, issue.error)
+            }
         }
     }
 }
@@ -547,9 +550,11 @@ fn parse_document(text: &str) -> Result<XmlNode, XmlOverrideReadError> {
                 attach_node(&mut stack, &mut root, node)?;
             }
             Ok(Event::Text(event)) => {
-                let value = event.xml_content(quick_xml::XmlVersion::Implicit1_0).map_err(|error| {
-                    parse_error(text, reader.buffer_position() as usize, error.to_string())
-                })?;
+                let value = event
+                    .xml_content(quick_xml::XmlVersion::Implicit1_0)
+                    .map_err(|error| {
+                        parse_error(text, reader.buffer_position() as usize, error.to_string())
+                    })?;
                 if let Some(parent) = stack.last_mut() {
                     parent.content.push(XmlContent::Text(value.into_owned()));
                 } else if !value.trim().is_empty() {
@@ -561,9 +566,11 @@ fn parse_document(text: &str) -> Result<XmlNode, XmlOverrideReadError> {
                 }
             }
             Ok(Event::CData(event)) => {
-                let value = event.xml_content(quick_xml::XmlVersion::Implicit1_0).map_err(|error| {
-                    parse_error(text, reader.buffer_position() as usize, error.to_string())
-                })?;
+                let value = event
+                    .xml_content(quick_xml::XmlVersion::Implicit1_0)
+                    .map_err(|error| {
+                        parse_error(text, reader.buffer_position() as usize, error.to_string())
+                    })?;
                 if let Some(parent) = stack.last_mut() {
                     parent.content.push(XmlContent::Text(value.into_owned()));
                 } else {
@@ -606,7 +613,10 @@ fn parse_document(text: &str) -> Result<XmlNode, XmlOverrideReadError> {
                     return Err(parse_error(
                         text,
                         reader.buffer_position() as usize,
-                        format!("closing element {closing} does not match {}", node.qualified_name),
+                        format!(
+                            "closing element {closing} does not match {}",
+                            node.qualified_name
+                        ),
                     ));
                 }
                 attach_node(&mut stack, &mut root, node)?;
@@ -646,12 +656,10 @@ fn start_node(
     let mut seen_stackable = false;
 
     for attribute in event.attributes().with_checks(false) {
-        let attribute = attribute.map_err(|error| {
-            XmlOverrideReadError::InvalidXml {
-                message: error.to_string(),
-                line: 1,
-                column: 1,
-            }
+        let attribute = attribute.map_err(|error| XmlOverrideReadError::InvalidXml {
+            message: error.to_string(),
+            line: 1,
+            column: 1,
         })?;
         let raw_name = String::from_utf8_lossy(attribute.key.as_ref()).into_owned();
         let value = attribute
@@ -785,9 +793,9 @@ fn read_tags(tag_elements: &[&XmlNode], parameters: &mut XmlParameterMap) {
         };
 
         for raw_token in tokens {
-            let token = normalize_value(raw_token.trim_matches(|character| {
-                matches!(character, '"' | '\'' | ' ')
-            }));
+            let token = normalize_value(
+                raw_token.trim_matches(|character| matches!(character, '"' | '\'' | ' ')),
+            );
             if token.is_empty() {
                 continue;
             }
@@ -811,8 +819,7 @@ fn canonicalize_element(element: &XmlNode) -> String {
 
     let mut attributes: Vec<&XmlAttribute> = element.attributes.iter().collect();
     attributes.sort_by(|left, right| {
-        ordinal_ignore_case_key(&left.local_name)
-            .cmp(&ordinal_ignore_case_key(&right.local_name))
+        ordinal_ignore_case_key(&left.local_name).cmp(&ordinal_ignore_case_key(&right.local_name))
     });
     for attribute in attributes {
         output.push(' ');
@@ -843,8 +850,7 @@ fn read_equipment_variants(definition: &XmlNode) -> Option<XmlEquipmentVariants>
         .collect();
     if lists.is_empty()
         || lists.iter().any(|list| {
-            !list.attributes.is_empty()
-                || (!list.has_elements() && !list.value().trim().is_empty())
+            !list.attributes.is_empty() || (!list.has_elements() && !list.value().trim().is_empty())
         })
     {
         return None;
@@ -853,7 +859,9 @@ fn read_equipment_variants(definition: &XmlNode) -> Option<XmlEquipmentVariants>
     let mut rules = Vec::new();
     for rule in lists.iter().flat_map(|list| list.elements()) {
         let conditions: Vec<&XmlNode> = rule.elements().collect();
-        let template = rule.find_attribute("equip_template").map(|value| value.value.as_str());
+        let template = rule
+            .find_attribute("equip_template")
+            .map(|value| value.value.as_str());
         if !ordinal_ignore_case_eq(rule.local_name(), "variant")
             || rule.attributes.len() != 2
             || rule.find_attribute("all").map(|value| value.value.as_str()) != Some("true")
@@ -894,7 +902,8 @@ fn distinct_ordinal(values: Vec<String>) -> Vec<String> {
 }
 
 fn normalize_identity(value: &str) -> String {
-    value.trim_matches(|character| matches!(character, ' ' | '\t' | '\r' | '\n'))
+    value
+        .trim_matches(|character| matches!(character, ' ' | '\t' | '\r' | '\n'))
         .to_owned()
 }
 
@@ -1032,14 +1041,20 @@ mod tests {
     #[test]
     fn canonicalizes_child_element_names_attributes_and_spacing() {
         let values = parse(r#"<r><definitions><items><item name="Sword"><Stats><B z=" 2 " a="1">  x   y </B></Stats></item></items></definitions></r>"#).unwrap();
-        assert_eq!(values[0].parameters.get("stats"), Some("<stats><b a=1 z=2>x y</b></stats>"));
+        assert_eq!(
+            values[0].parameters.get("stats"),
+            Some("<stats><b a=1 z=2>x y</b></stats>")
+        );
     }
 
     #[test]
     fn canonicalization_ignores_attribute_order() {
         let left = parse(r#"<r><definitions><items><item name="Sword"><stat a="1" b="2"/></item></items></definitions></r>"#).unwrap();
         let right = parse(r#"<r><definitions><items><item name="Sword"><stat b="2" a="1"/></item></items></definitions></r>"#).unwrap();
-        assert_eq!(left[0].parameters.get("stat"), right[0].parameters.get("stat"));
+        assert_eq!(
+            left[0].parameters.get("stat"),
+            right[0].parameters.get("stat")
+        );
     }
 
     #[test]
@@ -1061,13 +1076,19 @@ mod tests {
     fn parameters_are_case_insensitive_and_last_same_key_wins() {
         let values = parse(r#"<r><definitions><items><item name="Sword"><Stat>one</Stat><stat>two</stat></item></items></definitions></r>"#).unwrap();
         // C# ReadParameters groups same-key children and joins them with '|'.
-        assert_eq!(values[0].parameters.get("STAT"), Some("<stat>one</stat>|<stat>two</stat>"));
+        assert_eq!(
+            values[0].parameters.get("STAT"),
+            Some("<stat>one</stat>|<stat>two</stat>")
+        );
     }
 
     #[test]
     fn parses_empty_equipment_variant_list() {
         let values = parse(r#"<r><definitions><items><item name="Sword"><variants/></item></items></definitions></r>"#).unwrap();
-        assert_eq!(values[0].equipment_variants, Some(XmlEquipmentVariants { rules: vec![] }));
+        assert_eq!(
+            values[0].equipment_variants,
+            Some(XmlEquipmentVariants { rules: vec![] })
+        );
     }
 
     #[test]
@@ -1095,14 +1116,23 @@ mod tests {
 
     #[test]
     fn mounted_dlc_context_is_extracted_from_slash_and_backslash_paths() {
-        assert_eq!(get_mounted_dlc_name("dlc/DLC1/content/a.xml").as_deref(), Some("DLC1"));
-        assert_eq!(get_mounted_dlc_name("DLC\\DLC2\\content\\a.xml").as_deref(), Some("DLC2"));
+        assert_eq!(
+            get_mounted_dlc_name("dlc/DLC1/content/a.xml").as_deref(),
+            Some("DLC1")
+        );
+        assert_eq!(
+            get_mounted_dlc_name("DLC\\DLC2\\content\\a.xml").as_deref(),
+            Some("DLC2")
+        );
         assert_eq!(get_mounted_dlc_name("content/a.xml"), None);
     }
 
     #[test]
     fn new_game_plus_context_is_path_based_and_case_insensitive() {
-        assert_eq!(get_xml_context("dlc/dlc_new_game_plus/content/a.xml"), "New Game+");
+        assert_eq!(
+            get_xml_context("dlc/dlc_new_game_plus/content/a.xml"),
+            "New Game+"
+        );
         assert_eq!(get_xml_context("content/a.xml"), "Normal");
     }
 
@@ -1112,11 +1142,15 @@ mod tests {
         let batch = read_resources(
             [XmlOverrideResource::new(
                 "dlc/dlc_alt/content/a.xml",
-                br#"<r><definitions><items><item name="Sword"/></items></definitions></r>"#.to_vec(),
+                br#"<r><definitions><items><item name="Sword"/></items></definitions></r>"#
+                    .to_vec(),
             )],
             &template,
         );
-        assert_eq!(batch.definitions[0].source.resource_path, "dlc/dlc_alt/content/a.xml");
+        assert_eq!(
+            batch.definitions[0].source.resource_path,
+            "dlc/dlc_alt/content/a.xml"
+        );
         assert_eq!(batch.definitions[0].source.dlc_name, "dlc_alt");
         assert_eq!(batch.definitions[0].source.mod_name, "mod_Test");
     }
@@ -1141,7 +1175,10 @@ mod tests {
         let template = source("base.xml");
         let batch = read_resources(
             [
-                XmlOverrideResource::new("good.xml", b"<r><definitions><items><item name=\"A\"/></items></definitions></r>".to_vec()),
+                XmlOverrideResource::new(
+                    "good.xml",
+                    b"<r><definitions><items><item name=\"A\"/></items></definitions></r>".to_vec(),
+                ),
                 XmlOverrideResource::new("bad.xml", b"<r><definitions>".to_vec()),
             ],
             &template,
@@ -1174,9 +1211,15 @@ mod tests {
     #[test]
     fn rejects_invalid_utf8_and_unsupported_encodings() {
         let mut invalid = vec![0xff, 0xfe, 0x00];
-        assert!(matches!(read_xml(&invalid, &source("x.xml")), Err(XmlOverrideReadError::InvalidEncoding(_))));
+        assert!(matches!(
+            read_xml(&invalid, &source("x.xml")),
+            Err(XmlOverrideReadError::InvalidEncoding(_))
+        ));
         invalid = b"<?xml version='1.0' encoding='windows-1252'?><r/>".to_vec();
-        assert!(matches!(read_xml(&invalid, &source("x.xml")), Err(XmlOverrideReadError::UnsupportedEncoding(_))));
+        assert!(matches!(
+            read_xml(&invalid, &source("x.xml")),
+            Err(XmlOverrideReadError::UnsupportedEncoding(_))
+        ));
     }
 
     #[test]
@@ -1198,15 +1241,28 @@ mod tests {
     fn accepts_repeated_stackable_only_at_the_exact_game_item_path() {
         let allowed = parse(r#"<redxml><definitions><items><item name="Sword" stackable="1" stackable="2"/></items></definitions></redxml>"#).unwrap();
         assert_eq!(allowed.len(), 1);
-        let rejected = parse(r#"<redxml><definitions><items><item name="Sword" name="Other"/></items></definitions></redxml>"#);
-        assert!(matches!(rejected, Err(XmlOverrideReadError::DuplicateAttribute(_))));
-        let wrong_path = parse(r#"<root><definitions><items><item name="Sword" stackable="1" stackable="2"/></items></definitions></root>"#);
-        assert!(matches!(wrong_path, Err(XmlOverrideReadError::DuplicateAttribute(_))));
+        let rejected = parse(
+            r#"<redxml><definitions><items><item name="Sword" name="Other"/></items></definitions></redxml>"#,
+        );
+        assert!(matches!(
+            rejected,
+            Err(XmlOverrideReadError::DuplicateAttribute(_))
+        ));
+        let wrong_path = parse(
+            r#"<root><definitions><items><item name="Sword" stackable="1" stackable="2"/></items></definitions></root>"#,
+        );
+        assert!(matches!(
+            wrong_path,
+            Err(XmlOverrideReadError::DuplicateAttribute(_))
+        ));
     }
 
     #[test]
     fn declaration_order_is_local_to_each_resource() {
-        let values = parse(r#"<r><definitions><items><item name="A"/><item name="B"/></items></definitions></r>"#).unwrap();
+        let values = parse(
+            r#"<r><definitions><items><item name="A"/><item name="B"/></items></definitions></r>"#,
+        )
+        .unwrap();
         assert_eq!(values[0].declaration_order, Some(0));
         assert_eq!(values[1].declaration_order, Some(1));
     }
@@ -1219,12 +1275,18 @@ mod tests {
     #[test]
     fn identity_trimming_is_ascii_only_and_preserves_unicode_distinctions() {
         assert_eq!(normalize_identity(" \tSword\r\n"), "Sword");
-        assert_eq!(normalize_identity("\u{00a0}Sword\u{00a0}"), "\u{00a0}Sword\u{00a0}");
+        assert_eq!(
+            normalize_identity("\u{00a0}Sword\u{00a0}"),
+            "\u{00a0}Sword\u{00a0}"
+        );
     }
 
     #[test]
     fn malformed_closing_tags_report_a_location() {
         let result = parse("<r>\n<definitions></r>");
-        assert!(matches!(result, Err(XmlOverrideReadError::InvalidXml { line: 2, .. })));
+        assert!(matches!(
+            result,
+            Err(XmlOverrideReadError::InvalidXml { line: 2, .. })
+        ));
     }
 }

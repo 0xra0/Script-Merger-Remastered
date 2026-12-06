@@ -206,8 +206,10 @@ where
             }
 
             let dlc_relative_path = join_path("content", &["scripts", relative_path]);
-            Ok(find_dlc_loose_file(&context.game_directory, &dlc_relative_path)
-                .unwrap_or(vanilla_path))
+            Ok(
+                find_dlc_loose_file(&context.game_directory, &dlc_relative_path)
+                    .unwrap_or(vanilla_path),
+            )
         }
         other => Err(ModFileResolutionError::UnsupportedVanillaCategory(other)),
     }
@@ -229,7 +231,6 @@ fn join_path(root: &str, parts: &[&str]) -> String {
     path.to_string_lossy().into_owned()
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -247,11 +248,23 @@ mod tests {
 
     #[test]
     fn category_selection_matches_bundle_and_extension_rules() {
-        assert_eq!(category_for_path("player.ws", None, None), CategoryId::Script);
+        assert_eq!(
+            category_for_path("player.ws", None, None),
+            CategoryId::Script
+        );
         assert_eq!(category_for_path("items.xml", None, None), CategoryId::Xml);
-        assert_eq!(category_for_path("readme.json", None, None), CategoryId::FlatNotMergeable);
-        assert_eq!(category_for_path("dialogue.csv", Some("base.bundle"), None), CategoryId::BundleText);
-        assert_eq!(category_for_path("texture.dds", Some("base.bundle"), None), CategoryId::BundleNotMergeable);
+        assert_eq!(
+            category_for_path("readme.json", None, None),
+            CategoryId::FlatNotMergeable
+        );
+        assert_eq!(
+            category_for_path("dialogue.csv", Some("base.bundle"), None),
+            CategoryId::BundleText
+        );
+        assert_eq!(
+            category_for_path("texture.dds", Some("base.bundle"), None),
+            CategoryId::BundleNotMergeable
+        );
     }
 
     #[test]
@@ -348,7 +361,15 @@ mod tests {
     #[test]
     fn script_path_uses_default_mod_directory_and_script_base() {
         assert_eq!(
-            resolve_mod_file_path(CategoryId::Script, "nested/player.ws", None, "ModAlpha", &[], &context()).unwrap(),
+            resolve_mod_file_path(
+                CategoryId::Script,
+                "nested/player.ws",
+                None,
+                "ModAlpha",
+                &[],
+                &context()
+            )
+            .unwrap(),
             "/game/Mods/ModAlpha/content/scripts/nested/player.ws"
         );
     }
@@ -358,7 +379,15 @@ mod tests {
         let mut value = source("ModAlpha");
         value.source_directory = Some("/modio/payload".to_owned());
         assert_eq!(
-            resolve_mod_file_path(CategoryId::Script, "player.ws", None, "ModAlpha", &[value], &context()).unwrap(),
+            resolve_mod_file_path(
+                CategoryId::Script,
+                "player.ws",
+                None,
+                "ModAlpha",
+                &[value],
+                &context()
+            )
+            .unwrap(),
             "/modio/payload/content/scripts/player.ws"
         );
     }
@@ -368,7 +397,15 @@ mod tests {
         let mut value = source("ModAlpha");
         value.source_directory = Some(" \t ".to_owned());
         assert_eq!(
-            resolve_mod_file_path(CategoryId::Xml, "definitions/items.xml", None, "ModAlpha", &[value], &context()).unwrap(),
+            resolve_mod_file_path(
+                CategoryId::Xml,
+                "definitions/items.xml",
+                None,
+                "ModAlpha",
+                &[value],
+                &context()
+            )
+            .unwrap(),
             "/game/Mods/ModAlpha/definitions/items.xml"
         );
     }
@@ -378,7 +415,15 @@ mod tests {
         let mut value = source("ModAlpha");
         value.source_directory = Some("/modio/payload".to_owned());
         assert_eq!(
-            resolve_mod_file_path(CategoryId::Xml, "content/definitions.xml", None, "ModAlpha", &[value], &context()).unwrap(),
+            resolve_mod_file_path(
+                CategoryId::Xml,
+                "content/definitions.xml",
+                None,
+                "ModAlpha",
+                &[value],
+                &context()
+            )
+            .unwrap(),
             "/modio/payload/content/definitions.xml"
         );
     }
@@ -386,7 +431,15 @@ mod tests {
     #[test]
     fn flat_non_mergeable_path_is_relative_to_mod_root() {
         assert_eq!(
-            resolve_mod_file_path(CategoryId::FlatNotMergeable, "readme.json", None, "ModAlpha", &[], &context()).unwrap(),
+            resolve_mod_file_path(
+                CategoryId::FlatNotMergeable,
+                "readme.json",
+                None,
+                "ModAlpha",
+                &[],
+                &context()
+            )
+            .unwrap(),
             "/game/Mods/ModAlpha/readme.json"
         );
     }
@@ -396,7 +449,15 @@ mod tests {
         let mut value = source("ModAlpha");
         value.bundle_name = Some("mod-specific.bundle".to_owned());
         assert_eq!(
-            resolve_mod_file_path(CategoryId::BundleText, "dialogue.csv", Some("file.bundle"), "ModAlpha", &[value], &context()).unwrap(),
+            resolve_mod_file_path(
+                CategoryId::BundleText,
+                "dialogue.csv",
+                Some("file.bundle"),
+                "ModAlpha",
+                &[value],
+                &context()
+            )
+            .unwrap(),
             "/game/Mods/ModAlpha/content/mod-specific.bundle"
         );
     }
@@ -404,7 +465,15 @@ mod tests {
     #[test]
     fn bundled_path_falls_back_to_file_level_bundle_name() {
         assert_eq!(
-            resolve_mod_file_path(CategoryId::BundleNotMergeable, "texture.dds", Some("shared.bundle"), "ModAlpha", &[], &context()).unwrap(),
+            resolve_mod_file_path(
+                CategoryId::BundleNotMergeable,
+                "texture.dds",
+                Some("shared.bundle"),
+                "ModAlpha",
+                &[],
+                &context()
+            )
+            .unwrap(),
             "/game/Mods/ModAlpha/content/shared.bundle"
         );
     }
@@ -412,7 +481,14 @@ mod tests {
     #[test]
     fn bundled_path_without_bundle_name_returns_contextual_error() {
         assert_eq!(
-            resolve_mod_file_path(CategoryId::BundleText, "dialogue.csv", None, "ModAlpha", &[], &context()),
+            resolve_mod_file_path(
+                CategoryId::BundleText,
+                "dialogue.csv",
+                None,
+                "ModAlpha",
+                &[],
+                &context()
+            ),
             Err(ModFileResolutionError::MissingBundleName {
                 mod_name: "ModAlpha".to_owned(),
                 relative_path: "dialogue.csv".to_owned(),
@@ -423,8 +499,17 @@ mod tests {
     #[test]
     fn precompiled_mod_path_is_not_implemented_without_direct_source_path() {
         assert_eq!(
-            resolve_mod_file_path(CategoryId::PrecompiledScript, "Enums/EArmor", None, "ModAlpha", &[], &context()),
-            Err(ModFileResolutionError::UnsupportedModCategory(CategoryId::PrecompiledScript))
+            resolve_mod_file_path(
+                CategoryId::PrecompiledScript,
+                "Enums/EArmor",
+                None,
+                "ModAlpha",
+                &[],
+                &context()
+            ),
+            Err(ModFileResolutionError::UnsupportedModCategory(
+                CategoryId::PrecompiledScript
+            ))
         );
     }
 
@@ -443,7 +528,15 @@ mod tests {
             "/game/modzzSMR_MergedCompiled/content/precompiled.rsblob"
         );
         assert_eq!(
-            resolve_vanilla_file_path(CategoryId::PrecompiledScript, "Enums/EArmor", None, &context(), |_| false, |_, _| None).unwrap(),
+            resolve_vanilla_file_path(
+                CategoryId::PrecompiledScript,
+                "Enums/EArmor",
+                None,
+                &context(),
+                |_| false,
+                |_, _| None
+            )
+            .unwrap(),
             ""
         );
     }
@@ -451,7 +544,15 @@ mod tests {
     #[test]
     fn xml_vanilla_path_is_relative_to_game_root() {
         assert_eq!(
-            resolve_vanilla_file_path(CategoryId::Xml, "definitions/items.xml", None, &context(), |_| false, |_, _| None).unwrap(),
+            resolve_vanilla_file_path(
+                CategoryId::Xml,
+                "definitions/items.xml",
+                None,
+                &context(),
+                |_| false,
+                |_, _| None
+            )
+            .unwrap(),
             "/game/definitions/items.xml"
         );
     }
@@ -459,7 +560,15 @@ mod tests {
     #[test]
     fn script_vanilla_path_prefers_existing_base_game_file() {
         assert_eq!(
-            resolve_vanilla_file_path(CategoryId::Script, "player.ws", None, &context(), |path| path == "/game/content/content0/scripts/player.ws", |_, _| Some("/game/DLC/DLC1/content/scripts/player.ws".to_owned())).unwrap(),
+            resolve_vanilla_file_path(
+                CategoryId::Script,
+                "player.ws",
+                None,
+                &context(),
+                |path| path == "/game/content/content0/scripts/player.ws",
+                |_, _| Some("/game/DLC/DLC1/content/scripts/player.ws".to_owned())
+            )
+            .unwrap(),
             "/game/content/content0/scripts/player.ws"
         );
     }
@@ -467,11 +576,19 @@ mod tests {
     #[test]
     fn script_vanilla_path_uses_dlc_file_when_base_game_file_is_missing() {
         assert_eq!(
-            resolve_vanilla_file_path(CategoryId::Script, "player.ws", None, &context(), |_| false, |game, relative| {
-                assert_eq!(game, "/game");
-                assert_eq!(relative, "content/scripts/player.ws");
-                Some("/game/DLC/DLC1/content/scripts/player.ws".to_owned())
-            }).unwrap(),
+            resolve_vanilla_file_path(
+                CategoryId::Script,
+                "player.ws",
+                None,
+                &context(),
+                |_| false,
+                |game, relative| {
+                    assert_eq!(game, "/game");
+                    assert_eq!(relative, "content/scripts/player.ws");
+                    Some("/game/DLC/DLC1/content/scripts/player.ws".to_owned())
+                }
+            )
+            .unwrap(),
             "/game/DLC/DLC1/content/scripts/player.ws"
         );
     }
@@ -479,7 +596,15 @@ mod tests {
     #[test]
     fn missing_vanilla_and_dlc_files_return_expected_base_path() {
         assert_eq!(
-            resolve_vanilla_file_path(CategoryId::Script, "player.ws", None, &context(), |_| false, |_, _| None).unwrap(),
+            resolve_vanilla_file_path(
+                CategoryId::Script,
+                "player.ws",
+                None,
+                &context(),
+                |_| false,
+                |_, _| None
+            )
+            .unwrap(),
             "/game/content/content0/scripts/player.ws"
         );
     }
@@ -487,8 +612,17 @@ mod tests {
     #[test]
     fn unsupported_vanilla_category_returns_typed_error() {
         assert_eq!(
-            resolve_vanilla_file_path(CategoryId::BundleText, "dialogue.csv", None, &context(), |_| false, |_, _| None),
-            Err(ModFileResolutionError::UnsupportedVanillaCategory(CategoryId::BundleText))
+            resolve_vanilla_file_path(
+                CategoryId::BundleText,
+                "dialogue.csv",
+                None,
+                &context(),
+                |_| false,
+                |_, _| None
+            ),
+            Err(ModFileResolutionError::UnsupportedVanillaCategory(
+                CategoryId::BundleText
+            ))
         );
     }
 }

@@ -153,7 +153,8 @@ fn compare_runtime_order(
     second_name: &str,
     second: Option<&BlobModLoadSetting>,
 ) -> i32 {
-    let group_comparison = runtime_group(first_name, first).cmp(&runtime_group(second_name, second));
+    let group_comparison =
+        runtime_group(first_name, first).cmp(&runtime_group(second_name, second));
     if group_comparison != std::cmp::Ordering::Equal {
         return ordering_to_i32(group_comparison);
     }
@@ -181,7 +182,8 @@ fn compare_runtime_order(
 }
 
 fn runtime_group(name: &str, setting: Option<&BlobModLoadSetting>) -> u8 {
-    let disabled = setting.is_some_and(|value| value.state_known && value.is_enabled == Some(false));
+    let disabled =
+        setting.is_some_and(|value| value.state_known && value.is_enabled == Some(false));
     if disabled {
         3
     } else if is_mod_io(name, setting) {
@@ -194,8 +196,7 @@ fn runtime_group(name: &str, setting: Option<&BlobModLoadSetting>) -> u8 {
 }
 
 fn is_mod_io(name: &str, setting: Option<&BlobModLoadSetting>) -> bool {
-    setting.is_some_and(|value| value.is_external)
-        || name.to_lowercase().contains("[mod.io #")
+    setting.is_some_and(|value| value.is_external) || name.to_lowercase().contains("[mod.io #")
 }
 
 fn starts_with_mod(name: &str) -> bool {
@@ -295,15 +296,16 @@ pub fn analyze_blob_dependencies(
 ) -> BlobDependencyAnalysis {
     let blobs = sources;
     let (load_settings, warnings) = read_load_settings(settings);
-    let mut available_types: HashSet<String> = available_types.iter().map(|value| fold(value)).collect();
-    let mut available_functions: HashSet<String> =
-        available_functions.iter().map(|value| fold(value)).collect();
+    let mut available_types: HashSet<String> =
+        available_types.iter().map(|value| fold(value)).collect();
+    let mut available_functions: HashSet<String> = available_functions
+        .iter()
+        .map(|value| fold(value))
+        .collect();
 
     for loose in loose_sources {
         let setting = load_settings.get(&fold(&loose.name));
-        if !has_known_enabled_state(setting)
-            || (loose.is_external && setting.is_none())
-        {
+        if !has_known_enabled_state(setting) || (loose.is_external && setting.is_none()) {
             continue;
         }
         available_types.extend(loose.metadata.types.iter().map(|value| fold(value)));
@@ -388,19 +390,19 @@ pub fn analyze_blob_dependencies(
                     value.name.eq_ignore_ascii_case(provider_name) && value.is_external
                 });
 
-            if (provider_mod_io
-                && !provider_setting.is_some_and(|value| value.is_external))
+            if (provider_mod_io && !provider_setting.is_some_and(|value| value.is_external))
                 || (!provider_mod_io && !starts_with_mod(provider_name))
             {
                 continue;
             }
-            if provider_setting.is_some_and(|value| {
-                !value.state_known || value.is_enabled.is_none()
-            }) {
+            if provider_setting
+                .is_some_and(|value| !value.state_known || value.is_enabled.is_none())
+            {
                 continue;
             }
 
-            let provider_disabled = provider_setting.is_some_and(|value| value.is_enabled == Some(false));
+            let provider_disabled =
+                provider_setting.is_some_and(|value| value.is_enabled == Some(false));
             let order = compare_runtime_order(
                 provider_name,
                 provider_setting,
@@ -473,7 +475,9 @@ pub fn format_blob_dependency_report(issues: &[BlobDependencyIssue]) -> Vec<Stri
     let mut provider_names: HashMap<String, String> = HashMap::new();
     for issue in issues {
         let key = fold(&issue.provider);
-        provider_names.entry(key.clone()).or_insert_with(|| issue.provider.clone());
+        provider_names
+            .entry(key.clone())
+            .or_insert_with(|| issue.provider.clone());
         groups.entry(key).or_default().push(issue);
     }
 
@@ -493,14 +497,10 @@ fn format_provider_group(provider: &str, issues: &[&BlobDependencyIssue]) -> Str
     let disabled = issues.iter().all(|issue| issue.provider_disabled);
     let mut symbols_by_key: HashMap<String, &BlobDependencyIssue> = HashMap::new();
     for issue in issues {
-        symbols_by_key
-            .entry(fold(&issue.symbol))
-            .or_insert(*issue);
+        symbols_by_key.entry(fold(&issue.symbol)).or_insert(*issue);
     }
     let mut symbols: Vec<&BlobDependencyIssue> = symbols_by_key.into_values().collect();
-    symbols.sort_by(|left, right| {
-        ordinal_ignore_case_cmp(&left.symbol, &right.symbol).cmp(&0)
-    });
+    symbols.sort_by(|left, right| ordinal_ignore_case_cmp(&left.symbol, &right.symbol).cmp(&0));
 
     let symbol_list = hyphen_list(symbols.iter().map(|issue| issue.symbol.as_str()), false);
     let consumer_list = hyphen_list(issues.iter().map(|issue| issue.consumer.as_str()), true);
@@ -512,9 +512,7 @@ fn format_provider_group(provider: &str, issues: &[&BlobDependencyIssue]) -> Str
     let introduction = describe_symbols(&symbols, provider);
 
     if disabled {
-        let guidance = format!(
-            "Enable {provider}, or remove the following mods that require it:"
-        );
+        let guidance = format!("Enable {provider}, or remove the following mods that require it:");
         return [
             heading,
             format!("{introduction}\n{symbol_list}"),
@@ -566,12 +564,7 @@ fn format_provider_group(provider: &str, issues: &[&BlobDependencyIssue]) -> Str
     let guidance = format!(
         "{availability} Make sure {provider} trails the following mods in the load order (a larger priority number, or a folder name that comes later alphabetically when none have a priority assigned):\n{consumer_list}"
     );
-    [
-        heading,
-        format!("{introduction}\n{symbol_list}"),
-        guidance,
-    ]
-    .join("\n\n")
+    [heading, format!("{introduction}\n{symbol_list}"), guidance].join("\n\n")
 }
 
 fn describe_symbols(symbols: &[&BlobDependencyIssue], provider: &str) -> String {
@@ -584,7 +577,9 @@ fn describe_symbols(symbols: &[&BlobDependencyIssue], provider: &str) -> String 
             BlobDependencySymbolKind::Type => "type",
             BlobDependencySymbolKind::Class => "class",
         };
-        let plural = if symbols.len() == 1 { noun } else {
+        let plural = if symbols.len() == 1 {
+            noun
+        } else {
             match kind {
                 BlobDependencySymbolKind::Function => "functions",
                 BlobDependencySymbolKind::Type => "types",
@@ -609,15 +604,15 @@ fn describe_symbols(symbols: &[&BlobDependencyIssue], provider: &str) -> String 
     } else {
         "classes, functions and types"
     };
-    format!(
-        "The following {description} from {provider} are required by other mods:"
-    )
+    format!("The following {description} from {provider} are required by other mods:")
 }
 
 fn hyphen_list<'a>(values: impl IntoIterator<Item = &'a str>, mod_names: bool) -> String {
     let mut unique: HashMap<String, String> = HashMap::new();
     for value in values {
-        unique.entry(fold(value)).or_insert_with(|| value.to_owned());
+        unique
+            .entry(fold(value))
+            .or_insert_with(|| value.to_owned());
     }
     let mut values: Vec<String> = unique.into_values().collect();
     values.sort_by(|left, right| {
@@ -651,7 +646,10 @@ mod tests {
     use super::*;
 
     fn requirement(key: &str, kind: BlobDependencyRequirementKind) -> BlobDependencyRequirement {
-        BlobDependencyRequirement { key: key.into(), kind }
+        BlobDependencyRequirement {
+            key: key.into(),
+            kind,
+        }
     }
 
     fn source(
@@ -673,7 +671,10 @@ mod tests {
     }
 
     fn symbol(key: &str, kind: BlobScriptSymbolKind) -> BlobDependencySymbol {
-        BlobDependencySymbol { key: key.into(), kind }
+        BlobDependencySymbol {
+            key: key.into(),
+            kind,
+        }
     }
 
     fn setting(name: &str, enabled: Option<bool>, priority: Option<i32>) -> BlobModLoadSetting {
@@ -693,21 +694,21 @@ mod tests {
         let consumer = source(
             "modZConsumer",
             &[],
-            vec![requirement("W3Base", BlobDependencyRequirementKind::BaseClass)],
+            vec![requirement(
+                "W3Base",
+                BlobDependencyRequirementKind::BaseClass,
+            )],
             vec![],
         );
         let provider = source("modAProvider", &["W3Base"], vec![], vec![]);
-        let result = analyze_blob_dependencies(
-            &[consumer, provider],
-            &[],
-            &[],
-            &[],
-            &[],
-        );
+        let result = analyze_blob_dependencies(&[consumer, provider], &[], &[], &[], &[]);
         assert_eq!(result.issues.len(), 1);
         assert_eq!(result.issues[0].consumer, "modZConsumer");
         assert_eq!(result.issues[0].provider, "modAProvider");
-        assert_eq!(result.issues[0].symbol_kind, BlobDependencySymbolKind::Class);
+        assert_eq!(
+            result.issues[0].symbol_kind,
+            BlobDependencySymbolKind::Class
+        );
     }
 
     #[test]
@@ -719,13 +720,8 @@ mod tests {
             vec![],
         );
         let provider = source("modProvider", &["W3Base"], vec![], vec![]);
-        let result = analyze_blob_dependencies(
-            &[consumer, provider],
-            &[],
-            &["w3base".into()],
-            &[],
-            &[],
-        );
+        let result =
+            analyze_blob_dependencies(&[consumer, provider], &[], &["w3base".into()], &[], &[]);
         assert!(result.issues.is_empty());
     }
 
@@ -736,7 +732,10 @@ mod tests {
             &[],
             vec![
                 requirement("LooseType", BlobDependencyRequirementKind::Type),
-                requirement("Functions\\Global\\LooseFn", BlobDependencyRequirementKind::Function),
+                requirement(
+                    "Functions\\Global\\LooseFn",
+                    BlobDependencyRequirementKind::Function,
+                ),
             ],
             vec![],
         );
@@ -745,15 +744,12 @@ mod tests {
             "modLoose",
             &["LooseType"],
             vec![],
-            vec![symbol("Functions\\Global\\LooseFn", BlobScriptSymbolKind::GLOBAL_FUNCTION)],
+            vec![symbol(
+                "Functions\\Global\\LooseFn",
+                BlobScriptSymbolKind::GLOBAL_FUNCTION,
+            )],
         );
-        let result = analyze_blob_dependencies(
-            &[consumer, provider],
-            &[],
-            &[],
-            &[],
-            &[loose],
-        );
+        let result = analyze_blob_dependencies(&[consumer, provider], &[], &[], &[], &[loose]);
         assert!(result.issues.is_empty());
     }
 
@@ -762,18 +758,15 @@ mod tests {
         let consumer = source(
             "modConsumer",
             &[],
-            vec![requirement("SharedType", BlobDependencyRequirementKind::Type)],
+            vec![requirement(
+                "SharedType",
+                BlobDependencyRequirementKind::Type,
+            )],
             vec![],
         );
         let first = source("modFirst", &["SharedType"], vec![], vec![]);
         let second = source("modSecond", &["SharedType"], vec![], vec![]);
-        let result = analyze_blob_dependencies(
-            &[consumer, first, second],
-            &[],
-            &[],
-            &[],
-            &[],
-        );
+        let result = analyze_blob_dependencies(&[consumer, first, second], &[], &[], &[], &[]);
         assert!(result.issues.is_empty());
     }
 
@@ -786,13 +779,7 @@ mod tests {
             vec![],
         );
         let provider = source("CustomProvider", &["TypeA"], vec![], vec![]);
-        let result = analyze_blob_dependencies(
-            &[consumer, provider],
-            &[],
-            &[],
-            &[],
-            &[],
-        );
+        let result = analyze_blob_dependencies(&[consumer, provider], &[], &[], &[], &[]);
         assert!(result.issues.is_empty());
     }
 
@@ -816,13 +803,7 @@ mod tests {
         assert!(result.issues.is_empty());
 
         disabled.state_known = false;
-        let result = analyze_blob_dependencies(
-            &[consumer, provider],
-            &[disabled],
-            &[],
-            &[],
-            &[],
-        );
+        let result = analyze_blob_dependencies(&[consumer, provider], &[disabled], &[], &[], &[]);
         assert!(result.issues.is_empty());
     }
 
@@ -851,25 +832,28 @@ mod tests {
         let consumer = source(
             "modZConsumer",
             &[],
-            vec![requirement("Functions\\Global\\DoThing", BlobDependencyRequirementKind::Function)],
+            vec![requirement(
+                "Functions\\Global\\DoThing",
+                BlobDependencyRequirementKind::Function,
+            )],
             vec![],
         );
         let provider = source(
             "modAProvider",
             &[],
             vec![],
-            vec![symbol("Functions\\Global\\DoThing", BlobScriptSymbolKind::GLOBAL_FUNCTION)],
+            vec![symbol(
+                "Functions\\Global\\DoThing",
+                BlobScriptSymbolKind::GLOBAL_FUNCTION,
+            )],
         );
-        let result = analyze_blob_dependencies(
-            &[consumer, provider],
-            &[],
-            &[],
-            &[],
-            &[],
-        );
+        let result = analyze_blob_dependencies(&[consumer, provider], &[], &[], &[], &[]);
         assert_eq!(result.issues.len(), 1);
         assert_eq!(result.issues[0].symbol, "Global.DoThing");
-        assert_eq!(result.issues[0].symbol_kind, BlobDependencySymbolKind::Function);
+        assert_eq!(
+            result.issues[0].symbol_kind,
+            BlobDependencySymbolKind::Function
+        );
     }
 
     #[test]
@@ -884,15 +868,12 @@ mod tests {
             "modAProvider",
             &["EArmor"],
             vec![],
-            vec![symbol("Enums\\EArmor", BlobScriptSymbolKind::ENUM_DEFINITION)],
+            vec![symbol(
+                "Enums\\EArmor",
+                BlobScriptSymbolKind::ENUM_DEFINITION,
+            )],
         );
-        let result = analyze_blob_dependencies(
-            &[consumer, provider],
-            &[],
-            &[],
-            &[],
-            &[],
-        );
+        let result = analyze_blob_dependencies(&[consumer, provider], &[], &[], &[], &[]);
         assert_eq!(result.issues[0].symbol_kind, BlobDependencySymbolKind::Type);
     }
 
@@ -931,13 +912,7 @@ mod tests {
         let provider = source("modIoProvider", &["TypeA"], vec![], vec![]);
         let mut external = setting("modIoProvider", Some(true), Some(999));
         external.is_external = true;
-        let result = analyze_blob_dependencies(
-            &[consumer, provider],
-            &[external],
-            &[],
-            &[],
-            &[],
-        );
+        let result = analyze_blob_dependencies(&[consumer, provider], &[external], &[], &[], &[]);
         // The mod.io provider stays ahead of the conventional consumer no
         // matter its priority, so the C# analyzer reports the dependency.
         assert_eq!(result.issues.len(), 1);
@@ -977,14 +952,20 @@ mod tests {
         let consumer = source(
             "modConsumer",
             &[],
-            vec![requirement("DoThing", BlobDependencyRequirementKind::Function)],
+            vec![requirement(
+                "DoThing",
+                BlobDependencyRequirementKind::Function,
+            )],
             vec![],
         );
         let provider = source(
             "modProvider",
             &[],
             vec![],
-            vec![symbol("Functions\\Global\\DoThing", BlobScriptSymbolKind::GLOBAL_FUNCTION)],
+            vec![symbol(
+                "Functions\\Global\\DoThing",
+                BlobScriptSymbolKind::GLOBAL_FUNCTION,
+            )],
         );
         let result = analyze_blob_dependencies(
             &[consumer, provider],
@@ -1042,17 +1023,14 @@ mod tests {
         let consumer = source(
             "MODZCONSUMER",
             &[],
-            vec![requirement("w3base", BlobDependencyRequirementKind::BaseClass)],
+            vec![requirement(
+                "w3base",
+                BlobDependencyRequirementKind::BaseClass,
+            )],
             vec![],
         );
         let provider = source("modaprovider", &["W3BASE"], vec![], vec![]);
-        let result = analyze_blob_dependencies(
-            &[consumer, provider],
-            &[],
-            &[],
-            &[],
-            &[],
-        );
+        let result = analyze_blob_dependencies(&[consumer, provider], &[], &[], &[], &[]);
         assert_eq!(result.issues.len(), 1);
     }
 }

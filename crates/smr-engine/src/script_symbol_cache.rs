@@ -26,8 +26,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const CACHE_SCHEMA_VERSION: i32 = 5;
 const CACHE_FOLDER_NAME: &str = "RsBlob Symbol Cache";
-const BLOB_PARSER_FINGERPRINT: &str =
-    "SCRIPT-MERGER-REMASTERED-RSBLOB-SYMBOLS-V8-SCOPED-MEMBERS";
+const BLOB_PARSER_FINGERPRINT: &str = "SCRIPT-MERGER-REMASTERED-RSBLOB-SYMBOLS-V8-SCOPED-MEMBERS";
 static NEXT_TEMPORARY_ID: AtomicU64 = AtomicU64::new(1);
 
 /// One semantic symbol discovered in a compiled blob.
@@ -157,9 +156,7 @@ impl RsBlobSymbolCache {
     where
         F: FnMut() -> Result<Vec<ScriptSemanticSymbol>, ScriptSymbolCacheError>,
     {
-        let mut factory = || {
-            symbol_factory().map(ScriptSymbolParseResult::symbols_only)
-        };
+        let mut factory = || symbol_factory().map(ScriptSymbolParseResult::symbols_only);
         self.get_or_create_core(source_path.as_ref(), false, &mut factory)
     }
 
@@ -188,7 +185,11 @@ impl RsBlobSymbolCache {
         let parser_fingerprint = format!(
             "{}{}",
             BLOB_PARSER_FINGERPRINT,
-            if include_dependencies { "-FULL" } else { "-SYMBOLS" }
+            if include_dependencies {
+                "-FULL"
+            } else {
+                "-SYMBOLS"
+            }
         );
 
         // The source may be replaced while the reader is working. Recompute its
@@ -205,13 +206,13 @@ impl RsBlobSymbolCache {
             ]);
             let cache_path = self.cache_directory.join(format!("{cache_key}.json"));
             let key_lock = self.lock_for(&cache_key);
-            let _guard = key_lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            let _guard = key_lock
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
 
-            if let Some((symbols, dependencies)) = try_read(
-                &cache_path,
-                &identity,
-                &parser_fingerprint,
-            ) {
+            if let Some((symbols, dependencies)) =
+                try_read(&cache_path, &identity, &parser_fingerprint)
+            {
                 return Ok(RsBlobSymbolCacheResult {
                     symbols,
                     cache_hit: true,
@@ -378,20 +379,27 @@ fn normalize_dependencies(
     mut value: BlobDependencyMetadata,
 ) -> Result<BlobDependencyMetadata, ScriptSymbolCacheError> {
     if value.types.iter().any(|item| item.trim().is_empty())
-        || value.requirements.iter().any(|item| item.key.trim().is_empty())
+        || value
+            .requirements
+            .iter()
+            .any(|item| item.key.trim().is_empty())
     {
         return Err(ScriptSymbolCacheError::InvalidData(
             "The script-symbol cache contains invalid dependency metadata.".to_owned(),
         ));
     }
 
-    value.types.sort_by(|left, right| ordinal_ignore_case_cmp(left, right));
-    value.types.dedup_by(|left, right| left.to_uppercase() == right.to_uppercase());
+    value
+        .types
+        .sort_by(|left, right| ordinal_ignore_case_cmp(left, right));
+    value
+        .types
+        .dedup_by(|left, right| left.to_uppercase() == right.to_uppercase());
 
     let mut seen_requirements = HashSet::new();
-    value.requirements.retain(|item| {
-        seen_requirements.insert((item.key.clone(), item.kind))
-    });
+    value
+        .requirements
+        .retain(|item| seen_requirements.insert((item.key.clone(), item.kind)));
     value.requirements.sort_by(|left, right| {
         ordinal_ignore_case_cmp(&left.key, &right.key)
             .then_with(|| (left.kind as u8).cmp(&(right.kind as u8)))
@@ -399,14 +407,19 @@ fn normalize_dependencies(
 
     for definition in &value.enums {
         if definition.name.trim().is_empty()
-            || definition.members.iter().any(|member| member.name.trim().is_empty())
+            || definition
+                .members
+                .iter()
+                .any(|member| member.name.trim().is_empty())
         {
             return Err(ScriptSymbolCacheError::InvalidData(
                 "The script-symbol cache contains invalid enum metadata.".to_owned(),
             ));
         }
     }
-    value.enums.sort_by(|left, right| ordinal_cmp(&left.name, &right.name));
+    value
+        .enums
+        .sort_by(|left, right| ordinal_cmp(&left.name, &right.name));
 
     if value
         .type_parents
@@ -633,9 +646,8 @@ fn serialize_json<T: Serialize>(value: &T) -> Result<String, ScriptSymbolCacheEr
             .serialize(&mut serializer)
             .map_err(|error| ScriptSymbolCacheError::InvalidData(error.to_string()))?;
     }
-    Ok(String::from_utf8(buffer).map_err(|error| {
-        ScriptSymbolCacheError::InvalidData(error.to_string())
-    })?)
+    Ok(String::from_utf8(buffer)
+        .map_err(|error| ScriptSymbolCacheError::InvalidData(error.to_string()))?)
 }
 
 fn digest_hex(bytes: impl AsRef<[u8]>) -> String {
@@ -699,7 +711,10 @@ mod tests {
         let first = cache
             .get_or_create(&source_path, || {
                 calls.fetch_add(1, TestOrdering::SeqCst);
-                Ok(vec![symbol("Classes\\Actor", ScriptSymbolKind::STRUCT_DEFINITION)])
+                Ok(vec![symbol(
+                    "Classes\\Actor",
+                    ScriptSymbolKind::STRUCT_DEFINITION,
+                )])
             })
             .unwrap();
         let second = cache
@@ -777,7 +792,10 @@ mod tests {
             .unwrap();
         assert_eq!(calls.load(TestOrdering::SeqCst), 2);
         assert_eq!(result.symbols[0].key, "Stable");
-        assert_eq!(result.source_sha256, digest_hex(Sha256::digest(fs::read(source_path).unwrap())));
+        assert_eq!(
+            result.source_sha256,
+            digest_hex(Sha256::digest(fs::read(source_path).unwrap()))
+        );
     }
 
     #[test]
@@ -837,7 +855,10 @@ mod tests {
         ])
         .unwrap();
         assert_eq!(
-            values.iter().map(|item| item.key.as_str()).collect::<Vec<_>>(),
+            values
+                .iter()
+                .map(|item| item.key.as_str())
+                .collect::<Vec<_>>(),
             vec!["alpha", "Beta", "Zed"]
         );
     }
@@ -881,8 +902,14 @@ mod tests {
         };
         let normalized = normalize_dependencies(value).unwrap();
         assert_eq!(normalized.requirements.len(), 4);
-        assert_eq!(normalized.requirements[0].kind, BlobDependencyRequirementKind::BaseClass);
-        assert_eq!(normalized.requirements[1].kind, BlobDependencyRequirementKind::Type);
+        assert_eq!(
+            normalized.requirements[0].kind,
+            BlobDependencyRequirementKind::BaseClass
+        );
+        assert_eq!(
+            normalized.requirements[1].kind,
+            BlobDependencyRequirementKind::Type
+        );
         assert_eq!(normalized.requirements[2].key, "a");
     }
 
@@ -962,7 +989,8 @@ mod tests {
             .unwrap()
             .unwrap()
             .path();
-        let mut entry: serde_json::Value = serde_json::from_slice(&fs::read(&cache_file).unwrap()).unwrap();
+        let mut entry: serde_json::Value =
+            serde_json::from_slice(&fs::read(&cache_file).unwrap()).unwrap();
         entry["SymbolsSha256"] = serde_json::Value::String("00".repeat(32));
         fs::write(&cache_file, serde_json::to_vec(&entry).unwrap()).unwrap();
         let calls = AtomicUsize::new(0);
@@ -1019,7 +1047,8 @@ mod tests {
             .unwrap()
             .unwrap()
             .path();
-        let mut entry: serde_json::Value = serde_json::from_slice(&fs::read(&cache_file).unwrap()).unwrap();
+        let mut entry: serde_json::Value =
+            serde_json::from_slice(&fs::read(&cache_file).unwrap()).unwrap();
         entry["Dependencies"] = serde_json::Value::Null;
         fs::write(&cache_file, serde_json::to_vec(&entry).unwrap()).unwrap();
         let calls = AtomicUsize::new(0);
@@ -1046,7 +1075,10 @@ mod tests {
             let result = cache
                 .get_or_create(&source_path, || {
                     calls.fetch_add(1, TestOrdering::SeqCst);
-                    Ok(vec![symbol("StillAvailable", ScriptSymbolKind::GLOBAL_FUNCTION)])
+                    Ok(vec![symbol(
+                        "StillAvailable",
+                        ScriptSymbolKind::GLOBAL_FUNCTION,
+                    )])
                 })
                 .unwrap();
             assert!(!result.cache_hit);
@@ -1121,8 +1153,13 @@ mod tests {
             key: "Functions\\Global\\Run".to_owned(),
             kind: BlobDependencyRequirementKind::Function,
         };
-        assert_eq!(serialize_json(&value).unwrap(), r#"{"Key":"Functions\\Global\\Run","Kind":2}"#);
-        assert!(serde_json::from_str::<BlobDependencyRequirement>(r#"{\u0022Key\u0022:\u0022x\u0022,\u0022Kind\u0022:9}"#).is_err());
+        assert_eq!(
+            serialize_json(&value).unwrap(),
+            r#"{"Key":"Functions\\Global\\Run","Kind":2}"#
+        );
+        assert!(serde_json::from_str::<BlobDependencyRequirement>(
+            r#"{\u0022Key\u0022:\u0022x\u0022,\u0022Kind\u0022:9}"#
+        )
+        .is_err());
     }
-
 }

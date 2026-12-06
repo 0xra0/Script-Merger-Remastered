@@ -246,9 +246,7 @@ pub fn build(
             "{loose_name}/content/scripts/{}",
             file.path.replace('\\', "/")
         );
-        let source = file
-            .source()
-            .map_err(MergeBuildError::InvalidData)?;
+        let source = file.source().map_err(MergeBuildError::InvalidData)?;
         write_new_file(destination, &relative, source.as_bytes())?;
     }
 
@@ -422,10 +420,7 @@ pub fn build(
     })
 }
 
-fn notify(
-    progress: &mut Option<&mut dyn FnMut(MergeBuildStage)>,
-    stage: MergeBuildStage,
-) {
+fn notify(progress: &mut Option<&mut dyn FnMut(MergeBuildStage)>, stage: MergeBuildStage) {
     if let Some(callback) = progress.as_mut() {
         (**callback)(stage);
     }
@@ -526,13 +521,17 @@ fn source_changed(path: &str) -> MergeBuildError {
 
 /// Resolve a managed relative path without permitting escape from `root` or
 /// traversal through existing symbolic links.
-pub fn safe_path(root: impl AsRef<Path>, relative: impl AsRef<Path>) -> Result<PathBuf, MergeBuildError> {
+pub fn safe_path(
+    root: impl AsRef<Path>,
+    relative: impl AsRef<Path>,
+) -> Result<PathBuf, MergeBuildError> {
     let root = absolute_lexical_path(root.as_ref())?;
     let relative = relative.as_ref();
     let relative_text = relative.as_os_str().to_string_lossy();
     let windows_drive_rooted = relative_text.as_bytes().get(1) == Some(&b':');
     if relative.is_absolute()
-        || relative_text.starts_with('/') || relative_text.starts_with('\\')
+        || relative_text.starts_with('/')
+        || relative_text.starts_with('\\')
         || windows_drive_rooted
     {
         return Err(MergeBuildError::InvalidData(
@@ -581,19 +580,15 @@ pub fn safe_path(root: impl AsRef<Path>, relative: impl AsRef<Path>) -> Result<P
         if current == root.as_path() {
             break;
         }
-        current = current.parent().ok_or_else(|| {
-            MergeBuildError::InvalidData("Managed path escapes its root.".into())
-        })?;
+        current = current
+            .parent()
+            .ok_or_else(|| MergeBuildError::InvalidData("Managed path escapes its root.".into()))?;
     }
 
     Ok(path)
 }
 
-fn write_new_file(
-    root: &Path,
-    relative: &str,
-    bytes: &[u8],
-) -> Result<(), MergeBuildError> {
+fn write_new_file(root: &Path, relative: &str, bytes: &[u8]) -> Result<(), MergeBuildError> {
     let path = safe_path(root, relative)?;
     let parent = path.parent().ok_or_else(|| {
         MergeBuildError::InvalidData("Managed output has no parent directory.".into())
@@ -601,10 +596,7 @@ fn write_new_file(
     fs::create_dir_all(parent)?;
     // Recheck after creating parents so a link inserted in the path is rejected.
     let path = safe_path(root, relative)?;
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(path)?;
+    let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
     file.write_all(bytes)?;
     file.flush()?;
     Ok(())
@@ -634,27 +626,27 @@ fn files_without_links(root: &Path) -> Result<Vec<PathBuf>, MergeBuildError> {
 }
 
 fn validate_output_names(compiled: &str, loose: &str) -> Result<(), MergeBuildError> {
-    let compiled_valid = compiled
-        .strip_prefix("mod")
-        .is_some_and(|tail| {
-            (1..=123).contains(&tail.len())
-                && tail
-                    .bytes()
-                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
-        });
+    let compiled_valid = compiled.strip_prefix("mod").is_some_and(|tail| {
+        (1..=123).contains(&tail.len())
+            && tail
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
+    });
     let loose_length = loose.encode_utf16().count();
     let loose_valid = loose_length >= 4
         && loose_length <= 127
-        && loose.get(..3).is_some_and(|prefix| prefix.eq_ignore_ascii_case("mod"))
+        && loose
+            .get(..3)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case("mod"))
         && !loose.chars().any(|character| {
             character.is_control()
-                || matches!(character, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' | '[' | ']')
+                || matches!(
+                    character,
+                    '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' | '[' | ']'
+                )
         })
         && loose.trim_end_matches(&[' ', '.'][..]) == loose;
-    if !compiled_valid
-        || !loose_valid
-        || compiled.eq_ignore_ascii_case(loose)
-    {
+    if !compiled_valid || !loose_valid || compiled.eq_ignore_ascii_case(loose) {
         return Err(MergeBuildError::InvalidData(
             "Invalid compiled output folder name.".into(),
         ));
@@ -694,9 +686,9 @@ fn verify_defaults(
 
         let actual = if file.compile {
             if compiled_values.is_none() {
-                compiled_values = Some(read_compiled_default_values(
-                    safe_path(directory, &relative)?,
-                )?);
+                compiled_values = Some(read_compiled_default_values(safe_path(
+                    directory, &relative,
+                )?)?);
             }
             compiled_values.as_ref().expect("initialized above")
         } else {
@@ -757,11 +749,7 @@ fn verify_class_defaults(
                 .find(|(candidate, _)| candidate == &field)
                 .map(|(_, value)| value);
             let result = written
-                .and_then(|values| {
-                    values
-                        .iter()
-                        .find(|(candidate, _)| candidate == &field)
-                })
+                .and_then(|values| values.iter().find(|(candidate, _)| candidate == &field))
                 .map(|(_, value)| value);
             if value.is_none() || result.is_none() || value != result {
                 return Err(MergeBuildError::InvalidData(format!(
@@ -819,7 +807,11 @@ fn compiled_default_values(
     for default in &class.defaults {
         let node = DefaultValues::to_node(&default.value, None)
             .map_err(|error| MergeBuildError::InvalidData(error.to_string()))?;
-        upsert_default(&mut result, default.field.clone(), default_node_json(&node)?);
+        upsert_default(
+            &mut result,
+            default.field.clone(),
+            default_node_json(&node)?,
+        );
     }
     Ok(result)
 }
@@ -925,7 +917,11 @@ fn default_node_json_value_ref(node: &ScriptDefaultNode) -> DefaultNodeJson<'_> 
     DefaultNodeJson {
         key: &node.key,
         value: &node.value,
-        children: node.children.iter().map(default_node_json_value_ref).collect(),
+        children: node
+            .children
+            .iter()
+            .map(default_node_json_value_ref)
+            .collect(),
     }
 }
 
@@ -970,9 +966,7 @@ pub fn describe_vanilla_baseline(
             sha256: input.sha256.clone(),
         });
     }
-    entries.sort_by(|left, right| {
-        left.path.encode_utf16().cmp(right.path.encode_utf16())
-    });
+    entries.sort_by(|left, right| left.path.encode_utf16().cmp(right.path.encode_utf16()));
 
     if entries.is_empty() {
         return Ok(None);
@@ -1039,9 +1033,9 @@ mod tests {
     use super::*;
     use crate::merge_plan::PlannedFile;
     use serde_json::Value;
-    use wscompiler_core::recovery::write_source;
     use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
     use wscompiler_core::ast::{EnumDecl, Item};
+    use wscompiler_core::recovery::write_source;
 
     static NEXT_TEMP: AtomicUsize = AtomicUsize::new(0);
 
@@ -1070,35 +1064,20 @@ mod tests {
         let source = root.join("source.ws");
         fs::write(&source, b"source").unwrap();
         let hash = hash_file(&source).unwrap();
-        verify_inputs(&[MergeInputFile::new(
-            source.to_string_lossy(),
-            hash.clone(),
-        )])
-        .unwrap();
+        verify_inputs(&[MergeInputFile::new(source.to_string_lossy(), hash.clone())]).unwrap();
 
         let changed = MergeInputFile::new(source.to_string_lossy(), "BAD");
         assert!(verify_inputs(&[changed]).is_err());
 
         let absent = root.join("absent.ws");
-        verify_inputs(&[MergeInputFile::new(
-            absent.to_string_lossy(),
-            "",
-        )])
-        .unwrap();
+        verify_inputs(&[MergeInputFile::new(absent.to_string_lossy(), "")]).unwrap();
         fs::write(&absent, b"unexpected").unwrap();
-        assert!(verify_inputs(&[MergeInputFile::new(
-            absent.to_string_lossy(),
-            "",
-        )])
-        .is_err());
+        assert!(verify_inputs(&[MergeInputFile::new(absent.to_string_lossy(), "",)]).is_err());
 
         let moved = root.join("moved.ws");
         fs::rename(&source, &moved).unwrap();
-        verify_inputs(&[MergeInputFile::new(
-            source.to_string_lossy(),
-            hash,
-        )
-        .with_read_path(moved.to_string_lossy())])
+        verify_inputs(&[MergeInputFile::new(source.to_string_lossy(), hash)
+            .with_read_path(moved.to_string_lossy())])
         .unwrap();
 
         fs::write(&source, b"reappeared").unwrap();
@@ -1173,10 +1152,7 @@ mod tests {
             None,
             None,
         );
-        assert!(matches!(
-            result,
-            Err(MergeBuildError::InvalidOperation(_))
-        ));
+        assert!(matches!(result, Err(MergeBuildError::InvalidOperation(_))));
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -1231,7 +1207,9 @@ mod tests {
             result.manifest.outputs[0].mods.as_deref(),
             Some(&["ExampleMod".to_owned()][..])
         );
-        let output = destination.join(DEFAULT_LOOSE_NAME).join("content/scripts/scripts/example.ws");
+        let output = destination
+            .join(DEFAULT_LOOSE_NAME)
+            .join("content/scripts/scripts/example.ws");
         assert!(output.is_file());
         assert_eq!(
             hash_file(&output).unwrap(),
@@ -1282,11 +1260,7 @@ mod tests {
         fs::write(&output, source).unwrap();
         verify_defaults(&plan, &root, DEFAULT_LOOSE_NAME, DEFAULT_COMPILED_NAME).unwrap();
 
-        fs::write(
-            &output,
-            "class Example\n{\n    default Health = 6;\n}\n",
-        )
-        .unwrap();
+        fs::write(&output, "class Example\n{\n    default Health = 6;\n}\n").unwrap();
         assert!(verify_defaults(&plan, &root, DEFAULT_LOOSE_NAME, DEFAULT_COMPILED_NAME).is_err());
         fs::remove_dir_all(root).unwrap();
     }
@@ -1314,12 +1288,13 @@ mod tests {
         assert_eq!(first, second);
         assert_eq!(first.count, 1);
 
-        let moved = input.clone().with_read_path(root.join("moved.ws").to_string_lossy());
+        let moved = input
+            .clone()
+            .with_read_path(root.join("moved.ws").to_string_lossy());
         assert!(describe_vanilla_baseline(&vanilla, &[moved], &mods)
             .unwrap()
             .is_none());
-        assert!(describe_vanilla_baseline(&vanilla, &[input], &vanilla)
-            .is_err());
+        assert!(describe_vanilla_baseline(&vanilla, &[input], &vanilla).is_err());
         fs::remove_dir_all(root).unwrap();
     }
 }

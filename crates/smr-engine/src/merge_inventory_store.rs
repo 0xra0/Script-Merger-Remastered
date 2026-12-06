@@ -33,7 +33,10 @@ impl std::fmt::Display for MergeInventoryStoreError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::ExistingInventoryUnreadable(message) => {
-                write!(f, "Refusing to overwrite unreadable merge inventory: {message}")
+                write!(
+                    f,
+                    "Refusing to overwrite unreadable merge inventory: {message}"
+                )
             }
             Self::Xml(error) => write!(f, "{error}"),
             Self::Io(error) => write!(f, "{error}"),
@@ -122,10 +125,7 @@ impl MergeInventoryStore {
 
     /// Save the inventory using a flushed temporary file and a recoverable
     /// backup. An inventory that was read with an error is never overwritten.
-    pub fn save(
-        &self,
-        inventory: &MergeInventorySnapshot,
-    ) -> Result<(), MergeInventoryStoreError> {
+    pub fn save(&self, inventory: &MergeInventorySnapshot) -> Result<(), MergeInventoryStoreError> {
         if let Some(error) = inventory.load_error.as_ref() {
             return Err(MergeInventoryStoreError::ExistingInventoryUnreadable(
                 error.clone(),
@@ -298,7 +298,13 @@ impl MergeInventorySnapshot {
         for merge in &self.merges {
             output.push_str(newline);
             output.push_str("  <Merge>");
-            append_indented_element(&mut output, newline, 2, "RelativePath", &merge.relative_path)?;
+            append_indented_element(
+                &mut output,
+                newline,
+                2,
+                "RelativePath",
+                &merge.relative_path,
+            )?;
 
             for source in &merge.mods {
                 output.push_str(newline);
@@ -333,7 +339,13 @@ impl MergeInventorySnapshot {
             if let Some(bundle_name) = merge.bundle_name.as_deref() {
                 append_indented_element(&mut output, newline, 2, "BundleName", bundle_name)?;
             }
-            append_indented_element(&mut output, newline, 2, "MergedModName", &merge.merged_mod_name)?;
+            append_indented_element(
+                &mut output,
+                newline,
+                2,
+                "MergedModName",
+                &merge.merged_mod_name,
+            )?;
             if let Some(blob_merge_id) = merge.blob_merge_id.as_deref() {
                 append_indented_element(&mut output, newline, 2, "BlobMergeId", blob_merge_id)?;
             }
@@ -599,16 +611,15 @@ fn append_suffix(path: &Path, suffix: &str) -> PathBuf {
 }
 
 fn atomic_replace(path: &Path, bytes: &[u8]) -> Result<(), io::Error> {
-    let parent = path.parent().filter(|parent| !parent.as_os_str().is_empty());
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty());
     if let Some(parent) = parent {
         fs::create_dir_all(parent)?;
     }
 
     let sequence = NEXT_TEMPORARY_ID.fetch_add(1, Ordering::Relaxed);
-    let temporary = append_suffix(
-        path,
-        &format!(".{}.{}.tmp", std::process::id(), sequence),
-    );
+    let temporary = append_suffix(path, &format!(".{}.{}.tmp", std::process::id(), sequence));
     let backup = append_suffix(path, ".bak");
 
     let result = (|| -> io::Result<()> {
@@ -914,7 +925,10 @@ mod tests {
         let loaded = store.load_and_backfill_hashes(|_, _| None);
         assert_eq!(loaded.merges[0].mods[0].hash.as_deref(), Some("KEEP"));
         let expected = source_hash_file(&source_path).unwrap();
-        assert_eq!(loaded.merges[0].mods[1].hash.as_deref(), Some(expected.as_str()));
+        assert_eq!(
+            loaded.merges[0].mods[1].hash.as_deref(),
+            Some(expected.as_str())
+        );
 
         let persisted = store.read();
         assert_eq!(persisted.merges[0].mods, loaded.merges[0].mods);
@@ -936,7 +950,10 @@ mod tests {
         let store = MergeInventoryStore::new(&path);
         let loaded = store.load_and_backfill_hashes(|_, _| Some(resolved.clone()));
         let expected = source_hash_file(&resolved).unwrap();
-        assert_eq!(loaded.merges[0].mods[0].hash.as_deref(), Some(expected.as_str()));
+        assert_eq!(
+            loaded.merges[0].mods[0].hash.as_deref(),
+            Some(expected.as_str())
+        );
 
         fs::remove_dir_all(root).unwrap();
     }

@@ -140,7 +140,13 @@ impl XmlDefinitionOrderResolution {
     }
 
     pub(crate) fn unresolved() -> Self {
-        Self::new(false, None, XmlDefinitionOrderOutcome::Unresolved, None, None)
+        Self::new(
+            false,
+            None,
+            XmlDefinitionOrderOutcome::Unresolved,
+            None,
+            None,
+        )
     }
 }
 
@@ -193,8 +199,7 @@ pub fn create_xml_definition_order_inputs(
 
         let pair = [source_groups[0].1[0], source_groups[1].1[0]];
         let modes = [definition_mode(pair[0]), definition_mode(pair[1])];
-        if !modes.iter().any(|mode| mode == "default")
-            || !modes.iter().any(|mode| mode == "extend")
+        if !modes.iter().any(|mode| mode == "default") || !modes.iter().any(|mode| mode == "extend")
         {
             continue;
         }
@@ -284,8 +289,8 @@ pub(crate) fn resolve_single_source(
     let info = &active.xml_override_info;
     let is_item_parameter = info.key.definition_type == "item"
         && (info.parameter.starts_with('@') || info.parameter == "variants");
-    let valid_policy = info.policies.len() == 1
-        && matches!(info.policies[0].as_str(), "default" | "extend");
+    let valid_policy =
+        info.policies.len() == 1 && matches!(info.policies[0].as_str(), "default" | "extend");
 
     if input.category == CategoryId::XmlDefinitionOverride
         && is_item_parameter
@@ -370,7 +375,15 @@ pub(crate) fn resolve_item_parameter_policies(
         if std::env::var("DBG_POLICY").is_ok() {
             for index in enabled {
                 let info = &input.mods[*index].xml_override_info;
-                eprintln!("DBG not-comparable idx={} key={:?} param={:?} whole={} decl={} policies={:?}", index, info.key, info.parameter, info.is_whole_definition_conflict, info.declaration_count, info.policies);
+                eprintln!(
+                    "DBG not-comparable idx={} key={:?} param={:?} whole={} decl={} policies={:?}",
+                    index,
+                    info.key,
+                    info.parameter,
+                    info.is_whole_definition_conflict,
+                    info.declaration_count,
+                    info.policies
+                );
             }
         }
         return XmlDefinitionOrderResolution::unresolved();
@@ -439,12 +452,9 @@ pub(crate) fn resolve_item_parameter_policies(
         return XmlDefinitionOrderResolution::unresolved();
     }
 
-    let has_vanilla = enabled.iter().any(|index| {
-        input.mods[*index]
-            .xml_override_info
-            .has_vanilla_definition
-            == Some(true)
-    });
+    let has_vanilla = enabled
+        .iter()
+        .any(|index| input.mods[*index].xml_override_info.has_vanilla_definition == Some(true));
     let all_default = enabled
         .iter()
         .all(|index| input.mods[*index].xml_override_info.policies[0] == "default");
@@ -590,7 +600,11 @@ where
     groups.sort_by(|left, right| {
         ordinal_ignore_case_cmp(&left.extension_source, &right.extension_source)
             .then_with(|| ordinal_ignore_case_cmp(&left.default_source, &right.default_source))
-            .then_with(|| left.outcome.csharp_order().cmp(&right.outcome.csharp_order()))
+            .then_with(|| {
+                left.outcome
+                    .csharp_order()
+                    .cmp(&right.outcome.csharp_order())
+            })
     });
 
     let mut result = Vec::new();
@@ -608,11 +622,7 @@ where
                 &[group.extension_source.as_str(), group.default_source.as_str()],
             )
         };
-        let header = localize(
-            "XmlDefinitionDiagnostics",
-            "XML definition order",
-            &[],
-        );
+        let header = localize("XmlDefinitionDiagnostics", "XML definition order", &[]);
         let mut lines = vec![header, normalize_line_endings(&explanation)];
 
         let mut items: Vec<String> = Vec::new();
@@ -702,10 +712,10 @@ pub(crate) fn compare_xml_sources(
         };
     }
 
-    let left_external = source_is_external(left)
-        || left_setting.is_some_and(|setting| setting.is_external);
-    let right_external = source_is_external(right)
-        || right_setting.is_some_and(|setting| setting.is_external);
+    let left_external =
+        source_is_external(left) || left_setting.is_some_and(|setting| setting.is_external);
+    let right_external =
+        source_is_external(right) || right_setting.is_some_and(|setting| setting.is_external);
     if left_external != right_external {
         return if left_external {
             Ordering::Less
@@ -725,10 +735,7 @@ pub(crate) fn compare_xml_sources(
     }
 
     let left_order_name = left.runtime_order_name.as_deref().unwrap_or(&left.name);
-    let right_order_name = right
-        .runtime_order_name
-        .as_deref()
-        .unwrap_or(&right.name);
+    let right_order_name = right.runtime_order_name.as_deref().unwrap_or(&right.name);
     let fallback = compare_alphabetically(right_order_name, left_order_name);
     if fallback != Ordering::Equal {
         fallback
@@ -812,7 +819,10 @@ mod tests {
         ]
     }
 
-    fn settings(extension: Option<bool>, default: Option<bool>) -> Vec<XmlDefinitionOrderLoadSetting> {
+    fn settings(
+        extension: Option<bool>,
+        default: Option<bool>,
+    ) -> Vec<XmlDefinitionOrderLoadSetting> {
         vec![
             XmlDefinitionOrderLoadSetting::new("mod_Extension", extension),
             XmlDefinitionOrderLoadSetting::new("mod_Default", default),
@@ -835,7 +845,10 @@ mod tests {
     fn ignores_non_item_definitions() {
         let mut value = definition("Sword", "extend", "mod_Extension", "dlc_a");
         value.key.definition_type = "item_extension".to_owned();
-        let values = vec![value, definition("Sword", "default", "mod_Default", "dlc_z")];
+        let values = vec![
+            value,
+            definition("Sword", "default", "mod_Default", "dlc_z"),
+        ];
         assert!(create_xml_definition_order_inputs(&values).is_empty());
     }
 
@@ -924,7 +937,8 @@ mod tests {
     fn extension_registered_before_default_produces_warning() {
         let reports = format_xml_definition_order_diagnostics(&inputs("dlc_a", "dlc_z"), &[]);
         assert_eq!(reports.len(), 1);
-        assert!(reports[0].contains("mod_Extension extends the following items before mod_Default defines them"));
+        assert!(reports[0]
+            .contains("mod_Extension extends the following items before mod_Default defines them"));
     }
 
     #[test]
@@ -964,11 +978,10 @@ mod tests {
     fn unknown_load_state_is_not_guessed() {
         let mut load_settings = settings(Some(true), Some(true));
         load_settings[0].state_known = false;
-        assert!(format_xml_definition_order_diagnostics(
-            &inputs("dlc_a", "dlc_z"),
-            &load_settings,
-        )
-        .is_empty());
+        assert!(
+            format_xml_definition_order_diagnostics(&inputs("dlc_a", "dlc_z"), &load_settings,)
+                .is_empty()
+        );
     }
 
     #[test]
@@ -1005,7 +1018,10 @@ mod tests {
 
     #[test]
     fn formatting_groups_multiple_items_into_one_report() {
-        assert_eq!(format_xml_definition_order_diagnostics(&inputs("dlc_a", "dlc_z"), &[]).len(), 1);
+        assert_eq!(
+            format_xml_definition_order_diagnostics(&inputs("dlc_a", "dlc_z"), &[]).len(),
+            1
+        );
     }
 
     #[test]
@@ -1023,7 +1039,10 @@ mod tests {
         let mut second = values[1].clone();
         second.mods[0].name = "MOD_EXTENSION".to_owned();
         values.push(second);
-        assert_eq!(format_xml_definition_order_diagnostics(&values, &[]).len(), 2);
+        assert_eq!(
+            format_xml_definition_order_diagnostics(&values, &[]).len(),
+            2
+        );
     }
 
     #[test]
@@ -1038,21 +1057,37 @@ mod tests {
             },
         );
         assert_eq!(reports.len(), 1);
-        assert_eq!(calls, vec![("XmlDefinitionDiagnostics".to_owned(), 2), ("XmlDefinitionDiagnostics".to_owned(), 0)]);
+        assert_eq!(
+            calls,
+            vec![
+                ("XmlDefinitionDiagnostics".to_owned(), 2),
+                ("XmlDefinitionDiagnostics".to_owned(), 0)
+            ]
+        );
     }
 
     #[test]
     fn single_extension_with_disabled_default_has_expected_resolution() {
         let created = inputs("dlc_a", "dlc_z");
-        let resolution = resolve_xml_definition_order(&created[0], &settings(Some(true), Some(false)));
-        assert_eq!(resolution.outcome, XmlDefinitionOrderOutcome::DisabledDefaultDefinition);
-        assert_eq!(resolution.extension_source.as_deref(), Some("mod_Extension"));
+        let resolution =
+            resolve_xml_definition_order(&created[0], &settings(Some(true), Some(false)));
+        assert_eq!(
+            resolution.outcome,
+            XmlDefinitionOrderOutcome::DisabledDefaultDefinition
+        );
+        assert_eq!(
+            resolution.extension_source.as_deref(),
+            Some("mod_Extension")
+        );
         assert_eq!(resolution.default_source.as_deref(), Some("mod_Default"));
     }
 
     #[test]
     fn ordinary_conventional_sources_without_settings_are_treated_as_enabled() {
         let created = inputs("dlc_a", "dlc_z");
-        assert_eq!(resolve_xml_definition_order(&created[0], &[]).outcome, XmlDefinitionOrderOutcome::ExtensionBeforeDefault);
+        assert_eq!(
+            resolve_xml_definition_order(&created[0], &[]).outcome,
+            XmlDefinitionOrderOutcome::ExtensionBeforeDefault
+        );
     }
 }

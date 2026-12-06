@@ -7,8 +7,8 @@
 //! each row before applying the final stable display-path sort.
 
 use crate::xml_equipment_variant_analysis::{
-    item_categories, compete, XmlEquipmentVariants, XmlItemCategories,
-    XmlOverrideDefinition, XmlOverrideDefinitionKey, XmlOverrideSource,
+    compete, item_categories, XmlEquipmentVariants, XmlItemCategories, XmlOverrideDefinition,
+    XmlOverrideDefinitionKey, XmlOverrideSource,
 };
 use crate::xml_override_aggregation::{
     aggregate_xml_override_sources, AggregatedXmlOverrideDefinition,
@@ -102,7 +102,9 @@ pub fn analyze_xml_override_definitions(
                 is_whole_definition_replacement: true,
                 sources: sources
                     .iter()
-                    .map(|source| XmlOverrideConflictSource::from_aggregated(source, "whole definition"))
+                    .map(|source| {
+                        XmlOverrideConflictSource::from_aggregated(source, "whole definition")
+                    })
                     .collect(),
                 variant_competitions: None,
             });
@@ -143,9 +145,11 @@ pub fn analyze_xml_override_definitions(
             }
 
             let first_value = writers[0].parameters.get(&parameter).unwrap_or_default();
-            if writers.iter().skip(1).all(|source| {
-                source.parameters.get(&parameter).unwrap_or_default() == first_value
-            }) {
+            if writers
+                .iter()
+                .skip(1)
+                .all(|source| source.parameters.get(&parameter).unwrap_or_default() == first_value)
+            {
                 continue;
             }
 
@@ -214,7 +218,11 @@ fn analyze_variants(
             .iter()
             .all(|definition| definition.key.definition_type == first_type);
 
-        if same_type && sections.iter().any(|definition| definition.conflict_mode == "replace") {
+        if same_type
+            && sections
+                .iter()
+                .any(|definition| definition.conflict_mode == "replace")
+        {
             continue;
         }
 
@@ -264,15 +272,24 @@ fn analyze_variants(
                         continue;
                     }
 
-                    let left_variants = left.equipment_variants.as_ref().expect("comparable source has equipment variants");
-                    let right_variants = right.equipment_variants.as_ref().expect("comparable source has equipment variants");
-                    let overlap = compete(left_variants, right_variants, &key.context, item_categories);
+                    let left_variants = left
+                        .equipment_variants
+                        .as_ref()
+                        .expect("comparable source has equipment variants");
+                    let right_variants = right
+                        .equipment_variants
+                        .as_ref()
+                        .expect("comparable source has equipment variants");
+                    let overlap =
+                        compete(left_variants, right_variants, &key.context, item_categories);
                     if overlap != Some(false) {
                         pairs.push(XmlVariantCompetition {
                             left_mod: left.source.mod_name.clone(),
                             right_mod: right.source.mod_name.clone(),
                             conditions_known: overlap == Some(true),
-                            interaction: if left.variant_definition_type == right.variant_definition_type {
+                            interaction: if left.variant_definition_type
+                                == right.variant_definition_type
+                            {
                                 XmlVariantInteraction::EquipmentRules
                             } else {
                                 XmlVariantInteraction::ExtensionOverItem
@@ -414,7 +431,12 @@ mod tests {
         value
     }
 
-    fn variants(mod_name: &str, identity: &str, item: &str, template: &str) -> XmlOverrideDefinition {
+    fn variants(
+        mod_name: &str,
+        identity: &str,
+        item: &str,
+        template: &str,
+    ) -> XmlOverrideDefinition {
         definition(
             mod_name,
             "items",
@@ -433,15 +455,39 @@ mod tests {
 
     #[test]
     fn single_source_does_not_create_a_conflict() {
-        let values = vec![definition("A", "items", "item", "Sword", "default", &[("quality", "iron")], None)];
+        let values = vec![definition(
+            "A",
+            "items",
+            "item",
+            "Sword",
+            "default",
+            &[("quality", "iron")],
+            None,
+        )];
         assert!(analyze_xml_override_definitions(&values, None).is_empty());
     }
 
     #[test]
     fn differing_parameter_values_create_one_conflict() {
         let values = vec![
-            definition("A", "items", "item", "Sword", "default", &[("quality", "iron"), ("damage", "1")], None),
-            definition("B", "items", "item", "Sword", "default", &[("quality", "steel"), ("damage", "1")], None),
+            definition(
+                "A",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("quality", "iron"), ("damage", "1")],
+                None,
+            ),
+            definition(
+                "B",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("quality", "steel"), ("damage", "1")],
+                None,
+            ),
         ];
         let result = analyze_xml_override_definitions(&values, None);
         assert_eq!(result.len(), 1);
@@ -452,8 +498,24 @@ mod tests {
     #[test]
     fn identical_parameter_values_are_ignored() {
         let values = vec![
-            definition("A", "items", "item", "Sword", "default", &[("quality", "iron")], None),
-            definition("B", "items", "item", "Sword", "default", &[("quality", "iron")], None),
+            definition(
+                "A",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("quality", "iron")],
+                None,
+            ),
+            definition(
+                "B",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("quality", "iron")],
+                None,
+            ),
         ];
         assert!(analyze_xml_override_definitions(&values, None).is_empty());
     }
@@ -461,17 +523,52 @@ mod tests {
     #[test]
     fn parameter_values_are_compared_case_sensitively() {
         let values = vec![
-            definition("A", "items", "item", "Sword", "default", &[("quality", "Iron")], None),
-            definition("B", "items", "item", "Sword", "default", &[("quality", "iron")], None),
+            definition(
+                "A",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("quality", "Iron")],
+                None,
+            ),
+            definition(
+                "B",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("quality", "iron")],
+                None,
+            ),
         ];
-        assert_eq!(analyze_xml_override_definitions(&values, None)[0].parameter, "quality");
+        assert_eq!(
+            analyze_xml_override_definitions(&values, None)[0].parameter,
+            "quality"
+        );
     }
 
     #[test]
     fn parameter_names_are_aggregated_case_insensitively() {
         let values = vec![
-            definition("A", "items", "item", "Sword", "default", &[("Quality", "iron")], None),
-            definition("B", "items", "item", "Sword", "default", &[("quality", "steel")], None),
+            definition(
+                "A",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("Quality", "iron")],
+                None,
+            ),
+            definition(
+                "B",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("quality", "steel")],
+                None,
+            ),
         ];
         let result = analyze_xml_override_definitions(&values, None);
         assert_eq!(result.len(), 1);
@@ -481,21 +578,56 @@ mod tests {
     #[test]
     fn replace_from_any_source_makes_a_whole_definition_conflict() {
         let values = vec![
-            definition("A", "items", "item", "Sword", "default", &[("quality", "iron")], None),
-            definition("B", "items", "item", "Sword", "RePlAcE", &[("quality", "steel")], None),
+            definition(
+                "A",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("quality", "iron")],
+                None,
+            ),
+            definition(
+                "B",
+                "items",
+                "item",
+                "Sword",
+                "RePlAcE",
+                &[("quality", "steel")],
+                None,
+            ),
         ];
         let result = analyze_xml_override_definitions(&values, None);
         assert_eq!(result.len(), 1);
         assert!(result[0].is_whole_definition_replacement);
         assert_eq!(result[0].parameter, "[replace]");
-        assert!(result[0].sources.iter().all(|source| source.value == "whole definition"));
+        assert!(result[0]
+            .sources
+            .iter()
+            .all(|source| source.value == "whole definition"));
     }
 
     #[test]
     fn card_definitions_always_conflict_as_a_whole() {
         let values = vec![
-            definition("A", "cards", "card", "Gwent", "default", &[("rarity", "common")], None),
-            definition("B", "cards", "card", "Gwent", "default", &[("rarity", "rare")], None),
+            definition(
+                "A",
+                "cards",
+                "card",
+                "Gwent",
+                "default",
+                &[("rarity", "common")],
+                None,
+            ),
+            definition(
+                "B",
+                "cards",
+                "card",
+                "Gwent",
+                "default",
+                &[("rarity", "rare")],
+                None,
+            ),
         ];
         let result = analyze_xml_override_definitions(&values, None);
         assert_eq!(result.len(), 1);
@@ -514,13 +646,41 @@ mod tests {
     #[test]
     fn source_declarations_are_aggregated_before_cross_mod_comparison() {
         let values = vec![
-            definition("A", "items", "item", "Sword", "default", &[("quality", "iron")], None),
-            definition("A", "items", "item", "Sword", "extend", &[("quality", "silver")], None),
-            definition("B", "items", "item", "Sword", "default", &[("quality", "gold")], None),
+            definition(
+                "A",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("quality", "iron")],
+                None,
+            ),
+            definition(
+                "A",
+                "items",
+                "item",
+                "Sword",
+                "extend",
+                &[("quality", "silver")],
+                None,
+            ),
+            definition(
+                "B",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("quality", "gold")],
+                None,
+            ),
         ];
         let result = analyze_xml_override_definitions(&values, None);
         assert_eq!(result.len(), 1);
-        let source = result[0].sources.iter().find(|source| source.source.mod_name == "A").unwrap();
+        let source = result[0]
+            .sources
+            .iter()
+            .find(|source| source.source.mod_name == "A")
+            .unwrap();
         assert_eq!(source.value, "silver");
         assert_eq!(source.declaration_count, 2);
     }
@@ -528,9 +688,33 @@ mod tests {
     #[test]
     fn source_grouping_is_case_insensitive() {
         let values = vec![
-            definition("ModA", "items", "item", "Sword", "default", &[("quality", "iron")], None),
-            definition("moda", "items", "item", "Sword", "extend", &[("quality", "silver")], None),
-            definition("ModB", "items", "item", "Sword", "default", &[("quality", "gold")], None),
+            definition(
+                "ModA",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("quality", "iron")],
+                None,
+            ),
+            definition(
+                "moda",
+                "items",
+                "item",
+                "Sword",
+                "extend",
+                &[("quality", "silver")],
+                None,
+            ),
+            definition(
+                "ModB",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("quality", "gold")],
+                None,
+            ),
         ];
         let result = analyze_xml_override_definitions(&values, None);
         assert_eq!(result.len(), 1);
@@ -541,8 +725,24 @@ mod tests {
     #[test]
     fn definition_identity_grouping_is_case_insensitive() {
         let values = vec![
-            definition("A", "items", "item", "Sword", "default", &[("quality", "iron")], None),
-            definition("B", "ITEMS", "ITEM", "sword", "default", &[("quality", "steel")], None),
+            definition(
+                "A",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("quality", "iron")],
+                None,
+            ),
+            definition(
+                "B",
+                "ITEMS",
+                "ITEM",
+                "sword",
+                "default",
+                &[("quality", "steel")],
+                None,
+            ),
         ];
         let result = analyze_xml_override_definitions(&values, None);
         assert_eq!(result.len(), 1);
@@ -551,8 +751,24 @@ mod tests {
     #[test]
     fn variants_are_not_emitted_as_regular_item_parameters() {
         let values = vec![
-            definition("A", "items", "item", "Sword", "default", &[("variants", "a")], None),
-            definition("B", "items", "item", "Sword", "default", &[("variants", "b")], None),
+            definition(
+                "A",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("variants", "a")],
+                None,
+            ),
+            definition(
+                "B",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("variants", "b")],
+                None,
+            ),
         ];
         let result = analyze_xml_override_definitions(&values, None);
         assert_eq!(result.len(), 1);
@@ -562,8 +778,24 @@ mod tests {
     #[test]
     fn different_item_lists_create_known_pair_competition() {
         let values = vec![
-            definition("A", "items", "item", "Sword", "default", &[("variants", "BodyA")], Some(vec![("armor", &["BodyA"]) ])),
-            definition("B", "items", "item", "Sword", "default", &[("variants", "BodyB")], Some(vec![("armor", &["BodyB"]) ])),
+            definition(
+                "A",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("variants", "BodyA")],
+                Some(vec![("armor", &["BodyA"])]),
+            ),
+            definition(
+                "B",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("variants", "BodyB")],
+                Some(vec![("armor", &["BodyB"])]),
+            ),
         ];
         let result = analyze_xml_override_definitions(&values, None);
         assert_eq!(result.len(), 1);
@@ -575,14 +807,25 @@ mod tests {
     #[test]
     fn mixed_item_and_extension_sources_are_reported_as_one_item_conflict() {
         let values = vec![
-            definition("A", "items", "item", "Sword", "default", &[("variants", "BodyA")], Some(vec![("armor", &["BodyA"]) ])),
+            definition(
+                "A",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("variants", "BodyA")],
+                Some(vec![("armor", &["BodyA"])]),
+            ),
             variants("B", "Sword", "BodyA", "gloves"),
         ];
         let result = analyze_xml_override_definitions(&values, None);
         assert_eq!(result.len(), 1);
         assert_eq!(result[0].key.container, "items");
         assert_eq!(result[0].key.definition_type, "item");
-        assert_eq!(result[0].variant_competitions.as_ref().unwrap()[0].interaction, XmlVariantInteraction::ExtensionOverItem);
+        assert_eq!(
+            result[0].variant_competitions.as_ref().unwrap()[0].interaction,
+            XmlVariantInteraction::ExtensionOverItem
+        );
     }
 
     #[test]
@@ -599,8 +842,24 @@ mod tests {
     #[test]
     fn same_single_slot_category_rules_do_not_compete() {
         let mut values = vec![
-            definition("A", "items", "item", "BodyA", "default", &[("@category", "armor")], None),
-            definition("B", "items", "item", "BodyB", "default", &[("@category", "armor")], None),
+            definition(
+                "A",
+                "items",
+                "item",
+                "BodyA",
+                "default",
+                &[("@category", "armor")],
+                None,
+            ),
+            definition(
+                "B",
+                "items",
+                "item",
+                "BodyB",
+                "default",
+                &[("@category", "armor")],
+                None,
+            ),
             variants("A", "Sword", "BodyA", "armor"),
             variants("B", "Sword", "BodyB", "gloves"),
         ];
@@ -613,8 +872,24 @@ mod tests {
     #[test]
     fn comparable_item_extension_conflicts_filter_non_participating_sources() {
         let values = vec![
-            definition("A", "items", "item", "BodyA", "default", &[("@category", "armor")], None),
-            definition("B", "items", "item", "BodyB", "default", &[("@category", "armor")], None),
+            definition(
+                "A",
+                "items",
+                "item",
+                "BodyA",
+                "default",
+                &[("@category", "armor")],
+                None,
+            ),
+            definition(
+                "B",
+                "items",
+                "item",
+                "BodyB",
+                "default",
+                &[("@category", "armor")],
+                None,
+            ),
             variants("A", "Sword", "BodyA", "armor"),
             variants("B", "Sword", "BodyA", "gloves"),
             variants("C", "Sword", "BodyB", "boots"),
@@ -624,14 +899,37 @@ mod tests {
         let result = analyze_xml_override_definitions(&values, None);
         assert_eq!(result.len(), 1);
         assert_eq!(result[0].sources.len(), 2);
-        assert_eq!(result[0].sources.iter().map(|source| source.source.mod_name.as_str()).collect::<Vec<_>>(), vec!["A", "B"]);
+        assert_eq!(
+            result[0]
+                .sources
+                .iter()
+                .map(|source| source.source.mod_name.as_str())
+                .collect::<Vec<_>>(),
+            vec!["A", "B"]
+        );
     }
 
     #[test]
     fn non_comparable_variant_sources_require_different_values() {
         let values = vec![
-            definition("A", "items", "item", "Sword", "custom", &[("variants", "same")], None),
-            definition("B", "items", "item", "Sword", "default", &[("variants", "same")], None),
+            definition(
+                "A",
+                "items",
+                "item",
+                "Sword",
+                "custom",
+                &[("variants", "same")],
+                None,
+            ),
+            definition(
+                "B",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("variants", "same")],
+                None,
+            ),
         ];
         assert!(analyze_xml_override_definitions(&values, None).is_empty());
     }
@@ -639,8 +937,24 @@ mod tests {
     #[test]
     fn non_comparable_variant_sources_with_different_values_are_reported_without_pairs() {
         let values = vec![
-            definition("A", "items", "item", "Sword", "custom", &[("variants", "a")], None),
-            definition("B", "items", "item", "Sword", "default", &[("variants", "b")], None),
+            definition(
+                "A",
+                "items",
+                "item",
+                "Sword",
+                "custom",
+                &[("variants", "a")],
+                None,
+            ),
+            definition(
+                "B",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("variants", "b")],
+                None,
+            ),
         ];
         let result = analyze_xml_override_definitions(&values, None);
         assert_eq!(result.len(), 1);
@@ -651,7 +965,15 @@ mod tests {
     fn same_type_item_extension_replace_suppresses_variant_conflict() {
         let values = vec![
             variants("A", "Sword", "BodyA", "armor"),
-            definition("B", "items", "item_extension", "Sword", "replace", &[("variants", "BodyA")], Some(vec![("gloves", &["BodyA"]) ])),
+            definition(
+                "B",
+                "items",
+                "item_extension",
+                "Sword",
+                "replace",
+                &[("variants", "BodyA")],
+                Some(vec![("gloves", &["BodyA"])]),
+            ),
         ];
         let result = analyze_xml_override_definitions(&values, None);
         assert_eq!(result.len(), 1);
@@ -674,10 +996,42 @@ mod tests {
     #[test]
     fn conflict_rows_are_sorted_by_display_path_ignore_case() {
         let values = vec![
-            definition("A", "items", "item", "Sword", "default", &[("quality", "iron")], None),
-            definition("B", "items", "item", "Sword", "default", &[("quality", "steel")], None),
-            definition("A", "abilities", "ability", "Fire", "default", &[("power", "1")], None),
-            definition("B", "abilities", "ability", "Fire", "default", &[("power", "2")], None),
+            definition(
+                "A",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("quality", "iron")],
+                None,
+            ),
+            definition(
+                "B",
+                "items",
+                "item",
+                "Sword",
+                "default",
+                &[("quality", "steel")],
+                None,
+            ),
+            definition(
+                "A",
+                "abilities",
+                "ability",
+                "Fire",
+                "default",
+                &[("power", "1")],
+                None,
+            ),
+            definition(
+                "B",
+                "abilities",
+                "ability",
+                "Fire",
+                "default",
+                &[("power", "2")],
+                None,
+            ),
         ];
         let result = analyze_xml_override_definitions(&values, None);
         assert!(result[0].display_path().contains("abilities"));
@@ -690,18 +1044,48 @@ mod tests {
             definition("A", "abilities", "ability", "Fire", "default", &[], None),
             definition("B", "abilities", "ability", "Fire", "replace", &[], None),
         ];
-        assert!(analyze_xml_override_definitions(&values, None)[0].display_path().ends_with("\\[replace]"));
+        assert!(analyze_xml_override_definitions(&values, None)[0]
+            .display_path()
+            .ends_with("\\[replace]"));
     }
 
     #[test]
     fn whole_definition_sources_preserve_aggregated_metadata() {
         let values = vec![
-            definition("A", "abilities", "ability", "Fire", "default", &[("power", "1")], None),
-            definition("A", "abilities", "ability", "Fire", "extend", &[("power", "2")], None),
-            definition("B", "abilities", "ability", "Fire", "replace", &[("power", "3")], None),
+            definition(
+                "A",
+                "abilities",
+                "ability",
+                "Fire",
+                "default",
+                &[("power", "1")],
+                None,
+            ),
+            definition(
+                "A",
+                "abilities",
+                "ability",
+                "Fire",
+                "extend",
+                &[("power", "2")],
+                None,
+            ),
+            definition(
+                "B",
+                "abilities",
+                "ability",
+                "Fire",
+                "replace",
+                &[("power", "3")],
+                None,
+            ),
         ];
         let result = analyze_xml_override_definitions(&values, None);
-        let source = result[0].sources.iter().find(|source| source.source.mod_name == "A").unwrap();
+        let source = result[0]
+            .sources
+            .iter()
+            .find(|source| source.source.mod_name == "A")
+            .unwrap();
         assert_eq!(source.declaration_count, 2);
         assert_eq!(source.resource_paths.len(), 1);
     }
@@ -709,8 +1093,24 @@ mod tests {
     #[test]
     fn mixed_case_item_type_does_not_enter_variant_special_case() {
         let values = vec![
-            definition("A", "items", "Item", "Sword", "default", &[("variants", "a")], None),
-            definition("B", "items", "Item", "Sword", "default", &[("variants", "b")], None),
+            definition(
+                "A",
+                "items",
+                "Item",
+                "Sword",
+                "default",
+                &[("variants", "a")],
+                None,
+            ),
+            definition(
+                "B",
+                "items",
+                "Item",
+                "Sword",
+                "default",
+                &[("variants", "b")],
+                None,
+            ),
         ];
         // C#'s `is "item" or "item_extension"` pattern is case-sensitive.
         let result = analyze_xml_override_definitions(&values, None);

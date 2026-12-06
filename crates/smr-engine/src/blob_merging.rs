@@ -5,12 +5,12 @@
 //! the conflict (including Vanilla) recompiles and preserves both its function
 //! contract and normalized control-flow graph.
 
+use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::fmt;
 use std::path::PathBuf;
-use serde::{Deserialize, Serialize};
 
 use crate::artifacts::BlobMergeArtifactCache;
 use crate::compiler_references::ResolvedCompilerReferences;

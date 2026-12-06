@@ -52,13 +52,19 @@ impl fmt::Display for ProcessRunnerError {
             Self::InvalidExecutable => formatter.write_str("An executable path is required."),
             Self::InvalidTimeout => formatter.write_str("A process timeout must be positive."),
             Self::WorkingDirectory(error) => {
-                write!(formatter, "Could not resolve the process working directory: {error}")
+                write!(
+                    formatter,
+                    "Could not resolve the process working directory: {error}"
+                )
             }
             Self::Spawn(error) => {
                 write!(formatter, "Could not start the external process: {error}")
             }
             Self::Wait(error) => {
-                write!(formatter, "Could not wait for the external process: {error}")
+                write!(
+                    formatter,
+                    "Could not wait for the external process: {error}"
+                )
             }
             Self::CanceledBeforeStart(_) => {
                 formatter.write_str("The external process was canceled before it started.")
@@ -72,14 +78,10 @@ impl fmt::Display for ProcessRunnerError {
 impl std::error::Error for ProcessRunnerError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::WorkingDirectory(error)
-            | Self::Spawn(error)
-            | Self::Wait(error) => Some(error),
+            Self::WorkingDirectory(error) | Self::Spawn(error) | Self::Wait(error) => Some(error),
             Self::Canceled(error) => Some(error),
             Self::TimedOut(error) => Some(error),
-            Self::InvalidExecutable
-            | Self::InvalidTimeout
-            | Self::CanceledBeforeStart(_) => None,
+            Self::InvalidExecutable | Self::InvalidTimeout | Self::CanceledBeforeStart(_) => None,
         }
     }
 }
@@ -98,8 +100,8 @@ impl ProcessRunner {
     ) -> Result<ProcessRunResult, ProcessRunnerError> {
         validate_request(request, cancellation)?;
 
-        let working_directory = resolve_working_directory(request)
-            .map_err(ProcessRunnerError::WorkingDirectory)?;
+        let working_directory =
+            resolve_working_directory(request).map_err(ProcessRunnerError::WorkingDirectory)?;
         let started_at = SystemTime::now();
         let stopwatch = Instant::now();
         let stdout = Arc::new(Mutex::new(String::new()));
@@ -186,11 +188,7 @@ impl ProcessRunner {
         if should_stop {
             terminate_process_tree(&mut child);
             observed_status = wait_for_termination(&mut child, Duration::from_secs(5));
-            wait_for_pumps_bounded(
-                &pump_receiver,
-                &mut pumps,
-                Duration::from_secs(2),
-            );
+            wait_for_pumps_bounded(&pump_receiver, &mut pumps, Duration::from_secs(2));
 
             let was_canceled = cancellation.is_some_and(CancellationToken::is_cancelled);
             let result = make_result(
@@ -419,10 +417,7 @@ fn read_line_compatible<R: BufRead>(reader: &mut R, output: &mut Vec<u8>) -> io:
     }
 }
 
-fn wait_for_pumps(
-    receiver: &Receiver<()>,
-    pumps: &mut [Option<JoinHandle<()>>; 2],
-) {
+fn wait_for_pumps(receiver: &Receiver<()>, pumps: &mut [Option<JoinHandle<()>>; 2]) {
     let expected = pumps.iter().filter(|pump| pump.is_some()).count();
     for _ in 0..expected {
         if receiver.recv().is_err() {
@@ -562,7 +557,9 @@ fn snapshot(buffer: &Arc<Mutex<String>>) -> String {
 }
 
 fn lock_unpoisoned<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    mutex
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 fn native_newline() -> &'static str {
@@ -592,13 +589,19 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn captures_stdout_and_stderr_concurrently_and_preserves_final_unterminated_line() {
-        let result = run_shell("printf 'out-one\\n'; printf 'err-one\\n' >&2; printf 'tail'", None)
-            .unwrap();
+        let result = run_shell(
+            "printf 'out-one\\n'; printf 'err-one\\n' >&2; printf 'tail'",
+            None,
+        )
+        .unwrap();
         assert_eq!(
             result.standard_output,
             format!("out-one{}tail{}", native_newline(), native_newline())
         );
-        assert_eq!(result.standard_error, format!("err-one{}", native_newline()));
+        assert_eq!(
+            result.standard_error,
+            format!("err-one{}", native_newline())
+        );
         assert!(result.succeeded());
     }
 
@@ -613,7 +616,10 @@ mod tests {
             "value with spaces; $HOME".to_owned(),
         ];
         let result = ProcessRunner.run(&request, None).unwrap();
-        assert_eq!(result.standard_output, format!("value with spaces; $HOME{}", native_newline()));
+        assert_eq!(
+            result.standard_output,
+            format!("value with spaces; $HOME{}", native_newline())
+        );
     }
 
     #[cfg(unix)]
@@ -627,10 +633,15 @@ mod tests {
             "-c".to_owned(),
             "printf '%s|%s' \"$SMR_RUNNER_SET\" \"${HOME-unset}\"".to_owned(),
         ];
-        request.environment_variables.set("SMR_RUNNER_SET", Some("configured".to_owned()));
+        request
+            .environment_variables
+            .set("SMR_RUNNER_SET", Some("configured".to_owned()));
         request.environment_variables.set("HOME", None);
         let result = ProcessRunner.run(&request, None).unwrap();
-        assert_eq!(result.standard_output, format!("configured|unset{}", native_newline()));
+        assert_eq!(
+            result.standard_output,
+            format!("configured|unset{}", native_newline())
+        );
     }
 
     #[cfg(unix)]
@@ -697,7 +708,10 @@ mod tests {
     #[test]
     fn reads_cr_only_line_endings_like_stream_reader() {
         let result = run_shell("printf 'one\\rtwo\\rthree\\n'", None).unwrap();
-        assert_eq!(result.standard_output, format!("one{0}two{0}three{0}", native_newline()));
+        assert_eq!(
+            result.standard_output,
+            format!("one{0}two{0}three{0}", native_newline())
+        );
     }
 
     #[test]
@@ -735,10 +749,7 @@ mod tests {
         request.working_directory = Some(directory.to_string_lossy().into_owned());
         request.arguments = vec!["-c".to_owned(), "pwd".to_owned()];
         let result = ProcessRunner.run(&request, None).unwrap();
-        assert_eq!(
-            PathBuf::from(result.standard_output.trim()),
-            directory
-        );
+        assert_eq!(PathBuf::from(result.standard_output.trim()), directory);
     }
 
     #[cfg(unix)]

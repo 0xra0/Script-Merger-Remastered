@@ -147,9 +147,9 @@ pub fn aggregate_xml_override_source(
         }
     }
 
-    let is_replace = definitions.iter().any(|definition| {
-        ordinal_ignore_case_eq(&definition.conflict_mode, "replace")
-    });
+    let is_replace = definitions
+        .iter()
+        .any(|definition| ordinal_ignore_case_eq(&definition.conflict_mode, "replace"));
     let conflict_mode = definitions
         .iter()
         .find(|definition| !definition.conflict_mode.trim().is_empty())
@@ -199,10 +199,7 @@ pub fn aggregate_xml_override_sources(
         {
             values.push(definition.clone());
         } else {
-            groups.push((
-                definition.source.mod_name.clone(),
-                vec![definition.clone()],
-            ));
+            groups.push((definition.source.mod_name.clone(), vec![definition.clone()]));
         }
     }
 
@@ -265,9 +262,7 @@ fn ordinal_ignore_case_eq(left: &str, right: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::xml_equipment_variant_analysis::{
-        XmlEquipmentRule, XmlOverrideDefinitionKey,
-    };
+    use crate::xml_equipment_variant_analysis::{XmlEquipmentRule, XmlOverrideDefinitionKey};
 
     fn definition(
         mod_name: &str,
@@ -318,8 +313,24 @@ mod tests {
     #[test]
     fn later_declaration_overwrites_parameter_without_reordering_key() {
         let values = vec![
-            definition("A", "item", "default", "items.xml", Some(0), &[("quality", "one"), ("damage", "1")], None),
-            definition("A", "item", "extend", "items.xml", Some(1), &[("QUALITY", "two")], None),
+            definition(
+                "A",
+                "item",
+                "default",
+                "items.xml",
+                Some(0),
+                &[("quality", "one"), ("damage", "1")],
+                None,
+            ),
+            definition(
+                "A",
+                "item",
+                "extend",
+                "items.xml",
+                Some(1),
+                &[("QUALITY", "two")],
+                None,
+            ),
         ];
         let result = aggregate_xml_override_source(&values).unwrap();
         let parameters: Vec<_> = result.parameters.iter().collect();
@@ -351,13 +362,23 @@ mod tests {
             definition("A", "item", "", "items.xml", Some(0), &[], None),
             definition("A", "item", "extend", "items.xml", Some(1), &[], None),
         ];
-        assert_eq!(aggregate_xml_override_source(&values).unwrap().conflict_mode, "extend");
+        assert_eq!(
+            aggregate_xml_override_source(&values)
+                .unwrap()
+                .conflict_mode,
+            "extend"
+        );
     }
 
     #[test]
     fn all_empty_modes_fall_back_to_default() {
         let values = vec![definition("A", "item", "", "items.xml", Some(0), &[], None)];
-        assert_eq!(aggregate_xml_override_source(&values).unwrap().conflict_mode, "default");
+        assert_eq!(
+            aggregate_xml_override_source(&values)
+                .unwrap()
+                .conflict_mode,
+            "default"
+        );
     }
 
     #[test]
@@ -367,19 +388,49 @@ mod tests {
             definition("A", "item", "DEFAULT", "items.xml", Some(1), &[], None),
             definition("A", "item", "extend", "items.xml", Some(2), &[], None),
         ];
-        assert_eq!(aggregate_xml_override_source(&values).unwrap().conflict_modes, vec!["default".to_owned(), "extend".to_owned()]);
+        assert_eq!(
+            aggregate_xml_override_source(&values)
+                .unwrap()
+                .conflict_modes,
+            vec!["default".to_owned(), "extend".to_owned()]
+        );
     }
 
     #[test]
     fn resource_paths_are_distinct_ignore_case_preserving_first_spelling() {
         let values = vec![
-            definition("A", "item", "default", "DLC\\DLC1\\Items.xml", Some(0), &[], None),
-            definition("A", "item", "extend", "dlc/dlc1/items.XML", Some(1), &[], None),
+            definition(
+                "A",
+                "item",
+                "default",
+                "DLC\\DLC1\\Items.xml",
+                Some(0),
+                &[],
+                None,
+            ),
+            definition(
+                "A",
+                "item",
+                "extend",
+                "dlc/dlc1/items.XML",
+                Some(1),
+                &[],
+                None,
+            ),
             definition("A", "item", "extend", "other.xml", Some(2), &[], None),
         ];
         // Ordinal-ignore-case does not unify the '/' and '\\' separators, so
         // all three spellings stay distinct, matching the C# comparer.
-        assert_eq!(aggregate_xml_override_source(&values).unwrap().resource_paths, vec!["DLC\\DLC1\\Items.xml".to_owned(), "dlc/dlc1/items.XML".to_owned(), "other.xml".to_owned()]);
+        assert_eq!(
+            aggregate_xml_override_source(&values)
+                .unwrap()
+                .resource_paths,
+            vec![
+                "DLC\\DLC1\\Items.xml".to_owned(),
+                "dlc/dlc1/items.XML".to_owned(),
+                "other.xml".to_owned()
+            ]
+        );
     }
 
     #[test]
@@ -388,35 +439,99 @@ mod tests {
             definition("A", "item", "default", "items.xml", Some(0), &[], None),
             definition("A", "item", "extend", "items.xml", Some(1), &[], None),
         ];
-        assert_eq!(aggregate_xml_override_source(&values).unwrap().declaration_count, 2);
+        assert_eq!(
+            aggregate_xml_override_source(&values)
+                .unwrap()
+                .declaration_count,
+            2
+        );
     }
 
     #[test]
     fn variant_type_requires_exact_case_agreement() {
         let values = vec![
-            definition("A", "item", "default", "items.xml", Some(0), &[("variants", "a")], None),
-            definition("A", "Item", "extend", "items.xml", Some(1), &[("variants", "b")], None),
+            definition(
+                "A",
+                "item",
+                "default",
+                "items.xml",
+                Some(0),
+                &[("variants", "a")],
+                None,
+            ),
+            definition(
+                "A",
+                "Item",
+                "extend",
+                "items.xml",
+                Some(1),
+                &[("variants", "b")],
+                None,
+            ),
         ];
-        assert_eq!(aggregate_xml_override_source(&values).unwrap().variant_definition_type, None);
+        assert_eq!(
+            aggregate_xml_override_source(&values)
+                .unwrap()
+                .variant_definition_type,
+            None
+        );
     }
 
     #[test]
     fn item_extension_sections_accumulate_rules_in_declaration_order() {
         let values = vec![
-            definition("A", "item_extension", "default", "items.xml", Some(0), &[("variants", "first")], Some(vec![("armor", &["human"]) ])),
-            definition("A", "item_extension", "extend", "items.xml", Some(1), &[("variants", "second")], Some(vec![("gloves", &["elf"]) ])),
+            definition(
+                "A",
+                "item_extension",
+                "default",
+                "items.xml",
+                Some(0),
+                &[("variants", "first")],
+                Some(vec![("armor", &["human"])]),
+            ),
+            definition(
+                "A",
+                "item_extension",
+                "extend",
+                "items.xml",
+                Some(1),
+                &[("variants", "second")],
+                Some(vec![("gloves", &["elf"])]),
+            ),
         ];
         let result = aggregate_xml_override_source(&values).unwrap();
         assert_eq!(result.parameters.get("variants"), Some("first|second"));
         let rules = result.equipment_variants.unwrap().rules;
-        assert_eq!(rules.iter().map(|rule| rule.equip_template.as_str()).collect::<Vec<_>>(), vec!["armor", "gloves"]);
+        assert_eq!(
+            rules
+                .iter()
+                .map(|rule| rule.equip_template.as_str())
+                .collect::<Vec<_>>(),
+            vec!["armor", "gloves"]
+        );
     }
 
     #[test]
     fn empty_item_extension_section_keeps_earlier_rules() {
         let values = vec![
-            definition("A", "item_extension", "default", "items.xml", Some(0), &[("variants", "first")], Some(vec![("armor", &["human"]) ])),
-            definition("A", "item_extension", "extend", "items.xml", Some(1), &[("variants", "")], Some(vec![])),
+            definition(
+                "A",
+                "item_extension",
+                "default",
+                "items.xml",
+                Some(0),
+                &[("variants", "first")],
+                Some(vec![("armor", &["human"])]),
+            ),
+            definition(
+                "A",
+                "item_extension",
+                "extend",
+                "items.xml",
+                Some(1),
+                &[("variants", "")],
+                Some(vec![]),
+            ),
         ];
         let result = aggregate_xml_override_source(&values).unwrap();
         assert_eq!(result.equipment_variants.unwrap().rules.len(), 1);
@@ -425,8 +540,24 @@ mod tests {
     #[test]
     fn item_extension_variant_parameters_join_even_when_resource_order_is_unknown() {
         let values = vec![
-            definition("A", "item_extension", "default", "one.xml", Some(0), &[("variants", "first")], Some(vec![])),
-            definition("A", "item_extension", "extend", "two.xml", Some(1), &[("variants", "second")], Some(vec![])),
+            definition(
+                "A",
+                "item_extension",
+                "default",
+                "one.xml",
+                Some(0),
+                &[("variants", "first")],
+                Some(vec![]),
+            ),
+            definition(
+                "A",
+                "item_extension",
+                "extend",
+                "two.xml",
+                Some(1),
+                &[("variants", "second")],
+                Some(vec![]),
+            ),
         ];
         let result = aggregate_xml_override_source(&values).unwrap();
         assert_eq!(result.parameters.get("variants"), Some("first|second"));
@@ -436,8 +567,24 @@ mod tests {
     #[test]
     fn mixed_item_and_extension_sections_join_variant_parameters() {
         let values = vec![
-            definition("A", "item", "default", "items.xml", Some(0), &[("variants", "item")], Some(vec![])),
-            definition("A", "item_extension", "extend", "items.xml", Some(1), &[("variants", "extension")], Some(vec![])),
+            definition(
+                "A",
+                "item",
+                "default",
+                "items.xml",
+                Some(0),
+                &[("variants", "item")],
+                Some(vec![]),
+            ),
+            definition(
+                "A",
+                "item_extension",
+                "extend",
+                "items.xml",
+                Some(1),
+                &[("variants", "extension")],
+                Some(vec![]),
+            ),
         ];
         let result = aggregate_xml_override_source(&values).unwrap();
         assert_eq!(result.variant_definition_type, None);
@@ -448,8 +595,24 @@ mod tests {
     #[test]
     fn item_extend_uses_last_explicit_variants_list() {
         let values = vec![
-            definition("A", "item", "default", "items.xml", Some(0), &[("variants", "first")], Some(vec![("armor", &["human"]) ])),
-            definition("A", "item", "extend", "items.xml", Some(1), &[("variants", "last")], Some(vec![("boots", &["elf"]) ])),
+            definition(
+                "A",
+                "item",
+                "default",
+                "items.xml",
+                Some(0),
+                &[("variants", "first")],
+                Some(vec![("armor", &["human"])]),
+            ),
+            definition(
+                "A",
+                "item",
+                "extend",
+                "items.xml",
+                Some(1),
+                &[("variants", "last")],
+                Some(vec![("boots", &["elf"])]),
+            ),
         ];
         let result = aggregate_xml_override_source(&values).unwrap();
         assert_eq!(result.parameters.get("variants"), Some("last"));
@@ -461,8 +624,24 @@ mod tests {
     #[test]
     fn item_extend_empty_variants_clears_earlier_rules() {
         let values = vec![
-            definition("A", "item", "default", "items.xml", Some(0), &[("variants", "first")], Some(vec![("armor", &["human"]) ])),
-            definition("A", "item", "extend", "items.xml", Some(1), &[("variants", "")], Some(vec![])),
+            definition(
+                "A",
+                "item",
+                "default",
+                "items.xml",
+                Some(0),
+                &[("variants", "first")],
+                Some(vec![("armor", &["human"])]),
+            ),
+            definition(
+                "A",
+                "item",
+                "extend",
+                "items.xml",
+                Some(1),
+                &[("variants", "")],
+                Some(vec![]),
+            ),
         ];
         let result = aggregate_xml_override_source(&values).unwrap();
         assert_eq!(result.parameters.get("variants"), Some(""));
@@ -472,8 +651,24 @@ mod tests {
     #[test]
     fn item_extend_without_variants_keeps_last_explicit_list() {
         let values = vec![
-            definition("A", "item", "default", "items.xml", Some(0), &[("variants", "first")], Some(vec![("armor", &["human"]) ])),
-            definition("A", "item", "extend", "items.xml", Some(1), &[("damage", "2")], None),
+            definition(
+                "A",
+                "item",
+                "default",
+                "items.xml",
+                Some(0),
+                &[("variants", "first")],
+                Some(vec![("armor", &["human"])]),
+            ),
+            definition(
+                "A",
+                "item",
+                "extend",
+                "items.xml",
+                Some(1),
+                &[("damage", "2")],
+                None,
+            ),
         ];
         let result = aggregate_xml_override_source(&values).unwrap();
         assert_eq!(result.parameters.get("variants"), Some("first"));
@@ -483,8 +678,24 @@ mod tests {
     #[test]
     fn item_default_followed_by_non_extend_does_not_claim_known_combined_rules() {
         let values = vec![
-            definition("A", "item", "default", "items.xml", Some(0), &[("variants", "first")], Some(vec![("armor", &["human"]) ])),
-            definition("A", "item", "default", "items.xml", Some(1), &[("variants", "second")], Some(vec![("boots", &["elf"]) ])),
+            definition(
+                "A",
+                "item",
+                "default",
+                "items.xml",
+                Some(0),
+                &[("variants", "first")],
+                Some(vec![("armor", &["human"])]),
+            ),
+            definition(
+                "A",
+                "item",
+                "default",
+                "items.xml",
+                Some(1),
+                &[("variants", "second")],
+                Some(vec![("boots", &["elf"])]),
+            ),
         ];
         let result = aggregate_xml_override_source(&values).unwrap();
         assert!(result.equipment_variants.is_none());
@@ -494,29 +705,83 @@ mod tests {
     fn missing_or_duplicate_declaration_order_makes_equipment_unknown() {
         for order in [None, Some(0)] {
             let values = vec![
-                definition("A", "item_extension", "default", "items.xml", Some(0), &[("variants", "first")], Some(vec![])),
-                definition("A", "item_extension", "extend", "items.xml", order, &[("variants", "second")], Some(vec![])),
+                definition(
+                    "A",
+                    "item_extension",
+                    "default",
+                    "items.xml",
+                    Some(0),
+                    &[("variants", "first")],
+                    Some(vec![]),
+                ),
+                definition(
+                    "A",
+                    "item_extension",
+                    "extend",
+                    "items.xml",
+                    order,
+                    &[("variants", "second")],
+                    Some(vec![]),
+                ),
             ];
-            assert!(aggregate_xml_override_source(&values).unwrap().equipment_variants.is_none());
+            assert!(aggregate_xml_override_source(&values)
+                .unwrap()
+                .equipment_variants
+                .is_none());
         }
     }
 
     #[test]
     fn different_bundle_resource_or_dlc_makes_equipment_unknown() {
-        let mut second = definition("A", "item_extension", "extend", "items.xml", Some(1), &[("variants", "second")], Some(vec![]));
+        let mut second = definition(
+            "A",
+            "item_extension",
+            "extend",
+            "items.xml",
+            Some(1),
+            &[("variants", "second")],
+            Some(vec![]),
+        );
         second.source.bundle_path = "other.bundle".to_owned();
         let values = vec![
-            definition("A", "item_extension", "default", "items.xml", Some(0), &[("variants", "first")], Some(vec![])),
+            definition(
+                "A",
+                "item_extension",
+                "default",
+                "items.xml",
+                Some(0),
+                &[("variants", "first")],
+                Some(vec![]),
+            ),
             second,
         ];
-        assert!(aggregate_xml_override_source(&values).unwrap().equipment_variants.is_none());
+        assert!(aggregate_xml_override_source(&values)
+            .unwrap()
+            .equipment_variants
+            .is_none());
     }
 
     #[test]
     fn slash_and_case_differences_still_identify_same_resource() {
-        let mut second = definition("A", "item_extension", "extend", "ITEMS.XML", Some(1), &[("variants", "second")], Some(vec![]));
+        let mut second = definition(
+            "A",
+            "item_extension",
+            "extend",
+            "ITEMS.XML",
+            Some(1),
+            &[("variants", "second")],
+            Some(vec![]),
+        );
         second.source.bundle_path = "CONTENT/BUNDLES/BASE.BUNDLE".to_owned();
-        let mut first = definition("A", "item_extension", "default", "items.xml", Some(0), &[("variants", "first")], Some(vec![]));
+        let mut first = definition(
+            "A",
+            "item_extension",
+            "default",
+            "items.xml",
+            Some(0),
+            &[("variants", "first")],
+            Some(vec![]),
+        );
         first.source.bundle_path = "content\\bundles\\base.bundle".to_owned();
         let result = aggregate_xml_override_source(&[first, second]).unwrap();
         assert!(result.equipment_variants.is_some());
@@ -525,10 +790,29 @@ mod tests {
     #[test]
     fn uppercase_extend_does_not_satisfy_case_sensitive_item_extend_rule() {
         let values = vec![
-            definition("A", "item", "default", "items.xml", Some(0), &[("variants", "first")], Some(vec![])),
-            definition("A", "item", "Extend", "items.xml", Some(1), &[("variants", "second")], Some(vec![])),
+            definition(
+                "A",
+                "item",
+                "default",
+                "items.xml",
+                Some(0),
+                &[("variants", "first")],
+                Some(vec![]),
+            ),
+            definition(
+                "A",
+                "item",
+                "Extend",
+                "items.xml",
+                Some(1),
+                &[("variants", "second")],
+                Some(vec![]),
+            ),
         ];
-        assert!(aggregate_xml_override_source(&values).unwrap().equipment_variants.is_none());
+        assert!(aggregate_xml_override_source(&values)
+            .unwrap()
+            .equipment_variants
+            .is_none());
     }
 
     #[test]
@@ -548,8 +832,24 @@ mod tests {
     #[test]
     fn empty_variant_section_is_distinct_from_missing_variants() {
         let values = vec![
-            definition("A", "item_extension", "default", "items.xml", Some(0), &[("variants", "")], Some(vec![])),
-            definition("A", "item_extension", "extend", "items.xml", Some(1), &[("damage", "1")], None),
+            definition(
+                "A",
+                "item_extension",
+                "default",
+                "items.xml",
+                Some(0),
+                &[("variants", "")],
+                Some(vec![]),
+            ),
+            definition(
+                "A",
+                "item_extension",
+                "extend",
+                "items.xml",
+                Some(1),
+                &[("damage", "1")],
+                None,
+            ),
         ];
         let result = aggregate_xml_override_source(&values).unwrap();
         assert!(result.parameters.contains_key("variants"));

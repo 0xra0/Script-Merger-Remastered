@@ -187,9 +187,10 @@ impl BlobConflictSelection {
             }
         }
 
-        if display.iter().any(|item| {
-            contains_ignore_ascii_case(recovery_failures, &item.name)
-        }) {
+        if display
+            .iter()
+            .any(|item| contains_ignore_ascii_case(recovery_failures, &item.name))
+        {
             return false;
         }
 
@@ -221,7 +222,9 @@ impl BlobConflictSelection {
     /// Required compiled inputs prefer priority-conflict definitions. If no
     /// source is marked as such, all compiled definitions are retained so a
     /// required input cannot be silently omitted.
-    pub fn required_blob_sources<'a>(sources: impl IntoIterator<Item = &'a BlobConflictSource>) -> Vec<String> {
+    pub fn required_blob_sources<'a>(
+        sources: impl IntoIterator<Item = &'a BlobConflictSource>,
+    ) -> Vec<String> {
         let definitions: Vec<&BlobConflictSource> = sources
             .into_iter()
             .filter(|source| source.has_precompiled_script_definition)
@@ -251,9 +254,7 @@ impl BlobConflictSelection {
             files
                 .iter()
                 .filter(|file| Self::is_conventional_conflict(file))
-                .flat_map(|file| {
-                    Self::required_blob_sources(file.active_sources())
-                }),
+                .flat_map(|file| Self::required_blob_sources(file.active_sources())),
         )
     }
 
@@ -353,7 +354,11 @@ impl LinkedBlobMergeGroup {
     pub fn selection_key(&self) -> String {
         let mut links = self.all_links();
         links.sort_by(|left, right| compare_ignore_case(left, right));
-        let available = if self.readiness.available { "True" } else { "False" };
+        let available = if self.readiness.available {
+            "True"
+        } else {
+            "False"
+        };
         format!("{}\n{}\n{}", self.key(), available, links.join("\n"))
     }
 
@@ -436,7 +441,8 @@ impl LinkedBlobMergeGroup {
         let mut parts = vec![self.selection_key()];
         parts.extend(self.display_paths());
         let mut conflicts: Vec<&BlobConflictFile> = self.conflicts.iter().collect();
-        conflicts.sort_by(|left, right| compare_ignore_case(&left.relative_path, &right.relative_path));
+        conflicts
+            .sort_by(|left, right| compare_ignore_case(&left.relative_path, &right.relative_path));
         for file in conflicts {
             parts.push(format!(
                 "{}:{}",
@@ -452,9 +458,11 @@ impl LinkedBlobMergeGroup {
         if let [path] = paths.as_slice() {
             return path.replace('/', "\\");
         }
-        let inputs = self.readiness.blob_inputs.clone().unwrap_or_else(|| {
-            BlobConflictSelection::sources(&self.conflicts)
-        });
+        let inputs = self
+            .readiness
+            .blob_inputs
+            .clone()
+            .unwrap_or_else(|| BlobConflictSelection::sources(&self.conflicts));
         format!("Scripts from {}", inputs.join(", "))
     }
 
@@ -478,7 +486,10 @@ impl LinkedBlobMergeGroup {
 
     pub fn matches_file(&self, query: &str) -> bool {
         is_file_match(&self.label(), query)
-            || self.display_paths().iter().any(|path| is_file_match(path, query))
+            || self
+                .display_paths()
+                .iter()
+                .any(|path| is_file_match(path, query))
     }
 
     fn footprint(readiness: &BlobMergeReadiness) -> Vec<String> {
@@ -609,14 +620,18 @@ fn failed_selection() -> BlobMergeReadiness {
 fn is_content_precompiled_blob_path(path: &str) -> bool {
     let normalized = normalize_path(path);
     let mut parts = normalized.rsplit('/');
-    parts.next().is_some_and(|name| name.eq_ignore_ascii_case("precompiled.rsblob"))
+    parts
+        .next()
+        .is_some_and(|name| name.eq_ignore_ascii_case("precompiled.rsblob"))
         && parts
             .next()
             .is_some_and(|parent| parent.eq_ignore_ascii_case("content"))
 }
 
 fn contains_ignore_ascii_case(values: &[String], value: &str) -> bool {
-    values.iter().any(|candidate| candidate.eq_ignore_ascii_case(value))
+    values
+        .iter()
+        .any(|candidate| candidate.eq_ignore_ascii_case(value))
 }
 
 fn fold(value: &str) -> String {
@@ -694,11 +709,20 @@ fn split_rooted_path(path: &str) -> (String, Vec<String>) {
         let mut parts = normalized[2..].split('/');
         let server = parts.next().unwrap_or_default();
         let share = parts.next().unwrap_or_default();
-        (format!("//{server}/{share}"), parts.collect::<Vec<_>>().join("/"))
+        (
+            format!("//{server}/{share}"),
+            parts.collect::<Vec<_>>().join("/"),
+        )
     } else if normalized.len() >= 2 && normalized.as_bytes()[1] == b':' {
-        (normalized[..2].to_ascii_uppercase(), normalized[2..].trim_start_matches('/').to_owned())
+        (
+            normalized[..2].to_ascii_uppercase(),
+            normalized[2..].trim_start_matches('/').to_owned(),
+        )
     } else if normalized.starts_with('/') {
-        ("/".to_owned(), normalized.trim_start_matches('/').to_owned())
+        (
+            "/".to_owned(),
+            normalized.trim_start_matches('/').to_owned(),
+        )
     } else {
         (String::new(), normalized)
     };
@@ -825,9 +849,13 @@ mod tests {
         assert!(!BlobConflictSelection::is_conventional_conflict(&mod_io));
 
         let mut wrong_path = conflict;
-        wrong_path.sources[0].source_file_path = Some("/mods/A/content/scripts/precompiled.rsblob".to_owned());
-        wrong_path.sources[1].source_file_path = Some("/mods/B/content/scripts/precompiled.rsblob".to_owned());
-        assert!(!BlobConflictSelection::is_conventional_conflict(&wrong_path));
+        wrong_path.sources[0].source_file_path =
+            Some("/mods/A/content/scripts/precompiled.rsblob".to_owned());
+        wrong_path.sources[1].source_file_path =
+            Some("/mods/B/content/scripts/precompiled.rsblob".to_owned());
+        assert!(!BlobConflictSelection::is_conventional_conflict(
+            &wrong_path
+        ));
     }
 
     #[test]
@@ -858,7 +886,10 @@ mod tests {
     #[test]
     fn sources_are_case_insensitive_and_sorted() {
         let value = file("Functions\\A", &["b", "A"]);
-        assert_eq!(BlobConflictSelection::sources(&[value]), vec!["A".to_owned(), "b".to_owned()]);
+        assert_eq!(
+            BlobConflictSelection::sources(&[value]),
+            vec!["A".to_owned(), "b".to_owned()]
+        );
     }
 
     #[test]
@@ -885,10 +916,20 @@ mod tests {
             vanilla_directory: None,
         };
         assert!(BlobConflictSelection::can_select(
-            &value, Some(&group), Some("A"), &[], &[], |_| BlobMergeReadiness::default()
+            &value,
+            Some(&group),
+            Some("A"),
+            &[],
+            &[],
+            |_| BlobMergeReadiness::default()
         ));
         assert!(!BlobConflictSelection::can_select(
-            &value, Some(&group), Some("missing"), &[], &[], |_| BlobMergeReadiness::default()
+            &value,
+            Some(&group),
+            Some("missing"),
+            &[],
+            &[],
+            |_| BlobMergeReadiness::default()
         ));
     }
 
@@ -940,7 +981,12 @@ mod tests {
             vanilla_directory: None,
         };
         assert!(!BlobConflictSelection::can_select(
-            &value, Some(&group), Some("A"), &[], &[], |_| BlobMergeReadiness::default()
+            &value,
+            Some(&group),
+            Some("A"),
+            &[],
+            &[],
+            |_| BlobMergeReadiness::default()
         ));
     }
 
@@ -965,8 +1011,12 @@ mod tests {
     fn unchanged_source_is_retained_only_when_not_in_merge_inputs() {
         let mut value = file("Functions\\A", &["A", "B"]);
         value.readiness = Some(ready(&["A"], &["out.ws"]));
-        assert!(BlobConflictSelection::is_unchanged_source(&value, None, "B"));
-        assert!(!BlobConflictSelection::is_unchanged_source(&value, None, "A"));
+        assert!(BlobConflictSelection::is_unchanged_source(
+            &value, None, "B"
+        ));
+        assert!(!BlobConflictSelection::is_unchanged_source(
+            &value, None, "A"
+        ));
     }
 
     #[test]
@@ -1009,7 +1059,11 @@ mod tests {
         value.readiness = Some(ready(&["A"], &["out.ws"]));
         let subset = BlobConflictSelection::subset(&value, &["A".to_owned()], None);
         assert_eq!(
-            subset.sources.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(),
+            subset
+                .sources
+                .iter()
+                .map(|item| item.name.as_str())
+                .collect::<Vec<_>>(),
             vec!["A", "B"]
         );
     }
@@ -1073,9 +1127,7 @@ mod tests {
     #[test]
     fn linked_group_uses_dlc_content_scripts_relative_path() {
         let mut value = file("Functions\\A", &["A", "B"]);
-        value.vanilla_script_file = Some(
-            "C:/game/dlc/dlc1/content/scripts/a.ws".to_owned(),
-        );
+        value.vanilla_script_file = Some("C:/game/dlc/dlc1/content/scripts/a.ws".to_owned());
         let group = LinkedBlobMergeGroup {
             conflicts: vec![value.clone()],
             readiness: ready(&["A", "B"], &["merged/a.ws"]),

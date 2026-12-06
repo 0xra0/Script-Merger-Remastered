@@ -299,7 +299,8 @@ impl BlobSections {
         for _ in 0..reader.read_compressed_int32_count("class properties")? {
             let property = read_property(reader)?;
             if property.flags & 0x4000 == 0 {
-                self.members.push(property.into_member(&class_scope, false)?);
+                self.members
+                    .push(property.into_member(&class_scope, false)?);
             }
         }
         for _ in 0..reader.read_compressed_int32_count("class functions")? {
@@ -409,14 +410,18 @@ impl BlobSections {
     fn indexed_symbols(&mut self) -> Result<Vec<RsBlobSymbol>, RsBlobSymbolReaderError> {
         let mut members_by_key = HashMap::<String, ScopedScriptMember>::new();
         for member in &self.members {
-            let key = member.key().map_err(|error| invalid_data(error.to_string()))?;
+            let key = member
+                .key()
+                .map_err(|error| invalid_data(error.to_string()))?;
             members_by_key.insert(key.to_uppercase(), member.clone());
         }
 
         // The C# dictionary indexer replaces a member symbol's kind instead of
         // OR-combining it, while preserving an existing key's original spelling.
         for member in &self.members {
-            let key = member.key().map_err(|error| invalid_data(error.to_string()))?;
+            let key = member
+                .key()
+                .map_err(|error| invalid_data(error.to_string()))?;
             let folded = key.to_uppercase();
             let entry = self
                 .symbols
@@ -467,7 +472,11 @@ fn read_enum(
     symbols: &mut HashMap<String, (String, ScriptSymbolKind)>,
 ) -> Result<BlobDependencyEnumDefinition, RsBlobSymbolReaderError> {
     let name = reader.read_name()?;
-    add_symbol(symbols, ScriptSymbolKind::ENUM_DEFINITION, &["Enums", &name])?;
+    add_symbol(
+        symbols,
+        ScriptSymbolKind::ENUM_DEFINITION,
+        &["Enums", &name],
+    )?;
     let count = reader.read_compressed_u32_count("enum members", MAXIMUM_COLLECTION_COUNT)?;
     let mut members = Vec::with_capacity(count);
     for _ in 0..count {
@@ -484,7 +493,11 @@ fn read_struct(
     symbols: &mut HashMap<String, (String, ScriptSymbolKind)>,
 ) -> Result<(), RsBlobSymbolReaderError> {
     let name = reader.read_name()?;
-    add_symbol(symbols, ScriptSymbolKind::STRUCT_DEFINITION, &["Types", &name])?;
+    add_symbol(
+        symbols,
+        ScriptSymbolKind::STRUCT_DEFINITION,
+        &["Types", &name],
+    )?;
     let _flags = reader.read_compressed_u32()?;
     for _ in 0..reader.read_compressed_int32_count("struct properties")? {
         let _property = read_property(reader)?;
@@ -538,14 +551,12 @@ fn read_function(
     for _ in 0..reader.read_compressed_int32_count("function locals")? {
         let _local = read_property(reader)?;
     }
-    let bytecode_length = reader.read_compressed_u32_count(
-        "function bytecode",
-        MAXIMUM_FUNCTION_BYTECODE_BYTES,
-    )?;
+    let bytecode_length =
+        reader.read_compressed_u32_count("function bytecode", MAXIMUM_FUNCTION_BYTECODE_BYTES)?;
     reader.skip(bytecode_length, "function bytecode")?;
 
-    let is_external = flags & FUNCTION_IMPORT != 0
-        || (bytecode_length == 0 && flags & FUNCTION_NATIVE != 0);
+    let is_external =
+        flags & FUNCTION_IMPORT != 0 || (bytecode_length == 0 && flags & FUNCTION_NATIVE != 0);
     Ok(FunctionDefinition {
         name,
         override_class,
@@ -568,8 +579,8 @@ impl PropertyDefinition {
         owner: &str,
         annotation: bool,
     ) -> Result<ScopedScriptMember, RsBlobSymbolReaderError> {
-        let type_name = normalize_type(&self.type_name)
-            .map_err(|error| invalid_data(error.to_string()))?;
+        let type_name =
+            normalize_type(&self.type_name).map_err(|error| invalid_data(error.to_string()))?;
         Ok(ScopedScriptMember {
             owner: owner.to_owned(),
             name: self.name,
@@ -616,7 +627,11 @@ fn add_function_symbol(
     name: &str,
     kind: ScriptSymbolKind,
 ) -> Result<(), RsBlobSymbolReaderError> {
-    let scope = if scope.trim().is_empty() { "Global" } else { scope };
+    let scope = if scope.trim().is_empty() {
+        "Global"
+    } else {
+        scope
+    };
     add_symbol(symbols, kind, &["Functions", scope, name])
 }
 
@@ -678,8 +693,8 @@ fn read_default_value(
 }
 
 fn serialize_dotnet_json<T: Serialize>(value: &T) -> Result<String, RsBlobSymbolReaderError> {
-    let serialized = serde_json::to_string(value)
-        .map_err(|error| invalid_data(error.to_string()))?;
+    let serialized =
+        serde_json::to_string(value).map_err(|error| invalid_data(error.to_string()))?;
     let mut escaped = String::with_capacity(serialized.len());
     for character in serialized.chars() {
         if character > '\u{007E}' || matches!(character, '&' | '<' | '>' | '\'') {
@@ -743,7 +758,9 @@ impl<'data, 'strings> BlobReader<'data, 'strings> {
         self.ensure_available(4, "32-bit value")?;
         let bytes: [u8; 4] = self.data[self.position..self.position + 4]
             .try_into()
-            .map_err(|_| invalid_data("The precompiled.rsblob contains an invalid 32-bit value."))?;
+            .map_err(|_| {
+                invalid_data("The precompiled.rsblob contains an invalid 32-bit value.")
+            })?;
         self.position += 4;
         Ok(u32::from_le_bytes(bytes))
     }
@@ -806,10 +823,7 @@ impl<'data, 'strings> BlobReader<'data, 'strings> {
         Ok(count as usize)
     }
 
-    fn read_u32_count(
-        &mut self,
-        description: &str,
-    ) -> Result<usize, RsBlobSymbolReaderError> {
+    fn read_u32_count(&mut self, description: &str) -> Result<usize, RsBlobSymbolReaderError> {
         let count = self.read_u32()?;
         if count as u64 > MAXIMUM_COLLECTION_COUNT as u64 {
             return Err(invalid_data(format!(
@@ -844,11 +858,7 @@ impl<'data, 'strings> BlobReader<'data, 'strings> {
         }
     }
 
-    fn skip(
-        &mut self,
-        count: usize,
-        description: &str,
-    ) -> Result<(), RsBlobSymbolReaderError> {
+    fn skip(&mut self, count: usize, description: &str) -> Result<(), RsBlobSymbolReaderError> {
         self.ensure_available(count, description)?;
         self.position += count;
         Ok(())
@@ -1148,8 +1158,7 @@ mod tests {
         }
         let index = read(builder);
         assert!(index.symbols.iter().any(|symbol| {
-            symbol.key == "Enums\\EArmorStyle"
-                && symbol.kind == ScriptSymbolKind::ENUM_DEFINITION
+            symbol.key == "Enums\\EArmorStyle" && symbol.kind == ScriptSymbolKind::ENUM_DEFINITION
         }));
         assert_eq!(index.dependencies.types, vec!["EArmorStyle"]);
         assert_eq!(index.dependencies.enums[0].members[1].value, 3);
@@ -1172,8 +1181,7 @@ mod tests {
         }
         let index = read(builder);
         assert!(index.symbols.iter().any(|symbol| {
-            symbol.key == "Types\\SPoint"
-                && symbol.kind == ScriptSymbolKind::STRUCT_DEFINITION
+            symbol.key == "Types\\SPoint" && symbol.kind == ScriptSymbolKind::STRUCT_DEFINITION
         }));
         assert_eq!(index.dependencies.types, vec!["SPoint"]);
     }
@@ -1200,19 +1208,29 @@ mod tests {
             builder.count(0);
         }
         let index = read(builder);
-        assert!(index.dependencies.types.iter().any(|value| value == "Actor"));
+        assert!(index
+            .dependencies
+            .types
+            .iter()
+            .any(|value| value == "Actor"));
         assert!(index.dependencies.requirements.iter().any(|value| {
             value.key == "Entity" && value.kind == BlobDependencyRequirementKind::BaseClass
         }));
         assert!(index.symbols.iter().any(|symbol| {
             symbol.key == "Fields\\Actor\\Health"
                 && symbol.kind == ScriptSymbolKind::FIELD_DEFINITION
-                && symbol.member.as_ref().is_some_and(|member| member.type_name == "int")
+                && symbol
+                    .member
+                    .as_ref()
+                    .is_some_and(|member| member.type_name == "int")
         }));
         assert!(index.symbols.iter().any(|symbol| {
             symbol.key == "Defaults\\Actor\\Health"
                 && symbol.kind == ScriptSymbolKind::FIELD_DEFAULT
-                && symbol.member.as_ref().is_some_and(|member| member.value == "100")
+                && symbol
+                    .member
+                    .as_ref()
+                    .is_some_and(|member| member.value == "100")
         }));
         assert!(index.symbols.iter().any(|symbol| {
             symbol.key == "Functions\\Actor\\GetHealth"
@@ -1239,9 +1257,10 @@ mod tests {
             builder.count(0);
         }
         let index = read(builder);
-        assert!(index.symbols.iter().any(|symbol| {
-            symbol.key == "Fields\\PlayerStateIdle\\Speed"
-        }));
+        assert!(index
+            .symbols
+            .iter()
+            .any(|symbol| { symbol.key == "Fields\\PlayerStateIdle\\Speed" }));
         assert!(index.dependencies.types.is_empty());
         assert!(index.dependencies.requirements.is_empty());
     }
@@ -1265,7 +1284,10 @@ mod tests {
             builder.count(0);
         }
         let index = read(builder);
-        assert!(!index.symbols.iter().any(|symbol| symbol.key == "Fields\\Actor\\Hidden"));
+        assert!(!index
+            .symbols
+            .iter()
+            .any(|symbol| symbol.key == "Fields\\Actor\\Hidden"));
     }
 
     #[test]
@@ -1379,7 +1401,10 @@ mod tests {
         assert!(index.symbols.iter().any(|symbol| {
             symbol.key == "Fields\\Actor\\Extra"
                 && symbol.kind == ScriptSymbolKind::ADDED_FIELD
-                && symbol.member.as_ref().is_some_and(|member| member.is_annotation)
+                && symbol
+                    .member
+                    .as_ref()
+                    .is_some_and(|member| member.is_annotation)
         }));
         assert!(index.dependencies.requirements.iter().any(|value| {
             value.key == "Actor" && value.kind == BlobDependencyRequirementKind::Type
@@ -1436,12 +1461,14 @@ mod tests {
             builder.count(0);
         }
         let index = read(builder);
-        assert!(index.symbols.iter().any(|symbol| {
-            symbol.key == "Defaults\\Actor\\Transform.Position"
-        }));
-        assert!(index.symbols.iter().any(|symbol| {
-            symbol.key == "Defaults\\Actor\\Transform.Rotation"
-        }));
+        assert!(index
+            .symbols
+            .iter()
+            .any(|symbol| { symbol.key == "Defaults\\Actor\\Transform.Position" }));
+        assert!(index
+            .symbols
+            .iter()
+            .any(|symbol| { symbol.key == "Defaults\\Actor\\Transform.Rotation" }));
     }
 
     #[test]

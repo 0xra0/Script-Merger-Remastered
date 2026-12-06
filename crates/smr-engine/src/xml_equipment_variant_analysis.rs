@@ -202,9 +202,8 @@ impl XmlItemCategories {
     }
 }
 
-const SINGLE_ITEM_CATEGORIES: [&str; 7] = [
-    "armor", "gloves", "pants", "boots", "head", "hair", "mask",
-];
+const SINGLE_ITEM_CATEGORIES: [&str; 7] =
+    ["armor", "gloves", "pants", "boots", "head", "hair", "mask"];
 
 /// Return the canonical comparison key for an item in a DLC context.
 pub fn item_key(context: &str, item: &str) -> String {
@@ -226,9 +225,10 @@ pub fn item_categories(
 ) -> XmlItemCategories {
     let mut categories = vanilla_categories.cloned().unwrap_or_default();
 
-    for definition in definitions.iter().filter(|value| {
-        value.key.container == "items" && value.key.definition_type == "item"
-    }) {
+    for definition in definitions
+        .iter()
+        .filter(|value| value.key.container == "items" && value.key.definition_type == "item")
+    {
         let key = definition.key.comparison_key();
         let category = definition.parameters.get("@category");
         let slot = definition.parameters.get("@equip_slot");
@@ -305,8 +305,16 @@ pub fn compete(
                 continue;
             }
 
-            let mut left_items = left_rule.items.iter().map(String::as_str).collect::<Vec<_>>();
-            let mut right_items = right_rule.items.iter().map(String::as_str).collect::<Vec<_>>();
+            let mut left_items = left_rule
+                .items
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>();
+            let mut right_items = right_rule
+                .items
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>();
             left_items.sort_by(|a, b| ordinal_ignore_case_key(a).cmp(&ordinal_ignore_case_key(b)));
             right_items.sort_by(|a, b| ordinal_ignore_case_key(a).cmp(&ordinal_ignore_case_key(b)));
             let same_items = left_items.len() == right_items.len()
@@ -316,7 +324,10 @@ pub fn compete(
                     .all(|(a, b)| ordinal_ignore_case_eq(a, b));
 
             let all_armor_or_mask = items.iter().all(|item| {
-                matches!(category_for_item(item, context, categories), Some("armor" | "mask"))
+                matches!(
+                    category_for_item(item, context, categories),
+                    Some("armor" | "mask")
+                )
             });
 
             if same_items || all_armor_or_mask {
@@ -327,7 +338,11 @@ pub fn compete(
         }
     }
 
-    if unknown { None } else { Some(false) }
+    if unknown {
+        None
+    } else {
+        Some(false)
+    }
 }
 
 fn effective_rules(variants: &XmlEquipmentVariants) -> Vec<&XmlEquipmentRule> {
@@ -459,7 +474,10 @@ mod tests {
     fn parameter_map_is_ordinal_case_insensitive_and_last_insert_wins() {
         let mut values = XmlParameterMap::new();
         assert_eq!(values.insert("@CATEGORY", "armor"), None);
-        assert_eq!(values.insert("@category", "gloves"), Some("armor".to_owned()));
+        assert_eq!(
+            values.insert("@category", "gloves"),
+            Some("armor".to_owned())
+        );
         assert_eq!(values.get("@Category"), Some("gloves"));
         assert_eq!(values.contains_key("@CATEGORY"), true);
     }
@@ -513,7 +531,12 @@ mod tests {
 
     #[test]
     fn replace_with_category_is_not_forced_unknown() {
-        let definitions = [definition("Normal", "wolf", "replace", &[("@category", "armor")])];
+        let definitions = [definition(
+            "Normal",
+            "wolf",
+            "replace",
+            &[("@category", "armor")],
+        )];
         let result = item_categories(&definitions, None);
         assert_eq!(result.get(&item_key("Normal", "wolf")), Some("armor"));
     }
@@ -529,7 +552,12 @@ mod tests {
     #[test]
     fn conflicting_categories_make_item_unknown() {
         let vanilla = categories(&[("wolf", "armor")]);
-        let definitions = [definition("Normal", "wolf", "extend", &[("@category", "gloves")])];
+        let definitions = [definition(
+            "Normal",
+            "wolf",
+            "extend",
+            &[("@category", "gloves")],
+        )];
         let result = item_categories(&definitions, Some(&vanilla));
         assert_eq!(result.get(&item_key("Normal", "wolf")), Some(""));
     }
@@ -551,14 +579,20 @@ mod tests {
     fn identical_item_sets_compete_even_when_category_is_unknown() {
         let left = variants(vec![rule("left", &["wolf", "gloves"])]);
         let right = variants(vec![rule("right", &["GLOVES", "WOLF"])]);
-        assert_eq!(compete(&left, &right, "Normal", &XmlItemCategories::new()), Some(true));
+        assert_eq!(
+            compete(&left, &right, "Normal", &XmlItemCategories::new()),
+            Some(true)
+        );
     }
 
     #[test]
     fn item_identity_comparison_is_case_insensitive() {
         let left = variants(vec![rule("left", &["WolfArmor"])]);
         let right = variants(vec![rule("right", &["wolfarmor"])]);
-        assert_eq!(compete(&left, &right, "Normal", &XmlItemCategories::new()), Some(true));
+        assert_eq!(
+            compete(&left, &right, "Normal", &XmlItemCategories::new()),
+            Some(true)
+        );
     }
 
     #[test]
@@ -581,14 +615,20 @@ mod tests {
     fn unknown_categories_make_different_item_rules_uncertain() {
         let left = variants(vec![rule("left", &["wolf"])]);
         let right = variants(vec![rule("right", &["griffin"])]);
-        assert_eq!(compete(&left, &right, "Normal", &XmlItemCategories::new()), None);
+        assert_eq!(
+            compete(&left, &right, "Normal", &XmlItemCategories::new()),
+            None
+        );
     }
 
     #[test]
     fn identical_equipment_templates_are_not_a_competing_pair() {
         let left = variants(vec![rule("same", &["wolf"])]);
         let right = variants(vec![rule("same", &["griffin"])]);
-        assert_eq!(compete(&left, &right, "Normal", &XmlItemCategories::new()), Some(false));
+        assert_eq!(
+            compete(&left, &right, "Normal", &XmlItemCategories::new()),
+            Some(false)
+        );
     }
 
     #[test]
@@ -608,21 +648,30 @@ mod tests {
     fn later_empty_rule_shadows_every_earlier_rule_like_linq_all() {
         let left = variants(vec![rule("old", &["wolf"]), rule("clear", &[])]);
         let right = variants(vec![rule("right", &["griffin"])]);
-        assert_eq!(compete(&left, &right, "Normal", &XmlItemCategories::new()), None);
+        assert_eq!(
+            compete(&left, &right, "Normal", &XmlItemCategories::new()),
+            None
+        );
     }
 
     #[test]
     fn a_proven_competing_pair_wins_over_another_unknown_pair() {
         let left = variants(vec![rule("a", &["wolf"]), rule("b", &["unknownA"])]);
         let right = variants(vec![rule("x", &["wolf"]), rule("y", &["unknownB"])]);
-        assert_eq!(compete(&left, &right, "Normal", &XmlItemCategories::new()), Some(true));
+        assert_eq!(
+            compete(&left, &right, "Normal", &XmlItemCategories::new()),
+            Some(true)
+        );
     }
 
     #[test]
     fn equip_template_comparison_is_case_sensitive() {
         let left = variants(vec![rule("Template", &["wolf"])]);
         let right = variants(vec![rule("template", &["griffin"])]);
-        assert_eq!(compete(&left, &right, "Normal", &XmlItemCategories::new()), None);
+        assert_eq!(
+            compete(&left, &right, "Normal", &XmlItemCategories::new()),
+            None
+        );
     }
 
     #[test]

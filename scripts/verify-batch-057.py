@@ -58,7 +58,10 @@ if len(re.findall(r"#\[test\]", module)) < 8:
 for contract in (
     "pub mod bundle_scan;",
     "BundleListingCache, BundleListingCacheError, BundleListingCacheResult",
-    "BundleScanCoordinator, BundleScanError, BundleScanRequest, BundleScanResult",
+    "BundleScanCoordinator",
+    "BundleScanError",
+    "BundleScanRequest",
+    "BundleScanResult",
 ):
     if contract not in lib:
         raise SystemExit(f"FAIL: lib.rs is missing bundle-scan export {contract!r}")

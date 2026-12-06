@@ -86,13 +86,16 @@ impl SavedExecutionPlan {
             && self.scope.inventory.len() == 64
             && self.scope.outputs.keys().all(|path| !path.is_empty())
             && unique_case_insensitive_keys(&self.scope.sources)
-            && self.scope.sources.iter().all(|(name, source)| {
-                !name.is_empty() && valid_saved_source(source)
-            })
+            && self
+                .scope
+                .sources
+                .iter()
+                .all(|(name, source)| !name.is_empty() && valid_saved_source(source))
             && unique_case_insensitive_keys(&self.observed_sources)
-            && self.observed_sources.iter().all(|(name, source)| {
-                !name.is_empty() && valid_saved_source(source)
-            })
+            && self
+                .observed_sources
+                .iter()
+                .all(|(name, source)| !name.is_empty() && valid_saved_source(source))
             && self.comparisons.iter().all(|comparison| {
                 !comparison.key.is_empty()
                     && !comparison.mod_name.is_empty()
@@ -120,7 +123,10 @@ impl SavedExecutionPlan {
     /// and paths are disjoint from this plan's dependency scope.
     pub fn matches(&self, current: &PlanCacheValidationContext<'_>) -> bool {
         if !self.is_structurally_valid()
-            || current.sources.iter().any(|source| source.is_mod_io && !source.state_known)
+            || current
+                .sources
+                .iter()
+                .any(|source| source.is_mod_io && !source.state_known)
             || self.global_inputs.len() != current.global_inputs.len()
             || self.scope.fingerprint != current.settings_fingerprint
         {
@@ -143,9 +149,12 @@ impl SavedExecutionPlan {
             return false;
         }
 
-        if self.scope.placement_context.as_deref().is_some_and(|saved| {
-            Some(saved) != current.placement_context
-        }) {
+        if self
+            .scope
+            .placement_context
+            .as_deref()
+            .is_some_and(|saved| Some(saved) != current.placement_context)
+        {
             return false;
         }
 
@@ -168,8 +177,7 @@ impl SavedExecutionPlan {
                 || before.paths.iter().any(|path| {
                     !contains_case_insensitive(&now.paths, path)
                         && !before.inputs.iter().any(|input| {
-                            ordinal_ignore_case_eq(&input.path, path)
-                                && input.read_path.is_some()
+                            ordinal_ignore_case_eq(&input.path, path) && input.read_path.is_some()
                         })
                 })
                 || verify_inputs(&before.inputs).is_err()
@@ -223,8 +231,14 @@ impl SavedExecutionPlan {
 fn valid_input(input: &MergeInputFile) -> bool {
     !input.path.is_empty()
         && (input.sha256.is_empty() || is_sha256_hex(&input.sha256))
-        && input.suppressed_path.as_ref().map_or(true, |value| !value.is_empty())
-        && input.read_path.as_ref().map_or(true, |value| !value.is_empty())
+        && input
+            .suppressed_path
+            .as_ref()
+            .map_or(true, |value| !value.is_empty())
+        && input
+            .read_path
+            .as_ref()
+            .map_or(true, |value| !value.is_empty())
 }
 
 fn valid_saved_source(source: &SavedPlanSource) -> bool {
@@ -367,10 +381,7 @@ impl PersistentExecutionPlanCache {
         Self::new(application_storage.as_ref().join("Cache").join("Artifacts"))
     }
 
-    pub fn with_engine_fingerprint(
-        directory: impl Into<PathBuf>,
-        fingerprint: &str,
-    ) -> Self {
+    pub fn with_engine_fingerprint(directory: impl Into<PathBuf>, fingerprint: &str) -> Self {
         let engine_fingerprint = if is_sha256_hex(fingerprint) {
             fingerprint.to_ascii_uppercase()
         } else {
@@ -549,7 +560,10 @@ impl PersistentExecutionPlanCache {
             .unwrap_or_default()
             .as_nanos();
         let mut temporary = path.as_os_str().to_os_string();
-        temporary.push(format!(".{}-{timestamp}-{sequence}.tmp", std::process::id()));
+        temporary.push(format!(
+            ".{}-{timestamp}-{sequence}.tmp",
+            std::process::id()
+        ));
         PathBuf::from(temporary)
     }
 }
@@ -568,7 +582,10 @@ fn read_compressed_payload(path: &Path) -> io::Result<Option<Vec<u8>>> {
         .take((MAXIMUM_SAVED_PLAN_BYTES + 1) as u64)
         .read_to_end(&mut payload)?;
     if payload.len() > MAXIMUM_SAVED_PLAN_BYTES || Sha256::digest(&payload)[..] != expected[..] {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "Saved plan cache checksum or size is invalid."));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Saved plan cache checksum or size is invalid.",
+        ));
     }
     Ok(Some(payload))
 }
@@ -586,7 +603,10 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
-        std::env::temp_dir().join(format!("smr-plan-cache-{label}-{}-{id}", std::process::id()))
+        std::env::temp_dir().join(format!(
+            "smr-plan-cache-{label}-{}-{id}",
+            std::process::id()
+        ))
     }
 
     fn plan() -> MergePlan {
@@ -776,14 +796,18 @@ mod tests {
             state_known: true,
             changed_facts: None,
         }];
-        assert!(cache.read("identity-5", &context(&original, &changed, &directory)).is_none());
+        assert!(cache
+            .read("identity-5", &context(&original, &changed, &directory))
+            .is_none());
         let unknown = [CurrentPlanSource {
             is_mod_io: true,
             state_known: false,
             changed_facts: Some(ChangedSourceFacts::default()),
             ..changed[0].clone()
         }];
-        assert!(cache.read("identity-5", &context(&original, &unknown, &directory)).is_none());
+        assert!(cache
+            .read("identity-5", &context(&original, &unknown, &directory))
+            .is_none());
         let _ = fs::remove_dir_all(directory);
     }
 
@@ -807,7 +831,9 @@ mod tests {
         assert!(cache.write("identity-7", &original));
         let path = cache.file_path("identity-7");
         fs::write(path, b"not a cache").unwrap();
-        assert!(cache.read("identity-7", &context(&original, &[], &directory)).is_none());
+        assert!(cache
+            .read("identity-7", &context(&original, &[], &directory))
+            .is_none());
         assert_eq!(cache.stats().corruptions, 1);
         let _ = fs::remove_dir_all(directory);
     }
@@ -846,7 +872,10 @@ mod tests {
         let directory = temporary_directory("output");
         fs::create_dir_all(&directory).unwrap();
         let mut original = saved();
-        original.scope.outputs.insert("merged/content/scripts/out.ws".into(), false);
+        original
+            .scope
+            .outputs
+            .insert("merged/content/scripts/out.ws".into(), false);
         let mut cache = PersistentExecutionPlanCache::new(directory.join("cache"));
         assert!(cache.write("identity-9", &original));
         let current = context(&original, &[], &directory);
@@ -880,7 +909,9 @@ mod tests {
             state_known: true,
             changed_facts: Some(ChangedSourceFacts::default()),
         }];
-        assert!(cache.read("identity-10", &context(&original, &sources, &directory)).is_none());
+        assert!(cache
+            .read("identity-10", &context(&original, &sources, &directory))
+            .is_none());
         let _ = fs::remove_dir_all(directory);
     }
 
@@ -926,7 +957,9 @@ mod tests {
                 changed_facts: Some(ChangedSourceFacts::default()),
             },
         ];
-        assert!(cache.read("identity-11", &context(&original, &sources, &directory)).is_none());
+        assert!(cache
+            .read("identity-11", &context(&original, &sources, &directory))
+            .is_none());
         let _ = fs::remove_dir_all(directory);
     }
 

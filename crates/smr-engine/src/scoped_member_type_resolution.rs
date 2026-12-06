@@ -70,7 +70,10 @@ pub fn resolve_scoped_member_types(
     }
 
     let mut parent_candidates = HashMap::<String, (String, bool)>::new();
-    for source in dependency_sources.iter().chain(loose_dependency_sources.iter()) {
+    for source in dependency_sources
+        .iter()
+        .chain(loose_dependency_sources.iter())
+    {
         for parent in &source.metadata.type_parents {
             add_parent(&mut parent_candidates, &parent.name, &parent.parent);
         }
@@ -84,9 +87,7 @@ pub fn resolve_scoped_member_types(
 
     let parents: HashMap<String, String> = parent_candidates
         .into_iter()
-        .filter_map(|(name, (parent, ambiguous))| {
-            (!ambiguous).then_some((name, parent))
-        })
+        .filter_map(|(name, (parent, ambiguous))| (!ambiguous).then_some((name, parent)))
         .collect();
 
     for source in sources.iter_mut().filter(|source| source.member.is_default) {
@@ -103,11 +104,7 @@ pub fn resolve_scoped_member_types(
             source.resolved_type = Some(unique_type.clone());
         }
 
-        if source
-            .resolved_type
-            .as_deref()
-            .is_none_or(str::is_empty)
-        {
+        if source.resolved_type.as_deref().is_none_or(str::is_empty) {
             let mut owner = member.owner.as_str();
             let mut visited = HashSet::<String>::new();
 
@@ -139,11 +136,7 @@ pub fn resolve_scoped_member_types(
     Ok(())
 }
 
-fn add_parent(
-    parents: &mut HashMap<String, (String, bool)>,
-    name: &str,
-    parent: &str,
-) {
+fn add_parent(parents: &mut HashMap<String, (String, bool)>, name: &str, parent: &str) {
     let key = name.to_uppercase();
     let entry = parents
         .entry(key)
@@ -156,9 +149,7 @@ fn add_parent(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::blob_dependency_analysis::{
-        BlobDependencyMetadata, BlobDependencyTypeParent,
-    };
+    use crate::blob_dependency_analysis::{BlobDependencyMetadata, BlobDependencyTypeParent};
 
     fn member(owner: &str, name: &str, type_name: &str, is_default: bool) -> ScopedScriptMember {
         ScopedScriptMember {
@@ -224,7 +215,13 @@ mod tests {
             source("modB", "Actor", "Health", "float"),
             default_source("modA", "Actor", "Health"),
         ];
-        resolve(&mut sources, &[("Fields\\Actor\\Health", "byte")], &[], &[], &[]);
+        resolve(
+            &mut sources,
+            &[("Fields\\Actor\\Health", "byte")],
+            &[],
+            &[],
+            &[],
+        );
         assert_eq!(sources[2].resolved_type.as_deref(), Some("int"));
     }
 
@@ -234,7 +231,13 @@ mod tests {
             source("modA", "Actor", "Health", "int"),
             default_source("modB", "Actor", "Health"),
         ];
-        resolve(&mut sources, &[("fields\\actor\\health", "byte")], &[], &[], &[]);
+        resolve(
+            &mut sources,
+            &[("fields\\actor\\health", "byte")],
+            &[],
+            &[],
+            &[],
+        );
         assert_eq!(sources[1].resolved_type.as_deref(), Some("byte"));
     }
 
@@ -314,13 +317,7 @@ mod tests {
     #[test]
     fn inheritance_cycles_terminate_without_inventing_a_type() {
         let mut sources = vec![default_source("modA", "A", "Health")];
-        resolve(
-            &mut sources,
-            &[],
-            &[("A", "B"), ("B", "A")],
-            &[],
-            &[],
-        );
+        resolve(&mut sources, &[], &[("A", "B"), ("B", "A")], &[], &[]);
         assert_eq!(sources[0].resolved_type, None);
     }
 

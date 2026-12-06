@@ -67,6 +67,7 @@ as the behavior and output reference. See:
 - [`porting/batches/057.md`](porting/batches/057.md) — schema-4 bundle listing cache and bounded parallel bundle scan coordination.
 - [`porting/batches/058.md`](porting/batches/058.md) — isolated tool-job context, process contracts and native bundle-resource adapter.
 - [`porting/batches/059.md`](porting/batches/059.md) — native process execution, concurrent output streams, progress, timeout/cancellation and process-tree termination.
+- [`porting/batches/060.md`](porting/batches/060.md) — Mod.io installed-package discovery, repeated configuration entries and atomic priority reordering.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli

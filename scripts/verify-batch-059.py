@@ -64,17 +64,22 @@ for contract in (
         raise SystemExit(f"FAIL: lib.rs is missing {contract!r}")
 if "ProcessRunner remains pending" in contracts:
     raise SystemExit("FAIL: process-contract module documentation still describes the runner as pending")
-if "**Current batch:** 059" not in status:
+current_batch = re.search(r"\*\*Current batch:\*\* (\d+)", status)
+if not current_batch or int(current_batch.group(1)) < 59:
     raise SystemExit("FAIL: PORT_STATUS does not identify Batch 059")
-if "**Complete C# source counterparts:** 81 of 252" not in status:
+status_counts = re.search(
+    r"\*\*Complete C# source counterparts:\*\* (\d+) of 252", status)
+remaining_ported = re.search(r"\*\*Ported source files:\*\* (\d+)", remaining)
+if not status_counts or int(status_counts.group(1)) < 81:
     raise SystemExit("FAIL: PORT_STATUS source counts were not advanced")
-if "**Ported source files:** 81" not in remaining or "**Not-yet-ported source files:** 155" not in remaining:
+if not remaining_ported or int(remaining_ported.group(1)) < 81:
     raise SystemExit("FAIL: REMAINING-port source counts were not advanced")
 if "ProcessRunner.cs` | 288 | Ported in batch 059" not in remaining:
     raise SystemExit("FAIL: ProcessRunner source inventory row was not updated")
 if "porting/batches/059.md" not in readme:
     raise SystemExit("FAIL: README-RUST does not index Batch 059")
-if "porting/batches/001.md` through `porting/batches/059.md`" not in porting:
+porting_range = re.search(r"`porting/batches/001\.md` through `porting/batches/(\d+)\.md`", porting)
+if not porting_range or int(porting_range.group(1)) < 59:
     raise SystemExit("FAIL: PORTING.md batch-note range is stale")
 if "scripts/verify-batch-059.py" not in installer:
     raise SystemExit("FAIL: installer does not run the Batch 059 verifier")

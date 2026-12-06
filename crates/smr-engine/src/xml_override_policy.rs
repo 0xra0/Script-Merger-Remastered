@@ -88,9 +88,7 @@ pub fn resolve_xml_override_policy(
     }
 
     let is_definition = input.category == CategoryId::XmlDefinitionOverride;
-    if is_definition
-        && input.mods[enabled[0]].xml_override_info.parameter == "variants"
-    {
+    if is_definition && input.mods[enabled[0]].xml_override_info.parameter == "variants" {
         return resolve_variant_winner(input, settings);
     }
 
@@ -100,15 +98,17 @@ pub fn resolve_xml_override_policy(
     });
 
     // An external source makes an equal comparison genuinely ambiguous.
-    if enabled.iter().any(|index| {
-        is_external(&input.mods[*index], settings)
-    }) && priority_order.iter().skip(1).any(|index| {
-        compare_xml_sources(
-            settings,
-            &input.mods[priority_order[0]],
-            &input.mods[*index],
-        ) == Ordering::Equal
-    }) {
+    if enabled
+        .iter()
+        .any(|index| is_external(&input.mods[*index], settings))
+        && priority_order.iter().skip(1).any(|index| {
+            compare_xml_sources(
+                settings,
+                &input.mods[priority_order[0]],
+                &input.mods[*index],
+            ) == Ordering::Equal
+        })
+    {
         return XmlDefinitionOrderResolution::unresolved();
     }
 
@@ -237,11 +237,8 @@ fn resolve_variant_pair_indices(
         .iter()
         .enumerate()
         .filter_map(|(index, source)| {
-            let is_item = source
-                .xml_override_info
-                .variant_definition_type
-                .as_deref()
-                == Some("item");
+            let is_item =
+                source.xml_override_info.variant_definition_type.as_deref() == Some("item");
             let disabled = find_setting(settings, &source.name)
                 .is_some_and(|setting| setting.state_known && setting.is_enabled == Some(false));
             (is_item && !disabled).then_some(index)
@@ -308,10 +305,9 @@ fn resolve_variant_pair_indices(
                 let extension = if item == left { right } else { left };
 
                 if item_list.resolved
-                    && !item_list
-                        .winner
-                        .as_deref()
-                        .is_some_and(|winner| ordinal_ignore_case_eq(&input.mods[item].name, winner))
+                    && !item_list.winner.as_deref().is_some_and(|winner| {
+                        ordinal_ignore_case_eq(&input.mods[item].name, winner)
+                    })
                 {
                     continue;
                 }
@@ -401,7 +397,10 @@ fn resolve_item_variant_list(
     }
 }
 
-fn is_external(source: &XmlDefinitionOrderSource, settings: &[XmlDefinitionOrderLoadSetting]) -> bool {
+fn is_external(
+    source: &XmlDefinitionOrderSource,
+    settings: &[XmlDefinitionOrderLoadSetting],
+) -> bool {
     source_is_external(source)
         || find_setting(settings, &source.name).is_some_and(|setting| setting.is_external)
 }
@@ -429,7 +428,7 @@ fn ordinal_ignore_case_key(value: &str) -> String {
 mod tests {
     use super::*;
     use crate::xml_definition_order_diagnostics::{
-        XmlDefinitionOrderTooltipInfo, XmlDefinitionOrderSource,
+        XmlDefinitionOrderSource, XmlDefinitionOrderTooltipInfo,
     };
     use crate::xml_equipment_variant_analysis::XmlOverrideDefinitionKey;
 
@@ -513,7 +512,10 @@ mod tests {
     fn external_source_without_a_setting_is_unresolved() {
         let mut external = source("External", "external", "", None, None);
         external.source_directory = Some("/mods/external".to_owned());
-        let file = input(CategoryId::Xml, vec![external, source("A", "a", "", None, None)]);
+        let file = input(
+            CategoryId::Xml,
+            vec![external, source("A", "a", "", None, None)],
+        );
         assert!(!resolve_xml_override_policy(Some(&file), &[]).resolved);
     }
 
@@ -521,7 +523,10 @@ mod tests {
     fn ordinary_xml_uses_reverse_runtime_name_order() {
         let file = input(
             CategoryId::Xml,
-            vec![source("A", "dlc_a", "", None, None), source("Z", "dlc_z", "", None, None)],
+            vec![
+                source("A", "dlc_a", "", None, None),
+                source("Z", "dlc_z", "", None, None),
+            ],
         );
         let result = resolve_xml_override_policy(Some(&file), &[]);
         assert_eq!(result.outcome, XmlDefinitionOrderOutcome::RuntimeOrder);
@@ -532,7 +537,10 @@ mod tests {
     fn external_source_precedes_conventional_source() {
         let mut external = source("External", "external", "", None, None);
         external.source_directory = Some("/mods/external".to_owned());
-        let file = input(CategoryId::Xml, vec![source("A", "dlc_z", "", None, None), external]);
+        let file = input(
+            CategoryId::Xml,
+            vec![source("A", "dlc_z", "", None, None), external],
+        );
         let result = resolve_xml_override_policy(Some(&file), &[setting("External", Some(true))]);
         assert_eq!(result.winner.as_deref(), Some("External"));
     }
@@ -555,17 +563,29 @@ mod tests {
 
     #[test]
     fn single_source_default_retains_vanilla_definition() {
-        let file = input(CategoryId::XmlDefinitionOverride, vec![source("A", "a", "default", Some(true), None)]);
+        let file = input(
+            CategoryId::XmlDefinitionOverride,
+            vec![source("A", "a", "default", Some(true), None)],
+        );
         let result = resolve_xml_override_policy(Some(&file), &[]);
-        assert_eq!(result.outcome, XmlDefinitionOrderOutcome::VanillaDefaultRetained);
+        assert_eq!(
+            result.outcome,
+            XmlDefinitionOrderOutcome::VanillaDefaultRetained
+        );
         assert_eq!(result.winner, None);
     }
 
     #[test]
     fn single_source_extension_extends_vanilla_definition() {
-        let file = input(CategoryId::XmlDefinitionOverride, vec![source("A", "a", "extend", Some(true), None)]);
+        let file = input(
+            CategoryId::XmlDefinitionOverride,
+            vec![source("A", "a", "extend", Some(true), None)],
+        );
         let result = resolve_xml_override_policy(Some(&file), &[]);
-        assert_eq!(result.outcome, XmlDefinitionOrderOutcome::ExistingDefinitionExtended);
+        assert_eq!(
+            result.outcome,
+            XmlDefinitionOrderOutcome::ExistingDefinitionExtended
+        );
         assert_eq!(result.winner.as_deref(), Some("A"));
     }
 
@@ -579,7 +599,10 @@ mod tests {
             ],
         );
         let result = resolve_xml_override_policy(Some(&file), &[setting("Default", Some(false))]);
-        assert_eq!(result.outcome, XmlDefinitionOrderOutcome::DisabledDefaultDefinition);
+        assert_eq!(
+            result.outcome,
+            XmlDefinitionOrderOutcome::DisabledDefaultDefinition
+        );
         assert_eq!(result.extension_source.as_deref(), Some("Extension"));
         assert_eq!(result.default_source.as_deref(), Some("Default"));
     }
@@ -609,7 +632,10 @@ mod tests {
         );
         let result = resolve_xml_override_policy(Some(&file), &[]);
         assert!(!result.resolved);
-        assert_eq!(result.outcome, XmlDefinitionOrderOutcome::ExtensionBeforeDefault);
+        assert_eq!(
+            result.outcome,
+            XmlDefinitionOrderOutcome::ExtensionBeforeDefault
+        );
     }
 
     #[test]
@@ -636,7 +662,10 @@ mod tests {
             ],
         );
         let result = resolve_xml_override_policy(Some(&file), &[]);
-        assert_eq!(result.outcome, XmlDefinitionOrderOutcome::VanillaDefaultRetained);
+        assert_eq!(
+            result.outcome,
+            XmlDefinitionOrderOutcome::VanillaDefaultRetained
+        );
         assert_eq!(result.winner, None);
     }
 
@@ -682,7 +711,10 @@ mod tests {
         external.source_directory = Some("/mods/external".to_owned());
         let file = input(
             CategoryId::XmlDefinitionOverride,
-            vec![source("Default", "dlc_a", "default", Some(false), None), external],
+            vec![
+                source("Default", "dlc_a", "default", Some(false), None),
+                external,
+            ],
         );
         let mut setting = setting("External", Some(true));
         setting.is_external = true;
@@ -767,7 +799,13 @@ mod tests {
     #[test]
     fn missing_competition_source_returns_none() {
         let file = with_competitions(
-            vec![source("A", "dlc_a", "extend", Some(false), Some("item_extension"))],
+            vec![source(
+                "A",
+                "dlc_a",
+                "extend",
+                Some(false),
+                Some("item_extension"),
+            )],
             vec![XmlVariantCompetition {
                 left_mod: "A".to_owned(),
                 right_mod: "Missing".to_owned(),
@@ -781,7 +819,13 @@ mod tests {
     #[test]
     fn extension_over_item_pair_prefers_extension_when_item_list_is_known() {
         let mut item = source("Item", "dlc_a", "extend", Some(false), Some("item"));
-        let mut extension = source("Extension", "dlc_z", "extend", Some(false), Some("item_extension"));
+        let mut extension = source(
+            "Extension",
+            "dlc_z",
+            "extend",
+            Some(false),
+            Some("item_extension"),
+        );
         item.xml_override_info.parameter = "variants".to_owned();
         extension.xml_override_info.parameter = "variants".to_owned();
         item.xml_override_info.variant_competitions = Some(vec![XmlVariantCompetition {
@@ -821,15 +865,30 @@ mod tests {
     fn pair_list_absence_is_distinct_from_empty_pair_list() {
         let no_pairs = input(
             CategoryId::XmlDefinitionOverride,
-            vec![source("A", "a", "extend", Some(false), Some("item_extension"))],
+            vec![source(
+                "A",
+                "a",
+                "extend",
+                Some(false),
+                Some("item_extension"),
+            )],
         );
         assert!(resolve_xml_variant_competitions(Some(&no_pairs), &[]).is_none());
 
         let empty = with_competitions(
-            vec![source("A", "a", "extend", Some(false), Some("item_extension"))],
+            vec![source(
+                "A",
+                "a",
+                "extend",
+                Some(false),
+                Some("item_extension"),
+            )],
             Vec::new(),
         );
-        assert_eq!(resolve_xml_variant_competitions(Some(&empty), &[]), Some(Vec::new()));
+        assert_eq!(
+            resolve_xml_variant_competitions(Some(&empty), &[]),
+            Some(Vec::new())
+        );
         let result = resolve_xml_override_policy(Some(&empty), &[]);
         // A single enabled source resolves through the C# single-source path;
         // the variant-winner path only runs for multiple enabled sources.
@@ -840,8 +899,20 @@ mod tests {
 
     #[test]
     fn external_equipment_sources_use_priority_when_both_known() {
-        let mut a = source("ExternalA", "a", "extend", Some(false), Some("item_extension"));
-        let mut b = source("ExternalB", "b", "extend", Some(false), Some("item_extension"));
+        let mut a = source(
+            "ExternalA",
+            "a",
+            "extend",
+            Some(false),
+            Some("item_extension"),
+        );
+        let mut b = source(
+            "ExternalB",
+            "b",
+            "extend",
+            Some(false),
+            Some("item_extension"),
+        );
         a.source_directory = Some("/external/a".to_owned());
         b.source_directory = Some("/external/b".to_owned());
         a.xml_override_info.parameter = "variants".to_owned();
@@ -852,7 +923,10 @@ mod tests {
             interaction: XmlVariantInteraction::EquipmentRules,
         }]);
         let file = input(CategoryId::XmlDefinitionOverride, vec![a, b]);
-        let mut settings = vec![setting("ExternalA", Some(true)), setting("ExternalB", Some(true))];
+        let mut settings = vec![
+            setting("ExternalA", Some(true)),
+            setting("ExternalB", Some(true)),
+        ];
         settings[0].is_external = true;
         settings[1].is_external = true;
         settings[0].priority = Some(2);
@@ -864,8 +938,20 @@ mod tests {
 
     #[test]
     fn unknown_external_equipment_state_does_not_guess_winner() {
-        let mut a = source("ExternalA", "a", "extend", Some(false), Some("item_extension"));
-        let mut b = source("ExternalB", "b", "extend", Some(false), Some("item_extension"));
+        let mut a = source(
+            "ExternalA",
+            "a",
+            "extend",
+            Some(false),
+            Some("item_extension"),
+        );
+        let mut b = source(
+            "ExternalB",
+            "b",
+            "extend",
+            Some(false),
+            Some("item_extension"),
+        );
         a.source_directory = Some("/external/a".to_owned());
         b.source_directory = Some("/external/b".to_owned());
         a.xml_override_info.parameter = "variants".to_owned();

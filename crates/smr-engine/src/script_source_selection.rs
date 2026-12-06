@@ -121,9 +121,7 @@ fn script_content_directory(path: &str, current_directory: &str) -> Option<Strin
             return parent;
         }
 
-        if path_file_name(&current).eq_ignore_ascii_case("content")
-            && nearest_content.is_none()
-        {
+        if path_file_name(&current).eq_ignore_ascii_case("content") && nearest_content.is_none() {
             nearest_content = Some(current.clone());
         }
 
@@ -266,9 +264,7 @@ fn path_parent(path: &str) -> Option<String> {
 }
 
 fn is_drive_root(path: &str) -> bool {
-    path.len() == 3
-        && has_drive_prefix(path)
-        && path.as_bytes().get(2) == Some(&b'/')
+    path.len() == 3 && has_drive_prefix(path) && path.as_bytes().get(2) == Some(&b'/')
 }
 
 fn is_unc_share_root(path: &str) -> bool {
@@ -301,7 +297,10 @@ mod tests {
             ],
             "/",
         );
-        assert_eq!(result.scripts, paths(&["/mods/modA/a.WS", "/mods/modB/b.ws"]));
+        assert_eq!(
+            result.scripts,
+            paths(&["/mods/modA/a.WS", "/mods/modB/b.ws"])
+        );
         assert_eq!(result.blobs, paths(&["/mods/modA/x.RSBLOB"]));
     }
 
@@ -317,7 +316,10 @@ mod tests {
             "/",
         );
         assert!(result.scripts.is_empty());
-        assert_eq!(result.blobs, paths(&["/mods/modA/content/precompiled.rsblob"]));
+        assert_eq!(
+            result.blobs,
+            paths(&["/mods/modA/content/precompiled.rsblob"])
+        );
     }
 
     #[test]
@@ -343,7 +345,10 @@ mod tests {
             "/",
         );
         assert_eq!(result.scripts, paths(&["/mods/modA/content/scripts/a.ws"]));
-        assert_eq!(result.blobs, paths(&["/mods/modA/content/nested/precompiled.rsblob"]));
+        assert_eq!(
+            result.blobs,
+            paths(&["/mods/modA/content/nested/precompiled.rsblob"])
+        );
     }
 
     #[test]
@@ -428,7 +433,10 @@ mod tests {
             ],
             "/",
         );
-        assert_eq!(result.scripts, paths(&["/mods/modA/content/inner/content/custom/a.ws"]));
+        assert_eq!(
+            result.scripts,
+            paths(&["/mods/modA/content/inner/content/custom/a.ws"])
+        );
     }
 
     #[test]
@@ -440,13 +448,19 @@ mod tests {
             ],
             "/",
         );
-        assert_eq!(result.scripts, paths(&["/mods/modA/content/inner/content/scripts/a.ws"]));
+        assert_eq!(
+            result.scripts,
+            paths(&["/mods/modA/content/inner/content/scripts/a.ws"])
+        );
     }
 
     #[test]
     fn scripts_without_any_content_ancestor_remain_active() {
         let result = select(
-            &["/mods/modA/scripts/a.ws", "/mods/modA/content/precompiled.rsblob"],
+            &[
+                "/mods/modA/scripts/a.ws",
+                "/mods/modA/content/precompiled.rsblob",
+            ],
             "/",
         );
         assert_eq!(result.scripts, paths(&["/mods/modA/scripts/a.ws"]));
@@ -492,7 +506,10 @@ mod tests {
     #[test]
     fn windows_root_relative_paths_keep_the_current_drive() {
         let result = select(
-            &[r"\Mods\modA\content\scripts\a.ws", r"\Mods\modA\content\precompiled.rsblob"],
+            &[
+                r"\Mods\modA\content\scripts\a.ws",
+                r"\Mods\modA\content\precompiled.rsblob",
+            ],
             r"C:\Games\Witcher3",
         );
         assert!(result.scripts.is_empty());
@@ -513,7 +530,10 @@ mod tests {
     #[test]
     fn windows_drive_relative_paths_use_the_matching_base_drive() {
         let result = select(
-            &[r"C:Mods\modA\content\scripts\a.ws", r"C:Mods\modA\content\precompiled.rsblob"],
+            &[
+                r"C:Mods\modA\content\scripts\a.ws",
+                r"C:Mods\modA\content\precompiled.rsblob",
+            ],
             r"C:\Games",
         );
         assert!(result.scripts.is_empty());
@@ -556,7 +576,10 @@ mod tests {
 
     #[test]
     fn full_path_normalization_clamps_parent_segments_at_root() {
-        assert_eq!(normalized_full_path("../a/../b.ws", "/root/mod"), "/root/b.ws");
+        assert_eq!(
+            normalized_full_path("../a/../b.ws", "/root/mod"),
+            "/root/b.ws"
+        );
     }
 
     #[test]
