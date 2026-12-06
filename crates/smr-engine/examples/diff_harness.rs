@@ -20,6 +20,8 @@
 //! cargo run -p smr-engine --example diff_harness -- xml-override-reader <out.json>
 //! cargo run -p smr-engine --example diff_harness -- xml-override-aggregation <out.json>
 //! cargo run -p smr-engine --example diff_harness -- xml-override-tooltips <out.json>
+//! cargo run -p smr-engine --example diff_harness -- remastered-bundle <304.bundle> <320.bundle> <output-root> <out.json>
+//! cargo run -p smr-engine --example diff_harness -- bundle-listing-cache <bundle> <cache-dir> <cache-entry.json>
 //! cargo run -p smr-engine --example diff_harness -- mod-file-paths <out.json>
 //! cargo run -p smr-engine --example diff_harness -- mod-file-resolution <root> <out.json>
 //! cargo run -p smr-engine --example diff_harness -- symbol-cache <sourcePath> <cacheDir> <entry.json>
@@ -31,6 +33,8 @@
 //! `discovery`) so outputs can be compared with the C# harness byte-for-byte.
 
 use smr_engine::{
+    extract_remastered_bundle_resource, list_remastered_bundle_paths,
+    read_remastered_bundle_index, read_remastered_bundle_resources,
     calculate_enum_additions as added_members, analyze_mod_file_conflicts, analyze_precompiled_conflicts,
     build_enum_conflict_report, category_uses_dlc_runtime_order, describe_vanilla_baseline,
     enum_conflict_sources, find_unregistered_merge_outputs, has_enum_conflict_report,
@@ -44,7 +48,8 @@ use smr_engine::{
     resolve_xml_override_policy, resolve_xml_variant_competitions, XmlDefinitionOrderInput,
     XmlDefinitionOrderLoadSetting, XmlDefinitionOrderOutcome, XmlDefinitionOrderSource,
     XmlDefinitionOrderTooltipInfo, XmlVariantCompetition, XmlVariantInteraction,
-    describe_xml_override_conflict, describe_xml_override_source, XmlOverrideTooltipFile,
+    describe_xml_override_conflict, describe_xml_override_source,
+    read_xml_override_bundle, XmlOverrideSource, XmlOverrideTooltipFile,
     XmlOverrideTooltipInfo, XmlOverrideTooltipSource,
     MergeInputFile, MergeInventorySnapshot, ModFileConflictInput, ModFileConflictSource,
     PrecompiledConflictSource, RsBlobEnumDefinition, RsBlobEnumMember, RsBlobSymbolCache,
@@ -1181,6 +1186,143 @@ fn main() {
             std::fs::write(&args[2], &bytes).expect("write XML conflict-analysis snapshot");
             println!("{}", sha256(&bytes));
         }
+        "remastered-bundle" => {
+            #[derive(serde::Serialize)]
+            #[serde(rename_all = "PascalCase")]
+            struct EntryView {
+                path: String,
+                offset: i64,
+                length: i32,
+                packed_length: i32,
+                crc: u32,
+                codec: u32,
+                flags: u32,
+            }
+
+            #[derive(serde::Serialize)]
+            #[serde(rename_all = "PascalCase")]
+            struct ResourceView {
+                path: String,
+                sha256: String,
+            }
+
+            #[derive(serde::Serialize)]
+            #[serde(rename_all = "PascalCase")]
+            struct DefinitionView {
+                context: String,
+                container: String,
+                definition_type: String,
+                identity: String,
+                conflict_mode: String,
+                resource_path: String,
+                dlc_name: String,
+            }
+
+            #[derive(serde::Serialize)]
+            #[serde(rename_all = "PascalCase")]
+            struct Output {
+                bundle304_paths: Vec<String>,
+                bundle304_entries: Vec<EntryView>,
+                bundle320_paths: Vec<String>,
+                bundle320_entries: Vec<EntryView>,
+                resources: Vec<ResourceView>,
+                bundle_xml_definitions: Vec<DefinitionView>,
+                extracted_relative_path: String,
+                extracted_sha256: String,
+            }
+
+            let bundle304 = &args[2];
+            let bundle320 = &args[3];
+            let output_root = Path::new(&args[4]);
+            let entries304 =
+                read_remastered_bundle_index(bundle304).expect("read 304-byte bundle index");
+            let entries320 =
+                read_remastered_bundle_index(bundle320).expect("read 320-byte bundle index");
+            let to_views = |entries: Vec<smr_engine::RemasteredBundleEntry>| {
+                entries
+                    .into_iter()
+                    .map(|entry| EntryView {
+                        path: entry.path,
+                        offset: entry.offset,
+                        length: entry.length,
+                        packed_length: entry.packed_length,
+                        crc: entry.crc,
+                        codec: entry.codec,
+                        flags: entry.flags,
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let resources = read_remastered_bundle_resources(
+                bundle304,
+                [
+                    "content/scripts/raw.ws",
+                    "CONTENT\\xml\\ITEMS.XML",
+                    "content\\scripts\\lz4-overlap.ws",
+                    "content\\scripts\\lz4-extended.ws",
+                ],
+            )
+            .expect("read bundle resources")
+            .into_iter()
+            .map(|resource| ResourceView {
+                path: resource.path,
+                sha256: sha256(&resource.content),
+            })
+            .collect();
+            let source_template = XmlOverrideSource {
+                mod_name: "modBundle".to_owned(),
+                bundle_path: bundle304.to_owned(),
+                resource_path: String::new(),
+                dlc_name: "dlc_base".to_owned(),
+                source_directory: None,
+                origin: None,
+                mod_io_id: 0,
+            };
+            let bundle_xml_definitions = read_xml_override_bundle(
+                bundle304,
+                ["content/scripts/raw.ws", "content/xml/items.xml", "CONTENT\\XML\\ITEMS.XML"],
+                &source_template,
+            )
+            .expect("read XML definitions from bundle")
+            .into_iter()
+            .map(|definition| DefinitionView {
+                context: definition.key.context,
+                container: definition.key.container,
+                definition_type: definition.key.definition_type,
+                identity: definition.key.identity,
+                conflict_mode: definition.conflict_mode,
+                resource_path: definition.source.resource_path,
+                dlc_name: definition.source.dlc_name,
+            })
+            .collect();
+            let extracted = extract_remastered_bundle_resource(
+                bundle304,
+                "content/scripts/lz4-overlap.ws",
+                output_root,
+            )
+            .expect("extract bundle resource");
+            // The C# harness reports Windows-style resource paths.
+            let relative = extracted
+                .strip_prefix(output_root)
+                .expect("extracted path is within output root")
+                .to_string_lossy()
+                .replace('/', "\\");
+            let extracted_bytes = std::fs::read(&extracted).expect("read extracted resource");
+            let output = Output {
+                bundle304_paths: list_remastered_bundle_paths(bundle304)
+                    .expect("list 304-byte bundle"),
+                bundle304_entries: to_views(entries304),
+                bundle320_paths: list_remastered_bundle_paths(bundle320)
+                    .expect("list 320-byte bundle"),
+                bundle320_entries: to_views(entries320),
+                resources,
+                bundle_xml_definitions,
+                extracted_relative_path: relative,
+                extracted_sha256: sha256(&extracted_bytes),
+            };
+            let bytes = serde_json::to_vec(&output).expect("serialize bundle differential output");
+            std::fs::write(&args[5], &bytes).expect("write bundle differential output");
+            println!("{}", sha256(&bytes));
+        }
         "xml-override-tooltips" => {
             #[derive(serde::Serialize)]
             #[serde(rename_all = "PascalCase")]
@@ -1892,6 +2034,40 @@ fn main() {
             let bytes = escape_dotnet_json(&serde_json::to_string(&index).expect("serialize symbol index")).into_bytes();
             std::fs::write(&args[3], &bytes).expect("write symbol index");
             println!("{}", sha256(&bytes));
+        }
+        "bundle-listing-cache" => {
+            // args: bundlePath cacheDirectory copiedCacheEntryPath
+            let bundle = Path::new(&args[2]);
+            let cache_directory = Path::new(&args[3]);
+            let cache = smr_engine::BundleListingCache::new(cache_directory)
+                .expect("create bundle listing cache");
+            let first = cache
+                .get_or_create(bundle, |_| -> Result<Vec<String>, String> {
+                    Ok(vec![
+                        r"scripts\fallback.ws".to_owned(),
+                        r"content\items.xml".to_owned(),
+                    ])
+                })
+                .expect("first bundle listing cache lookup");
+            let second = cache
+                .get_or_create(bundle, |_| -> Result<Vec<String>, String> {
+                    Ok(vec![
+                        r"scripts\fallback.ws".to_owned(),
+                        r"content\items.xml".to_owned(),
+                    ])
+                })
+                .expect("second bundle listing cache lookup");
+            let entries: Vec<PathBuf> = std::fs::read_dir(cache_directory)
+                .expect("read bundle cache directory")
+                .filter_map(|entry| entry.ok().map(|value| value.path()))
+                .filter(|path| path.extension().is_some_and(|extension| extension == "json"))
+                .collect();
+            assert_eq!(entries.len(), 1, "expected exactly one bundle cache entry");
+            std::fs::copy(&entries[0], Path::new(&args[4]))
+                .expect("copy bundle listing cache entry");
+            println!("{}", first.cache_hit);
+            println!("{}", second.cache_hit);
+            println!("{}", first.bundle_sha256);
         }
         "symbol-cache" => {
             // args: sourcePath cacheDirectory copiedCacheEntryPath

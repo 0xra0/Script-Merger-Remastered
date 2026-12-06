@@ -4,14 +4,20 @@
 //! receives snapshots/events; filesystem and merge semantics live here.
 
 use std::path::PathBuf;
-use wscompiler_core::{CancellationToken, CompilationResult, Compiler};
+use wscompiler_core::{CompilationResult, Compiler};
+pub use wscompiler_core::CancellationToken;
 
 pub mod artifacts;
+pub mod bundle_file;
+pub mod bundle_resource_tool;
+pub mod bundle_scan;
 pub mod blob_comparison;
 pub mod blob_dependency_analysis;
 pub mod precompiled_conflict_analysis;
 pub mod enum_conflict_analysis;
 pub mod game_paths;
+pub mod process_contracts;
+pub mod process_runner;
 pub mod official_game_content;
 pub mod file_hash;
 pub mod mod_file;
@@ -46,6 +52,7 @@ pub mod merge_inventory;
 pub mod merge_inventory_store;
 pub mod merge_planner;
 pub mod script_symbols;
+pub mod tool_job;
 pub mod script_source_selection;
 pub mod script_symbol_cache;
 pub mod rsblob_symbol_reader;
@@ -83,6 +90,31 @@ pub use mod_file_categories::{
 pub use mod_file_paths::{
     get_mod_name_from_path, is_bundle, is_precompiled_script_symbol, is_rs_blob, is_script,
     is_text_file, is_xml, ModFilePathError, MERGED_BUNDLE_CONTENT,
+};
+
+pub use bundle_scan::{
+    BundleListingCache, BundleListingCacheError, BundleListingCacheResult,
+    BundleScanCoordinator, BundleScanError, BundleScanRequest, BundleScanResult,
+};
+pub use bundle_resource_tool::{
+    BundleResourceTool, BundleResourceToolError, RemasteredBundleResourceTool,
+    ToolCancellationToken, VanillaBundleResourceLocator,
+};
+pub use process_contracts::{
+    ProcessEnvironment, ProcessOutputLine, ProcessOutputStream, ProcessProgressCallback,
+    ProcessRunCanceledError, ProcessRunRequest, ProcessRunResult, ProcessRunTimedOutError,
+};
+pub use process_runner::{ProcessRunner, ProcessRunnerError, ProcessRunnerService};
+pub use tool_job::{ToolJobContext, ToolJobContextError};
+
+pub use bundle_file::{
+    extract_resource as extract_remastered_bundle_resource,
+    list_paths as list_remastered_bundle_paths,
+    normalize_resource_path as normalize_bundle_resource_path,
+    read_index as read_remastered_bundle_index,
+    read_index_from as read_remastered_bundle_index_from,
+    read_resources as read_remastered_bundle_resources, BundleFileError,
+    RemasteredBundleEntry, RemasteredBundleResource, MAXIMUM_RESOURCE_SIZE,
 };
 
 pub use artifacts::{ArtifactCacheStats, BlobMergeArtifactCache};
@@ -197,10 +229,12 @@ pub use xml_override_tooltips::{
 };
 pub use xml_override_reader::{
     get_mounted_dlc_name as xml_mounted_dlc_name, get_xml_context as xml_override_context,
+    read_bundle as read_xml_override_bundle,
+    read_bundle_best_effort as read_xml_override_bundle_best_effort,
     read_resources as read_xml_override_resources,
     read_resources_strict as read_xml_override_resources_strict,
-    read_xml as read_xml_override_definitions, XmlOverrideReadBatch, XmlOverrideReadError,
-    XmlOverrideReadIssue, XmlOverrideResource,
+    read_xml as read_xml_override_definitions, XmlOverrideBundleReadError, XmlOverrideReadBatch,
+    XmlOverrideReadError, XmlOverrideReadIssue, XmlOverrideResource,
 };
 pub use mod_file_resolution::{
     category_for_path as mod_file_category_for_path, contains_mod as mod_file_contains_mod,

@@ -338,6 +338,46 @@ sed -n '2p' "$work/rs-cache-first-result.txt" > "$work/rs-cache-first-hash.txt"
 sed -n '2p' "$work/cs-cache-after-rs-result.txt" > "$work/cs-cache-after-rs-hash.txt"
 compare "symbol-cache/Rust to C# source identity" "$work/rs-cache-first-hash.txt" "$work/cs-cache-after-rs-hash.txt"
 
+echo "== POTATO70 bundle indexing and resource extraction =="
+bundle_fixtures="$work/remastered-bundles"
+python3 "$root/scripts/diff-csharp-harness/make-bundle-fixture.py" "$bundle_fixtures"
+cs_harness remastered-bundle \
+    "$bundle_fixtures/potato304.bundle" \
+    "$bundle_fixtures/potato320.bundle" \
+    "$work/cs-bundle-extract" \
+    "$work/cs-bundle.json" > "$work/cs-bundle.sha"
+rs_harness remastered-bundle \
+    "$bundle_fixtures/potato304.bundle" \
+    "$bundle_fixtures/potato320.bundle" \
+    "$work/rs-bundle-extract" \
+    "$work/rs-bundle.json" > "$work/rs-bundle.sha"
+compare "POTATO70 index/resource JSON" "$work/cs-bundle.json" "$work/rs-bundle.json"
+compare "POTATO70 index/resource SHA-256" "$work/cs-bundle.sha" "$work/rs-bundle.sha"
+
+echo "== Bundle listing-cache interoperability =="
+for bundle_name in potato304 legacy; do
+    bundle_path="$bundle_fixtures/$bundle_name.bundle"
+    cs_to_rs_cache="$work/bundle-cache-$bundle_name-cs-to-rs"
+    rs_to_cs_cache="$work/bundle-cache-$bundle_name-rs-to-cs"
+    mkdir -p "$cs_to_rs_cache" "$rs_to_cs_cache"
+
+    cs_harness bundle-listing-cache "$bundle_path" "$cs_to_rs_cache" "$work/cs-$bundle_name-cache-entry.json" > "$work/cs-$bundle_name-cache-result.txt"
+    rs_harness bundle-listing-cache "$bundle_path" "$cs_to_rs_cache" "$work/rs-$bundle_name-after-cs-cache-entry.json" > "$work/rs-$bundle_name-after-cs-cache-result.txt"
+    compare "bundle-cache/$bundle_name C# entry read by Rust" "$work/cs-$bundle_name-cache-entry.json" "$work/rs-$bundle_name-after-cs-cache-entry.json"
+    grep -Fxq "false" "$work/cs-$bundle_name-cache-result.txt" && grep -Fxq "true" "$work/rs-$bundle_name-after-cs-cache-result.txt" || { echo "FAIL  bundle-cache/$bundle_name C# to Rust cache-hit behavior"; fail=1; }
+    sed -n '3p' "$work/cs-$bundle_name-cache-result.txt" > "$work/cs-$bundle_name-cache-hash.txt"
+    sed -n '3p' "$work/rs-$bundle_name-after-cs-cache-result.txt" > "$work/rs-$bundle_name-after-cs-cache-hash.txt"
+    compare "bundle-cache/$bundle_name C# to Rust identity" "$work/cs-$bundle_name-cache-hash.txt" "$work/rs-$bundle_name-after-cs-cache-hash.txt"
+
+    rs_harness bundle-listing-cache "$bundle_path" "$rs_to_cs_cache" "$work/rs-$bundle_name-cache-entry.json" > "$work/rs-$bundle_name-cache-result.txt"
+    cs_harness bundle-listing-cache "$bundle_path" "$rs_to_cs_cache" "$work/cs-$bundle_name-after-rs-cache-entry.json" > "$work/cs-$bundle_name-after-rs-cache-result.txt"
+    compare "bundle-cache/$bundle_name Rust entry read by C#" "$work/rs-$bundle_name-cache-entry.json" "$work/cs-$bundle_name-after-rs-cache-entry.json"
+    grep -Fxq "false" "$work/rs-$bundle_name-cache-result.txt" && grep -Fxq "true" "$work/cs-$bundle_name-after-rs-cache-result.txt" || { echo "FAIL  bundle-cache/$bundle_name Rust to C# cache-hit behavior"; fail=1; }
+    sed -n '3p' "$work/rs-$bundle_name-cache-result.txt" > "$work/rs-$bundle_name-cache-hash.txt"
+    sed -n '3p' "$work/cs-$bundle_name-after-rs-cache-result.txt" > "$work/cs-$bundle_name-after-rs-cache-hash.txt"
+    compare "bundle-cache/$bundle_name Rust to C# identity" "$work/rs-$bundle_name-cache-hash.txt" "$work/cs-$bundle_name-after-rs-cache-hash.txt"
+done
+
 if [ "$fail" -ne 0 ]; then
 	echo "Differential validation FAILED."
 	exit 1

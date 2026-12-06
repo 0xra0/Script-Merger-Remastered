@@ -19,6 +19,7 @@ Recommended initial fixture groups:
   warnings and stable ordering.
 - Engine fixtures: load-order permutations, XML overrides, bundle indexes,
   merge plans, conflict selections and transactional rollback cases.
+- Bundle-listing cache fixtures: native POTATO70 table identity and a non-POTATO fallback bundle, with the schema-4 JSON entry shared in both C#→Rust and Rust→C# directions.
 
 Each fixture record must include the C# source revision, .NET SDK/runtime,
 command/API used, input SHA-256, expected output SHA-256 and any expected

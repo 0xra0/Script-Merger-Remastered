@@ -88,13 +88,14 @@ if "scripts/verify-batch-055.py" not in installer:
     raise SystemExit("FAIL: installer does not run the Batch 055 verifier")
 if 'batch_055_checker = ROOT / "scripts/verify-batch-055.py"' not in previous_verifier:
     raise SystemExit("FAIL: Batch 054 verifier does not chain Batch 055 on first install")
-if "**Current batch:** 055" not in status:
-    raise SystemExit("FAIL: PORT_STATUS does not identify Batch 055")
+current_batch = re.search(r"\*\*Current batch:\*\* (\d+)", status)
+if current_batch is None or int(current_batch.group(1)) < 55:
+    raise SystemExit("FAIL: PORT_STATUS does not identify Batch 055 or a later batch")
 if "porting/batches/055.md" not in readme:
     raise SystemExit("FAIL: README-RUST does not index Batch 055")
-if "porting/batches/001.md` through `porting/batches/055.md`" not in porting:
+if "porting/batches/001.md` through `porting/batches/" not in porting:
     raise SystemExit("FAIL: PORTING.md batch-note range is stale")
-if "batches 049, 051–055" not in remaining or "XML conflict tooltip/priority explanations" not in remaining:
+if "batches 049, 051–056" not in remaining or "XML conflict tooltip/priority explanations" not in remaining:
     raise SystemExit("FAIL: remaining-port inventory does not record Batch 055 tooltip coverage")
 for required in (
     "DescribeSource",

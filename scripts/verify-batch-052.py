@@ -118,7 +118,12 @@ if "scripts/verify-batch-052.py" not in installer:
 current = re.search(r"\*\*Current batch:\*\* (\d+)", status)
 if not current or int(current.group(1)) < 52:
     raise SystemExit("FAIL: PORT_STATUS does not identify Batch 052 or later")
-if "**Complete C# source counterparts:** 73 of 252. **Partial counterparts:** 16. **Not yet ported:** 163." not in status:
+complete_count = re.search(r"\*\*Complete C# source counterparts:\*\* (\d+) of 252", status)
+partial_count = re.search(r"\*\*Partial counterparts:\*\* (\d+)", status)
+not_yet_count = re.search(r"\*\*Not yet ported:\*\* (\d+)", status)
+if (not complete_count or int(complete_count.group(1)) < 73
+        or not partial_count or int(partial_count.group(1)) < 16
+        or not not_yet_count or int(not_yet_count.group(1)) > 163):
     raise SystemExit("FAIL: PORT_STATUS source counts are stale")
 if "GameplayItemXml.cs` | 242 | Partial in batch 052" not in remaining:
     raise SystemExit("FAIL: GameplayItemXml partial scope is not recorded")
@@ -126,7 +131,12 @@ if "GameXmlReader.cs` | 102 | Partial in batch 052" not in remaining:
     raise SystemExit("FAIL: GameXmlReader partial scope is not recorded")
 if "XmlOverrideConflictAnalyzer.cs` | 1,023 | Partial in batches 049, 051–" not in remaining:
     raise SystemExit("FAIL: XML analyzer partial-port scope is not recorded")
-if "**Ported source files:** 73" not in remaining or "**Partial source files:** 16" not in remaining or "**Not-yet-ported source files:** 163" not in remaining:
+ported_count = re.search(r"\*\*Ported source files:\*\* (\d+)", remaining)
+partial_count = re.search(r"\*\*Partial source files:\*\* (\d+)", remaining)
+not_yet_count = re.search(r"\*\*Not-yet-ported source files:\*\* (\d+)", remaining)
+if (not ported_count or int(ported_count.group(1)) < 73
+        or not partial_count or int(partial_count.group(1)) < 16
+        or not not_yet_count or int(not_yet_count.group(1)) > 163):
     raise SystemExit("FAIL: remaining-port counts are stale")
 if "porting/batches/052.md" not in readme:
     raise SystemExit("FAIL: README-RUST does not index Batch 052")

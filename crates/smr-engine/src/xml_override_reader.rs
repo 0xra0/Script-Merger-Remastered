@@ -6,6 +6,7 @@
 //! responsibility of the bundle reader; this module consumes decoded resource
 //! bytes and preserves the resource metadata used by the analyzer.
 
+use crate::bundle_file::{read_resources as read_bundle_resources, BundleFileError};
 use crate::xml_equipment_variant_analysis::{
     XmlEquipmentRule, XmlEquipmentVariants, XmlOverrideDefinition, XmlOverrideDefinitionKey,
     XmlOverrideSource, XmlParameterMap,
@@ -15,6 +16,7 @@ use quick_xml::Reader;
 use std::collections::HashSet;
 use std::error::Error;
 use std::fmt;
+use std::path::Path;
 
 const MAX_XML_CHARACTERS: usize = 64 * 1024 * 1024;
 const SUPPORTED_DEFINITION_TYPES: [&str; 9] = [
@@ -215,6 +217,103 @@ pub fn read_xml(
     }
 
     Ok(result)
+}
+
+/// A strict bundle read can fail either while decoding the POTATO70 resource
+/// or while parsing the first selected XML document.
+#[derive(Debug)]
+pub enum XmlOverrideBundleReadError {
+    Bundle(BundleFileError),
+    Xml(XmlOverrideReadIssue),
+}
+
+impl fmt::Display for XmlOverrideBundleReadError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Bundle(error) => write!(formatter, "{error}"),
+            Self::Xml(issue) => write!(
+                formatter,
+                "{}: {}",
+                issue.source.resource_path,
+                issue.error
+            ),
+        }
+    }
+}
+
+impl Error for XmlOverrideBundleReadError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Bundle(error) => Some(error),
+            Self::Xml(issue) => Some(&issue.error),
+        }
+    }
+}
+
+/// Strict counterpart of `XmlOverrideConflictAnalyzer.ReadBundle`.
+///
+/// Only `.xml` resource paths are requested; duplicates are removed using
+/// ordinal-ignore-case comparison while preserving the first requested name.
+/// Returned definitions follow the bundle's index order, as in C#.
+pub fn read_bundle<I, S>(
+    bundle_path: impl AsRef<Path>,
+    resource_paths: I,
+    source_template: &XmlOverrideSource,
+) -> Result<Vec<XmlOverrideDefinition>, XmlOverrideBundleReadError>
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    let xml_paths = select_xml_resource_paths(resource_paths);
+    if xml_paths.is_empty() {
+        return Ok(Vec::new());
+    }
+    let resources = read_bundle_resources(bundle_path, xml_paths.iter())
+        .map_err(XmlOverrideBundleReadError::Bundle)?
+        .into_iter()
+        .map(|resource| XmlOverrideResource::new(resource.path, resource.content));
+    read_resources_strict(resources, source_template).map_err(XmlOverrideBundleReadError::Xml)
+}
+
+/// Callback-style counterpart of `XmlOverrideConflictAnalyzer.ReadBundle`.
+/// A malformed XML resource is retained as an issue while other resources
+/// continue to be parsed; bundle/index/decompression errors still fail the read.
+pub fn read_bundle_best_effort<I, S>(
+    bundle_path: impl AsRef<Path>,
+    resource_paths: I,
+    source_template: &XmlOverrideSource,
+) -> Result<XmlOverrideReadBatch, BundleFileError>
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    let xml_paths = select_xml_resource_paths(resource_paths);
+    if xml_paths.is_empty() {
+        return Ok(XmlOverrideReadBatch::default());
+    }
+    let resources = read_bundle_resources(bundle_path, xml_paths.iter())?
+        .into_iter()
+        .map(|resource| XmlOverrideResource::new(resource.path, resource.content));
+    Ok(read_resources(resources, source_template))
+}
+
+fn select_xml_resource_paths<I, S>(resource_paths: I) -> Vec<String>
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    let mut selected = Vec::new();
+    let mut seen = HashSet::new();
+    for resource_path in resource_paths {
+        let resource_path = resource_path.as_ref();
+        if !resource_path.to_ascii_lowercase().ends_with(".xml") {
+            continue;
+        }
+        if seen.insert(ordinal_ignore_case_key(resource_path)) {
+            selected.push(resource_path.to_owned());
+        }
+    }
+    selected
 }
 
 /// Best-effort parsing of XML resources. Non-XML paths and duplicate resource
@@ -872,6 +971,17 @@ mod tests {
 
     fn parse(xml: &str) -> Result<Vec<XmlOverrideDefinition>, XmlOverrideReadError> {
         read_xml(xml.as_bytes(), &source("dlc/dlc_test/content/items.xml"))
+    }
+
+    #[test]
+    fn bundle_resource_selection_filters_xml_and_deduplicates_case_insensitively() {
+        let paths = select_xml_resource_paths([
+            "content/items.xml",
+            "readme.txt",
+            "CONTENT/ITEMS.XML",
+            "dlc/dlc1/other.Xml",
+        ]);
+        assert_eq!(paths, vec!["content/items.xml", "dlc/dlc1/other.Xml"]);
     }
 
     #[test]

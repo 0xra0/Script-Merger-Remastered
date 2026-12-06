@@ -63,6 +63,10 @@ as the behavior and output reference. See:
 - [`porting/batches/053.md`](porting/batches/053.md) — per-mod XML declaration aggregation and equipment-variant section semantics.
 - [`porting/batches/054.md`](porting/batches/054.md) — cross-mod XML override conflict rows and item/equipment-variant competition analysis.
 - [`porting/batches/055.md`](porting/batches/055.md) — XML conflict tooltips, variant-pair priority explanations and general XML winner diagnostics.
+- [`porting/batches/056.md`](porting/batches/056.md) — POTATO70 bundle index parsing and bounded zlib/LZ4 resource extraction.
+- [`porting/batches/057.md`](porting/batches/057.md) — schema-4 bundle listing cache and bounded parallel bundle scan coordination.
+- [`porting/batches/058.md`](porting/batches/058.md) — isolated tool-job context, process contracts and native bundle-resource adapter.
+- [`porting/batches/059.md`](porting/batches/059.md) — native process execution, concurrent output streams, progress, timeout/cancellation and process-tree termination.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli
@@ -159,3 +163,13 @@ The engine now has a focused readiness evaluator for a resolved merge plan. It a
 ## Scoped member type resolution (Batch 037)
 
 `crates/smr-engine/src/scoped_member_type_resolution.rs` ports the type-resolution algorithm from `ModFileIndex.ScopedMembers.cs` as an explicit-input function. It resolves a default member from its own mod, the indexed scoped-field map, a unique cross-mod field type, or an unambiguous inherited field. Parent facts are merged from compiled and loose dependency metadata plus the scoped-parent map; conflicts are rejected and inheritance cycles terminate. The function does not own the live `ModFileIndex` state or scan files; those remain integration work. Thirteen regression tests are authored. Cargo and C# differential validation remain pending.
+
+
+## External tool foundations (Batch 058)
+
+The engine now has a job-owned directory context for tool temp/home/AppData/Java preferences, environment-variable isolation and guarded output paths. Process invocation contracts keep arguments separate from shell quoting and preserve output/result semantics. The native bundle-resource adapter uses the existing POTATO70 reader and rejects extraction roots outside the job directory. The process runner and vanilla bundle index are still separate, unported components.
+
+
+## Native process execution (Batch 059)
+
+`crates/smr-engine/src/process_runner.rs` exposes an injectable `ProcessRunnerService` and runs external tools without shell-string argument construction. `CancellationToken` is re-exported from `smr-engine` for both compiler and process cancellation. It drains stdout and stderr concurrently, decodes UTF-8 with replacement behavior, reports line progress, applies environment overrides/removals, resolves working directories and supports caller cancellation and request timeouts. Unix launches use a dedicated process group to terminate ordinary descendants that inherit it; Windows uses `taskkill /T /F` with parent-process fallback. A descendant that deliberately detaches into another session is outside the Unix process-group mechanism. Timeout/cancellation errors retain the observed exit code and partial output. The implementation is synchronous and uses worker threads for pipe draining. Runtime and C# differential checks remain pending.
