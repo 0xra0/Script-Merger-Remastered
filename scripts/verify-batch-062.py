@@ -66,7 +66,8 @@ for contract in (
 if "pub mod vanilla_xml_item_definitions;" not in lib:
     raise SystemExit("FAIL: lib.rs does not export the Batch 062 module")
 
-if not re.search(r"\*\*Current batch:\*\* 062", status):
+current_batch = re.search(r"\*\*Current batch:\*\* (\d+)", status)
+if not current_batch or int(current_batch.group(1)) < 62:
     raise SystemExit("FAIL: PORT_STATUS does not include Batch 062")
 
 if "**Ported source files:** 84" not in remaining:

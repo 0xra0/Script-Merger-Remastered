@@ -72,6 +72,16 @@ fn main() {
         index.bundle_cache_hit_count, index.bundle_cache_miss_count
     );
     println!("blob warnings: {}", index.blob_warnings.len());
+    println!(
+        "script symbol warnings: {}",
+        index.script_symbol_warnings.len()
+    );
+    println!("loose script symbols: {}", index.loose_script_symbol_count);
+    println!("blob symbols: {}", index.blob_symbol_count);
+    println!(
+        "rsblob cache hits/misses: {}/{}",
+        index.rsblob_cache_hit_count, index.rsblob_cache_miss_count
+    );
     println!("records by category:");
     for (name, count) in by_category {
         println!("  {name}: {count}");

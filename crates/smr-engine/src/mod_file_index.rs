@@ -24,11 +24,25 @@ use crate::mod_file::LoadOrderSnapshot;
 use crate::mod_file_categories::CategoryId;
 use crate::mod_file_paths::is_bundle as is_bundle_path;
 
+use crate::blob_dependency_analysis::{
+    analyze_blob_dependencies, BlobDependencyMetadata, BlobDependencySource, BlobDependencySymbol,
+    BlobDependencyTypeParent,
+};
+use crate::enum_conflict_analysis::added_members;
 use crate::mod_io_discovery::{ModIoDiscovery, ModIoInstalledMod};
 use crate::official_game_content::is_official_dlc_directory_name;
+use crate::rsblob_symbol_reader::RsBlobSymbolReader;
+use crate::scoped_member_type_resolution::{resolve_scoped_member_types, ScopedMemberTypeSource};
 use crate::script_source_selection::select_loose_script_inputs;
+use crate::script_symbol_cache::{
+    RsBlobSymbolCache, RsBlobSymbolCacheResult, ScriptSemanticSymbol, ScriptSymbolParseResult,
+};
+use crate::script_symbols::{script_symbol_key, ScriptSymbolKind};
 use crate::vanilla_xml_item_definitions::{
     is_item_xml as is_item_xml_path, read_catalog_from_directory,
+};
+use crate::witcher_script_symbol_reader::{
+    WitcherScriptFunctionSymbol, WitcherScriptSymbolReadOptions, WitcherScriptSymbolReader,
 };
 use crate::xml_definition_order_diagnostics::XmlDefinitionOrderInput;
 use crate::xml_equipment_variant_analysis::{
@@ -39,6 +53,7 @@ use crate::xml_override_analysis::{
 };
 use crate::xml_override_reader::{read_bundle_best_effort, XmlOverrideReadError};
 use crate::xml_override_tooltips::XmlOverrideTooltipInfo;
+use wscompiler_core::ast::Item;
 
 /// Settings captured for one scan, mirroring the `IEngineHost` queries the
 /// C# implementation performs while building the index.
@@ -84,7 +99,6 @@ struct ModScanPlan {
 }
 
 /// Builds the scan index used by the conflict list and merge checks.
-#[derive(Debug, Default)]
 pub struct ModFileIndex {
     pub files: Vec<crate::mod_file::ModFile>,
     files_by_relative_path: HashMap<String, usize>,
@@ -113,14 +127,45 @@ pub struct ModFileIndex {
     vanilla_xml_items_known: bool,
     xml_definition_source_counts: HashMap<String, usize>,
     xml_definition_order_inputs: Vec<XmlDefinitionOrderInput>,
+
+    /// Whether the semantic `.rsblob`/loose symbol phases run. `false`
+    /// mirrors the C# build without `RSBLOB_SEMANTIC_ANALYSIS`.
+    pub semantic_analysis: bool,
+    rsblob_symbol_cache: Option<RsBlobSymbolCache>,
+    pub loose_script_symbol_count: usize,
+    pub blob_symbol_count: usize,
+    pub rsblob_cache_hit_count: usize,
+    pub rsblob_cache_miss_count: usize,
+    pub script_symbol_warnings: Vec<String>,
+    dependency_sources: Vec<BlobDependencySource>,
+    loose_dependency_sources: Vec<BlobDependencySource>,
+    dependency_types: HashSet<String>,
+    dependency_functions: HashSet<String>,
+    vanilla_files_by_symbol: HashMap<String, String>,
+    dependency_enums: HashMap<String, HashMap<String, i32>>,
+    dependency_baseline_ready: bool,
+    scoped_field_types: HashMap<String, String>,
+    scoped_type_parents: HashMap<String, String>,
+    vanilla_symbols_by_path: HashMap<String, Vec<WitcherScriptFunctionSymbol>>,
+    enum_definitions: Vec<(
+        crate::blob_dependency_analysis::BlobDependencyEnumDefinition,
+        ModSource,
+    )>,
+    include_scoped_members: bool,
+    scan_scripts_directory: Option<String>,
+    current_settings: ScanSettings,
+    current_game_directory: Option<String>,
 }
 
 impl ModFileIndex {
     pub fn new(bundle_scanner: Option<BundleScanCoordinator>) -> Self {
-        Self {
+        let mut index = Self {
             bundle_scanner,
+            semantic_analysis: true,
             ..Self::default()
-        }
+        };
+        index.ensure_rsblob_cache();
+        index
     }
 
     /// `ForgetMergeChecks`: the semantic merge-check preparation is a later
@@ -149,6 +194,24 @@ impl ModFileIndex {
         self.vanilla_xml_items_known = true;
         self.xml_definition_source_counts.clear();
         self.xml_definition_order_inputs.clear();
+        self.dependency_sources.clear();
+        self.loose_dependency_sources.clear();
+        self.dependency_types.clear();
+        self.dependency_functions.clear();
+        self.vanilla_files_by_symbol.clear();
+        self.dependency_enums.clear();
+        self.dependency_baseline_ready = false;
+        self.scoped_field_types.clear();
+        self.scoped_type_parents.clear();
+        self.vanilla_symbols_by_path.clear();
+        self.enum_definitions.clear();
+        self.include_scoped_members = false;
+        self.loose_script_symbol_count = 0;
+        self.blob_symbol_count = 0;
+        self.rsblob_cache_hit_count = 0;
+        self.rsblob_cache_miss_count = 0;
+        self.script_symbol_warnings.clear();
+        self.current_game_directory = None;
     }
 
     /// `DiscoverConventionalDlcDirectories`: custom DLC folders only, ordered
@@ -253,6 +316,9 @@ impl ModFileIndex {
         progress: Option<&(dyn Fn(ScanProgress) + Sync)>,
     ) {
         self.current_load_order = settings.load_order.clone();
+        self.current_settings = settings.clone();
+        self.scan_scripts_directory = game.scripts_directory();
+        self.current_game_directory = game.game_directory().map(str::to_owned);
         let report = |percent: i32, phase: &str, detail: Option<String>| {
             if let Some(progress) = progress {
                 progress(ScanProgress {
@@ -294,6 +360,13 @@ impl ModFileIndex {
             &mut xml_definitions,
             &report,
         );
+
+        if self.semantic_analysis {
+            if let Err(message) = self.resolve_scoped_member_types_pass() {
+                self.script_symbol_warnings.push(message);
+            }
+            self.add_enum_additions();
+        }
 
         self.xml_definition_count = xml_definitions.len();
         self.compare_xml_definitions(game, &xml_definitions);
@@ -613,6 +686,13 @@ impl ModFileIndex {
         let phase = "Reading script and XML definitions";
         report(start_progress, phase, None);
 
+        if self.semantic_analysis {
+            self.include_scoped_members = mod_plans.iter().any(|plan| !plan.blobs.is_empty());
+            if settings.check_scripts && self.include_scoped_members {
+                self.read_dependency_baseline();
+            }
+        }
+
         let total = mod_plans.len().max(1) as f32;
         for (mod_number, plan) in mod_plans.iter().enumerate() {
             let progress_value = start_progress
@@ -648,7 +728,18 @@ impl ModFileIndex {
     /// `ReadScriptFiles` (non-semantic path).
     fn read_script_files(&mut self, plan: &ModScanPlan) {
         self.add_mod_files_from_paths(&plan.scripts, CategoryId::Script, &plan.source, None);
-        self.add_opaque_rs_blobs(&plan.blobs, &plan.source);
+
+        if self.semantic_analysis {
+            for script_path in &plan.scripts {
+                self.read_loose_script_symbols(script_path, &plan.source);
+            }
+
+            for blob_path in &plan.blobs {
+                self.read_blob_symbols(blob_path, &plan.source);
+            }
+        } else {
+            self.add_opaque_rs_blobs(&plan.blobs, &plan.source);
+        }
     }
 
     /// `AddOpaqueRsBlobs`: builds without symbol analysis can only report
@@ -1079,7 +1170,7 @@ mod tests {
     }
 
     pub struct GameFixture {
-        base: PathBuf,
+        pub base: PathBuf,
     }
 
     impl GameFixture {
@@ -1249,6 +1340,7 @@ mod tests {
         };
 
         let mut index = ModFileIndex::default();
+        index.semantic_analysis = false;
         index.build(&game, &settings, &[], None);
 
         assert_eq!(index.mod_count, 2);
@@ -1552,5 +1644,864 @@ mod xml_compare_tests {
         };
         let formatted = format_resource_issue(&source, &error);
         assert!(formatted.starts_with("Invalid XML — modA\ncontent\\items.xml\nline 3, column 7\n"));
+    }
+}
+
+impl ModFileIndex {
+    /// `ResolveScopedMemberTypes`.
+    fn resolve_scoped_member_types_pass(&mut self) -> Result<(), String> {
+        let mut positions: Vec<(usize, usize)> = Vec::new();
+        let mut sources: Vec<ScopedMemberTypeSource> = Vec::new();
+
+        for (file_index, file) in self.files.iter().enumerate() {
+            for (mod_position, indexed) in file.mods.iter().enumerate() {
+                if let Some(member) = &indexed.scoped_member {
+                    if member.is_default {
+                        positions.push((file_index, mod_position));
+                        sources.push(ScopedMemberTypeSource::new(
+                            indexed.name.clone(),
+                            member.clone(),
+                        ));
+                    }
+                }
+            }
+        }
+
+        let parents: Vec<(String, String)> = self
+            .scoped_type_parents
+            .iter()
+            .map(|(name, parent)| (name.clone(), parent.clone()))
+            .collect();
+
+        resolve_scoped_member_types(
+            &mut sources,
+            &self.scoped_field_types,
+            &parents,
+            &self.dependency_sources,
+            &self.loose_dependency_sources,
+        )
+        .map_err(|error| error.to_string())?;
+
+        for ((file_index, mod_position), source) in positions.into_iter().zip(sources) {
+            self.files[file_index].mods[mod_position].scoped_member_type = source.resolved_type;
+        }
+
+        Ok(())
+    }
+
+    /// `ReadLooseScriptSymbols`.
+    fn read_loose_script_symbols(&mut self, script_path: &str, source: &ModSource) {
+        let options = WitcherScriptSymbolReadOptions {
+            include_members: self.include_scoped_members,
+            collect_declared_types: true,
+            collect_type_parents: self.include_scoped_members,
+        };
+
+        let read = match WitcherScriptSymbolReader::read(Path::new(script_path), options) {
+            Ok(read) => read,
+            Err(error) => {
+                self.script_symbol_warnings.push(format!(
+                    "{}: {} was skipped ({error})",
+                    source.name,
+                    path_file_name(script_path)
+                ));
+                return;
+            }
+        };
+
+        self.script_symbol_warnings
+            .extend(read.member_warnings.iter().cloned());
+
+        let metadata = BlobDependencyMetadata {
+            types: read.declared_types.clone(),
+            requirements: Vec::new(),
+            enums: Vec::new(),
+            type_parents: read
+                .type_parents
+                .iter()
+                .map(|(name, parent)| BlobDependencyTypeParent {
+                    name: name.clone(),
+                    parent: parent.clone(),
+                })
+                .collect(),
+        };
+        let dependency_symbols = read
+            .symbols
+            .iter()
+            .map(|symbol| BlobDependencySymbol {
+                key: symbol.key.clone(),
+                kind: symbol.kind,
+            })
+            .collect();
+
+        self.loose_dependency_sources.push(BlobDependencySource {
+            name: source.name.clone(),
+            is_external: source.origin.is_some(),
+            metadata,
+            symbols: dependency_symbols,
+        });
+
+        if self.include_scoped_members {
+            for (name, parent) in &read.type_parents {
+                self.scoped_type_parents
+                    .insert(fold_key(name), parent.clone());
+            }
+        }
+
+        let vanilla_symbols = self.read_vanilla_symbols(script_path, source);
+        let marked = match WitcherScriptSymbolReader::mark_vanilla_equivalent(
+            &read.symbols,
+            &vanilla_symbols,
+        ) {
+            Ok(marked) => marked,
+            Err(error) => {
+                self.script_symbol_warnings.push(format!(
+                    "{}: {} was skipped ({error})",
+                    source.name,
+                    path_file_name(script_path)
+                ));
+                return;
+            }
+        };
+
+        self.loose_script_symbol_count += marked.len();
+        self.add_loose_script_symbols(&marked, script_path, source);
+    }
+
+    /// `ReadVanillaSymbols`.
+    fn read_vanilla_symbols(
+        &mut self,
+        script_path: &str,
+        source: &ModSource,
+    ) -> Vec<WitcherScriptFunctionSymbol> {
+        let Some(scripts_directory) = self.scan_scripts_directory.clone() else {
+            return Vec::new();
+        };
+
+        let source_scripts_root = PathBuf::from(&source.source_directory).join(mod_script_base());
+        let full_script = Self::canonical_text(Path::new(script_path));
+        let Ok(relative) = Path::new(&full_script).strip_prefix(&source_scripts_root) else {
+            return Vec::new();
+        };
+
+        let relative_text = relative.to_string_lossy().into_owned();
+        if relative_text == ".."
+            || relative_text.starts_with("../")
+            || relative_text.starts_with("..\\")
+        {
+            return Vec::new();
+        }
+
+        let vanilla_path = Path::new(&scripts_directory).join(relative);
+        if !vanilla_path.is_file() {
+            return Vec::new();
+        }
+
+        let cache_key = Self::canonical_text(&vanilla_path);
+        if let Some(symbols) = self.vanilla_symbols_by_path.get(&cache_key) {
+            return symbols.clone();
+        }
+
+        let options = WitcherScriptSymbolReadOptions {
+            include_members: self.include_scoped_members,
+            ..WitcherScriptSymbolReadOptions::default()
+        };
+        let symbols = match WitcherScriptSymbolReader::read(&vanilla_path, options) {
+            Ok(read) => read.symbols,
+            Err(_) => return Vec::new(),
+        };
+
+        self.vanilla_symbols_by_path
+            .insert(cache_key, symbols.clone());
+        symbols
+    }
+
+    /// `AddLooseScriptSymbols`.
+    fn add_loose_script_symbols(
+        &mut self,
+        symbols: &[WitcherScriptFunctionSymbol],
+        script_path: &str,
+        source: &ModSource,
+    ) {
+        for symbol in symbols {
+            let (file_index, mod_position) = self.get_or_add_semantic_source(&symbol.key, source);
+            let indexed = &mut self.files[file_index].mods[mod_position];
+            let already_had_loose_definition = indexed.has_loose_script_definition();
+
+            if !indexed.has_precompiled_script_definition()
+                && indexed
+                    .source_file_path
+                    .as_deref()
+                    .is_none_or(|value| value.trim().is_empty())
+            {
+                indexed.source_file_path = Some(script_path.to_owned());
+            }
+
+            indexed.loose_script_kinds =
+                ScriptSymbolKind::from_bits(indexed.loose_script_kinds.bits() | symbol.kind.bits());
+            indexed.scoped_member = symbol.member.clone();
+            indexed.is_loose_script_vanilla_equivalent = if already_had_loose_definition {
+                indexed.is_loose_script_vanilla_equivalent && symbol.is_vanilla_equivalent
+            } else {
+                symbol.is_vanilla_equivalent
+            };
+        }
+    }
+
+    /// `ReadBlobSymbols`.
+    fn read_blob_symbols(&mut self, blob_path: &str, source: &ModSource) {
+        let read = match RsBlobSymbolReader::read(Path::new(blob_path)) {
+            Ok(index) => index,
+            Err(error) => {
+                self.blob_warnings.push(format!(
+                    "{}: {} was skipped ({error})",
+                    source.name,
+                    path_file_name(blob_path)
+                ));
+                return;
+            }
+        };
+
+        let parse_result = ScriptSymbolParseResult {
+            symbols: read
+                .symbols
+                .iter()
+                .map(|symbol| ScriptSemanticSymbol {
+                    key: symbol.key.clone(),
+                    kind: symbol.kind,
+                    member: symbol.member.clone(),
+                })
+                .collect(),
+            dependencies: read.dependencies.clone(),
+        };
+
+        let result = match &self.rsblob_symbol_cache {
+            Some(cache) => {
+                let blob_path = blob_path.to_owned();
+                match cache.get_or_create_index(&blob_path, || Ok(parse_result.clone())) {
+                    Ok(result) => result,
+                    Err(error) => {
+                        self.blob_warnings.push(format!(
+                            "{}: {} was skipped ({error})",
+                            source.name,
+                            path_file_name(&blob_path)
+                        ));
+                        return;
+                    }
+                }
+            }
+            None => RsBlobSymbolCacheResult {
+                symbols: parse_result.symbols,
+                cache_hit: false,
+                source_sha256: String::new(),
+                dependencies: parse_result.dependencies,
+            },
+        };
+
+        self.dependency_sources.push(BlobDependencySource {
+            name: source.name.clone(),
+            is_external: source.origin.is_some(),
+            metadata: result.dependencies.clone(),
+            symbols: result
+                .symbols
+                .iter()
+                .map(|symbol| BlobDependencySymbol {
+                    key: symbol.key.clone(),
+                    kind: symbol.kind,
+                })
+                .collect(),
+        });
+
+        if result.cache_hit {
+            self.rsblob_cache_hit_count += 1;
+        } else {
+            self.rsblob_cache_miss_count += 1;
+        }
+
+        self.blob_symbol_count += result.symbols.len();
+
+        for symbol in &result.symbols {
+            let (file_index, mod_position) = self.get_or_add_semantic_source(&symbol.key, source);
+            let indexed = &mut self.files[file_index].mods[mod_position];
+            indexed.source_file_path = Some(blob_path.to_owned());
+            indexed.precompiled_script_kinds = ScriptSymbolKind::from_bits(
+                indexed.precompiled_script_kinds.bits() | symbol.kind.bits(),
+            );
+            indexed.scoped_member = symbol.member.clone();
+        }
+
+        for definition in &result.dependencies.enums {
+            self.enum_definitions
+                .push((definition.clone(), source.clone()));
+        }
+    }
+
+    fn ensure_rsblob_cache(&mut self) {
+        if self.rsblob_symbol_cache.is_none() {
+            if let Ok(directory) = RsBlobSymbolCache::default_cache_directory() {
+                self.rsblob_symbol_cache = RsBlobSymbolCache::new(directory).ok();
+            }
+        }
+    }
+
+    fn canonical_text(path: &Path) -> String {
+        std::fs::canonicalize(path)
+            .map(|value| value.to_string_lossy().into_owned())
+            .unwrap_or_else(|_| path.to_string_lossy().into_owned())
+    }
+
+    /// `GetOrAddSemanticSource`: returns the file index and the provider
+    /// position within its mods collection.
+    fn get_or_add_semantic_source(&mut self, key: &str, source: &ModSource) -> (usize, usize) {
+        let file_index = self.get_or_create_file(key, None);
+        self.files[file_index].set_indexed_category_override(Some(CategoryId::PrecompiledScript));
+        let vanilla = self.vanilla_files_by_symbol.get(&fold_key(key)).cloned();
+        self.files[file_index].vanilla_script_file = vanilla;
+
+        let position = self.files[file_index]
+            .mods
+            .iter()
+            .position(|indexed| indexed.name.eq_ignore_ascii_case(&source.name));
+
+        let position = match position {
+            Some(position) => position,
+            None => {
+                self.files[file_index].mods.push(FileHash {
+                    name: source.name.clone(),
+                    source_directory: source
+                        .origin
+                        .is_none()
+                        .then(|| source.source_directory.clone()),
+                    origin: source.origin.clone(),
+                    mod_io_id: source.mod_io_id,
+                    ..FileHash::default()
+                });
+                self.files[file_index].mods.len() - 1
+            }
+        };
+
+        (file_index, position)
+    }
+
+    /// `AddEnumAdditions`.
+    fn add_enum_additions(&mut self) {
+        let mut groups: Vec<(
+            String,
+            Vec<(
+                crate::blob_dependency_analysis::BlobDependencyEnumDefinition,
+                ModSource,
+            )>,
+        )> = Vec::new();
+
+        for (definition, source) in &self.enum_definitions {
+            match groups.iter_mut().find(|(name, _)| *name == definition.name) {
+                Some((_, group)) => group.push((definition.clone(), source.clone())),
+                None => groups.push((
+                    definition.name.clone(),
+                    vec![(definition.clone(), source.clone())],
+                )),
+            }
+        }
+
+        for (name, group) in groups {
+            let baseline: HashMap<String, i32> = match self.dependency_enums.get(&name) {
+                Some(existing) => existing.clone(),
+                None => {
+                    // When vanilla has no definition, infer the enum base only
+                    // if the active mods agree on its numbered members.
+                    let mut anchors: HashMap<String, i32> = HashMap::new();
+                    let mut conflicted = false;
+
+                    for (definition, source) in &group {
+                        if !self.counts_as_active_source(&self.current_settings, &source.name) {
+                            continue;
+                        }
+
+                        for member in &definition.members {
+                            if member.value == i32::MAX {
+                                continue;
+                            }
+
+                            match anchors.get(&member.name) {
+                                Some(existing) if *existing != member.value => {
+                                    conflicted = true;
+                                }
+                                Some(_) => {}
+                                None => {
+                                    anchors.insert(member.name.clone(), member.value);
+                                }
+                            }
+                        }
+                    }
+
+                    if anchors.is_empty() || conflicted {
+                        continue;
+                    }
+
+                    anchors
+                }
+            };
+
+            for (definition, source) in &group {
+                let Ok(key) = script_symbol_key(&["Enums", &name]) else {
+                    continue;
+                };
+                let (file_index, mod_position) = self.get_or_add_semantic_source(&key, source);
+                let additions = added_members(definition, &baseline).unwrap_or_default();
+                self.files[file_index].mods[mod_position].enum_additions = Some(additions);
+            }
+        }
+    }
+
+    /// `ReadDependencyBaseline`.
+    fn read_dependency_baseline(&mut self) {
+        if let Err(message) = self.read_dependency_baseline_inner() {
+            self.script_symbol_warnings
+                .push(format!("Blob dependency checks were skipped: {message}"));
+        }
+    }
+
+    fn read_dependency_baseline_inner(&mut self) -> Result<(), String> {
+        let mut script_roots: Vec<String> = Vec::new();
+        if let Some(scripts) = self.scan_scripts_directory.clone() {
+            script_roots.push(scripts);
+        }
+
+        if let Some(game_directory) = self.current_game_directory.clone() {
+            for (parent, official) in [
+                (
+                    Path::new(&game_directory).join("content"),
+                    crate::official_game_content::is_official_content_directory_name
+                        as fn(&str) -> bool,
+                ),
+                (
+                    Path::new(&game_directory).join("DLC"),
+                    crate::official_game_content::is_official_dlc_directory_name
+                        as fn(&str) -> bool,
+                ),
+            ] {
+                if !parent.is_dir() {
+                    continue;
+                }
+
+                if let Ok(entries) = std::fs::read_dir(&parent) {
+                    for entry in entries.flatten() {
+                        let path = entry.path();
+                        if !path.is_dir() {
+                            continue;
+                        }
+                        let Some(name) = path.file_name().and_then(|value| value.to_str()) else {
+                            continue;
+                        };
+                        if !official(name) {
+                            continue;
+                        }
+                        script_roots.push(path.join("scripts").to_string_lossy().into_owned());
+                        script_roots.push(
+                            path.join("content")
+                                .join("scripts")
+                                .to_string_lossy()
+                                .into_owned(),
+                        );
+                    }
+                }
+            }
+        }
+
+        let mut paths: Vec<String> = Vec::new();
+        let mut seen: HashSet<String> = HashSet::new();
+        for root in &script_roots {
+            if !Path::new(root).is_dir() {
+                continue;
+            }
+            for file in walk_files(Path::new(root)) {
+                if file.to_ascii_lowercase().ends_with(".ws")
+                    && seen.insert(file.to_ascii_lowercase())
+                {
+                    paths.push(file);
+                }
+            }
+        }
+
+        if paths.is_empty() {
+            return Err("Vanilla script declarations are unavailable.".to_owned());
+        }
+
+        for path in &paths {
+            let options = WitcherScriptSymbolReadOptions {
+                include_members: true,
+                collect_declared_types: true,
+                collect_type_parents: true,
+            };
+            let read = WitcherScriptSymbolReader::read(Path::new(path), options)
+                .map_err(|error| error.to_string())?;
+
+            for (name, parent) in &read.type_parents {
+                self.scoped_type_parents
+                    .insert(fold_key(name), parent.clone());
+            }
+
+            self.dependency_types
+                .extend(read.declared_types.iter().map(|value| fold_key(value)));
+            self.dependency_functions
+                .extend(read.symbols.iter().map(|symbol| fold_key(&symbol.key)));
+
+            for symbol in &read.symbols {
+                self.vanilla_files_by_symbol
+                    .entry(fold_key(&symbol.key))
+                    .or_insert_with(|| path.clone());
+
+                if let Some(member) = &symbol.member {
+                    if !member.is_default {
+                        if let Ok(member_key) = member.key() {
+                            self.scoped_field_types
+                                .entry(fold_key(&member_key))
+                                .or_insert_with(|| member.type_name.clone());
+                        }
+                    }
+                }
+            }
+
+            for type_name in &read.declared_types {
+                if let Ok(key) = script_symbol_key(&["Types", type_name]) {
+                    self.vanilla_files_by_symbol
+                        .entry(fold_key(&key))
+                        .or_insert_with(|| path.clone());
+                }
+            }
+
+            // Standalone enum declarations extend the dependency baseline.
+            if let Ok(text) = std::fs::read_to_string(path) {
+                if let Ok(items) = wscompiler_core::parser::Parser::parse_source(&text, true) {
+                    for item in items {
+                        if let Item::EnumItem(declaration) = item {
+                            if let Ok(key) = script_symbol_key(&["Enums", &declaration.name]) {
+                                self.vanilla_files_by_symbol
+                                    .entry(fold_key(&key))
+                                    .or_insert_with(|| path.clone());
+                            }
+
+                            let mut next: i32 = 0;
+                            let mut members: HashMap<String, i32> = HashMap::new();
+                            for (member_name, value) in declaration.members {
+                                let number = match value {
+                                    Some(value) => value as i32,
+                                    None => next,
+                                };
+                                members.insert(member_name.clone(), number);
+                                next = number.wrapping_add(1);
+                            }
+                            self.dependency_enums
+                                .insert(declaration.name.clone(), members);
+                        }
+                    }
+                }
+            }
+        }
+
+        if let Ok(rtti) = wscompiler_core::rtti::Rtti::load_built_in() {
+            for definition in &rtti.enums {
+                let members: HashMap<String, i32> = definition
+                    .options
+                    .iter()
+                    .map(|(name, value)| (name.clone(), *value))
+                    .collect();
+                self.dependency_enums
+                    .entry(definition.name.clone())
+                    .or_insert(members);
+            }
+        }
+
+        self.dependency_baseline_ready = true;
+        Ok(())
+    }
+
+    /// Whether the vanilla dependency baseline was read successfully.
+    pub fn dependency_baseline_ready(&self) -> bool {
+        self.dependency_baseline_ready
+    }
+
+    /// `DependencyWarnings` for the completed scan.
+    pub fn dependency_warnings(&self) -> Vec<String> {
+        if !self.scan_completed
+            || !self.dependency_baseline_ready
+            || self
+                .current_settings
+                .load_order
+                .as_ref()
+                .is_none_or(|order| !order.is_valid)
+        {
+            return Vec::new();
+        }
+
+        let order = self
+            .current_settings
+            .load_order
+            .as_ref()
+            .map(|order| order.mods.clone())
+            .unwrap_or_default();
+        let available_types: Vec<String> = self.dependency_types.iter().cloned().collect();
+        let available_functions: Vec<String> = self.dependency_functions.iter().cloned().collect();
+        let analysis = analyze_blob_dependencies(
+            &self.dependency_sources,
+            &order,
+            &available_types,
+            &available_functions,
+            &self.loose_dependency_sources,
+        );
+
+        crate::blob_dependency_analysis::format_blob_dependency_report(&analysis.issues)
+    }
+}
+
+impl Default for ModFileIndex {
+    fn default() -> Self {
+        // The reference build defines RSBLOB_SEMANTIC_ANALYSIS, so the
+        // semantic phases run unless a caller opts out.
+        Self {
+            semantic_analysis: true,
+            files: Vec::new(),
+            files_by_relative_path: HashMap::new(),
+            bundle_scanner: None,
+            counted_bundles: HashSet::new(),
+            mod_count: 0,
+            script_count: 0,
+            xml_count: 0,
+            xml_definition_count: 0,
+            bundle_count: 0,
+            blob_count: 0,
+            bundle_cache_hit_count: 0,
+            bundle_cache_miss_count: 0,
+            scripts_scanned: false,
+            scan_completed: false,
+            current_load_order: None,
+            blob_warnings: Vec::new(),
+            xml_override_warnings: Vec::new(),
+            invalid_xml_warnings: Vec::new(),
+            vanilla_xml_item_keys: HashSet::new(),
+            vanilla_xml_items_known: true,
+            xml_definition_source_counts: HashMap::new(),
+            xml_definition_order_inputs: Vec::new(),
+            rsblob_symbol_cache: None,
+            loose_script_symbol_count: 0,
+            blob_symbol_count: 0,
+            rsblob_cache_hit_count: 0,
+            rsblob_cache_miss_count: 0,
+            script_symbol_warnings: Vec::new(),
+            dependency_sources: Vec::new(),
+            loose_dependency_sources: Vec::new(),
+            dependency_types: HashSet::new(),
+            dependency_functions: HashSet::new(),
+            vanilla_files_by_symbol: HashMap::new(),
+            dependency_enums: HashMap::new(),
+            dependency_baseline_ready: false,
+            scoped_field_types: HashMap::new(),
+            scoped_type_parents: HashMap::new(),
+            vanilla_symbols_by_path: HashMap::new(),
+            enum_definitions: Vec::new(),
+            include_scoped_members: false,
+            scan_scripts_directory: None,
+            current_settings: ScanSettings::default(),
+            current_game_directory: None,
+        }
+    }
+}
+
+impl std::fmt::Debug for ModFileIndex {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("ModFileIndex")
+            .field("files", &self.files.len())
+            .field("mod_count", &self.mod_count)
+            .field("script_count", &self.script_count)
+            .field("xml_count", &self.xml_count)
+            .field("bundle_count", &self.bundle_count)
+            .field("scan_completed", &self.scan_completed)
+            .finish()
+    }
+}
+
+#[cfg(test)]
+mod semantic_tests {
+    use super::*;
+    use crate::mod_io_discovery::ModIoInstalledMod;
+    use tests::GameFixture;
+
+    #[test]
+    fn dependency_baseline_reads_vanilla_declarations() {
+        let fixture = GameFixture::new("baseline");
+        // The fixture's explicit scripts directory is the vanilla root.
+        std::fs::create_dir_all(fixture.base.join("vanilla")).unwrap();
+        std::fs::write(
+            fixture.base.join("vanilla/armor.ws"),
+            "enum EArmor { Light, Heavy }\nclass CActor extends CObject { var health: int; }",
+        )
+        .unwrap();
+
+        // A mod with a compiled blob triggers the baseline read.
+        let mods = fixture.base.join("game/Mods");
+        let mod_a = mods.join("modA");
+        std::fs::create_dir_all(mod_a.join("content/scripts")).unwrap();
+        std::fs::write(mod_a.join("content/scripts/modded.ws"), "class X {}").unwrap();
+
+        let scripts = fixture.base.join("modproject");
+        let vanilla = fixture.base.join("vanillaenv");
+        std::fs::create_dir_all(&scripts).unwrap();
+        std::fs::create_dir_all(&vanilla).unwrap();
+        std::fs::write(scripts.join("project.ws"), "function BlobMain() {}").unwrap();
+        std::fs::write(vanilla.join("base.ws"), "enum EBase { One }").unwrap();
+        let compiled =
+            wscompiler_core::compiler::Compiler::compile_directory(&scripts, &vanilla, &[], None);
+        let blob = compiled.blob.expect("compile must succeed");
+        std::fs::write(mod_a.join("content/scripts/compiled.rsblob"), &blob).unwrap();
+
+        let game = fixture.game();
+        let settings = ScanSettings {
+            check_scripts: true,
+            ..ScanSettings::default()
+        };
+
+        let mut index = ModFileIndex::default();
+        index.build(&game, &settings, &[], None);
+
+        assert!(index.dependency_baseline_ready());
+        assert!(index.dependency_warnings().is_empty()); // no consumers, so no issues
+
+        // The vanilla enum and class facts are indexed.
+        let enum_key = script_symbol_key(&["Enums", "EArmor"]).unwrap();
+        assert!(index
+            .vanilla_files_by_symbol
+            .contains_key(&fold_key(&enum_key)));
+        let type_key = script_symbol_key(&["Types", "CActor"]).unwrap();
+        assert!(index
+            .vanilla_files_by_symbol
+            .contains_key(&fold_key(&type_key)));
+        let field_key = script_symbol_key(&["Fields", "CActor", "health"]).unwrap();
+        assert_eq!(
+            index.scoped_field_types.get(&fold_key(&field_key)),
+            Some(&"int".to_owned())
+        );
+
+        // Blob symbols registered precompiled definitions.
+        assert!(index.blob_symbol_count > 0);
+        assert!(index.files.iter().any(|file| file
+            .mods
+            .iter()
+            .any(|provider| { provider.has_precompiled_script_definition() })));
+    }
+
+    #[test]
+    fn loose_scripts_compare_with_vanilla_and_register_conflicts() {
+        let fixture = GameFixture::new("loose");
+        let game_dir = fixture.base.join("game");
+        std::fs::create_dir_all(game_dir.join("content/content0/scripts")).unwrap();
+        std::fs::write(
+            game_dir.join("content/content0/scripts/player.ws"),
+            "function PlayerMain() { return 1; }",
+        )
+        .unwrap();
+
+        let mods = fixture.base.join("game/Mods");
+        for name in ["modA", "modB"] {
+            let root = mods.join(name);
+            std::fs::create_dir_all(root.join("content/scripts")).unwrap();
+            std::fs::write(
+                root.join("content/scripts/player.ws"),
+                "function PlayerMain() { return 2; }",
+            )
+            .unwrap();
+
+            // Each mod also ships a compiled blob providing the same function,
+            // which creates the precompiled priority conflict.
+            let project = fixture
+                .base
+                .join(format!("project-{name}"))
+                .to_string_lossy()
+                .into_owned();
+            let vanilla_env = game_dir.join("content/content0/scripts");
+            std::fs::create_dir_all(&project).unwrap();
+            std::fs::write(
+                std::path::Path::new(&project).join("blob.ws"),
+                "function PlayerMain() {}",
+            )
+            .unwrap();
+            let compiled = wscompiler_core::compiler::Compiler::compile_directory(
+                &project,
+                &vanilla_env,
+                &[],
+                None,
+            );
+            let blob = compiled.blob.unwrap_or_else(|| {
+                panic!(
+                    "blob compile failed: {:?}",
+                    compiled
+                        .diagnostics
+                        .iter()
+                        .map(|diagnostic| diagnostic.message.clone())
+                        .collect::<Vec<_>>()
+                );
+            });
+            std::fs::write(root.join("content/scripts/compiled.rsblob"), &blob).unwrap();
+        }
+
+        let game = fixture.game();
+        let settings = ScanSettings {
+            check_scripts: true,
+            ..ScanSettings::default()
+        };
+
+        let mut index = ModFileIndex::default();
+        index.build(&game, &settings, &[], None);
+
+        assert_eq!(index.loose_script_symbol_count, 2);
+        // Both providers register the global function symbol.
+        let function_key = script_symbol_key(&["Functions", "Global", "PlayerMain"]).unwrap();
+        let record = index
+            .files
+            .iter()
+            .find(|file| file.relative_path == function_key)
+            .expect("semantic function record");
+        assert_eq!(record.category(), CategoryId::PrecompiledScript);
+        assert_eq!(record.mods.len(), 2);
+        // Two compiled providers of the same function conflict on priority.
+        assert!(record.has_conflict().unwrap());
+        assert!(!record.get_conflict_display_sources().unwrap().is_empty());
+    }
+
+    #[test]
+    fn non_semantic_mode_falls_back_to_the_opaque_record() {
+        let fixture = GameFixture::new("opaque");
+        let mods = fixture.base.join("game/Mods");
+        let mod_a = mods.join("modA");
+        std::fs::create_dir_all(mod_a.join("content/scripts")).unwrap();
+        std::fs::write(mod_a.join("content/scripts/x.ws"), "class X {}").unwrap();
+        std::fs::write(mod_a.join("content/scripts/extra.rsblob"), b"blob").unwrap();
+
+        let game = fixture.game();
+        let mut index = ModFileIndex::default();
+        index.semantic_analysis = false;
+        index.build(
+            &game,
+            &ScanSettings {
+                check_scripts: true,
+                ..ScanSettings::default()
+            },
+            &[] as &[ModIoInstalledMod],
+            None,
+        );
+
+        assert!(index
+            .files
+            .iter()
+            .any(|file| file.relative_path == "precompiled.rsblob"));
+        assert_eq!(
+            index
+                .files
+                .iter()
+                .filter(|file| file.relative_path != "precompiled.rsblob"
+                    && file.category() == CategoryId::PrecompiledScript)
+                .count(),
+            0
+        );
     }
 }
