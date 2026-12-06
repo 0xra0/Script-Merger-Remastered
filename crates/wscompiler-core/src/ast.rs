@@ -7,8 +7,8 @@ use crate::script_blob::ScriptDefault;
 use serde::{Deserialize, Serialize};
 use std::hash::{Hash, Hasher};
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct TypeRef {
     pub name: String,
     pub args: Vec<TypeRef>,
@@ -30,8 +30,8 @@ impl TypeRef {
     }
 }
 
-#[serde(tag = "Kind", content = "Value", rename_all = "PascalCase")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(tag = "Kind", content = "Value", rename_all = "PascalCase")]
 pub enum Visibility {
     #[default]
     Default,
@@ -40,8 +40,8 @@ pub enum Visibility {
     Private,
 }
 
-#[serde(tag = "Kind", content = "Value", rename_all = "PascalCase")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(tag = "Kind", content = "Value", rename_all = "PascalCase")]
 pub enum AnnotationKind {
     AddField,
     AddMethod,
@@ -51,8 +51,8 @@ pub enum AnnotationKind {
 
 /// Annotation identity intentionally ignores the diagnostic line number,
 /// matching the custom equality implementation in the C# record.
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct Annotation {
     pub kind: AnnotationKind,
     pub class: Option<String>,
@@ -80,8 +80,8 @@ impl Hash for Annotation {
     }
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct FieldSpecifiers {
     pub visibility: Visibility,
     pub is_import: bool,
@@ -92,8 +92,8 @@ pub struct FieldSpecifiers {
     pub is_optional: bool,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct FieldDecl {
     pub names: Vec<String>,
     pub type_ref: TypeRef,
@@ -106,8 +106,8 @@ pub struct FieldDecl {
     pub binding: Option<String>,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct FunctionSpecifiers {
     pub visibility: Visibility,
     pub is_import: bool,
@@ -129,8 +129,8 @@ impl FunctionSpecifiers {
     }
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct Param {
     pub name: String,
     pub type_ref: TypeRef,
@@ -138,8 +138,8 @@ pub struct Param {
     pub is_optional: bool,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct FunctionDecl {
     pub name: String,
     pub specifiers: FunctionSpecifiers,
@@ -152,15 +152,15 @@ pub struct FunctionDecl {
     pub uses_wrapped_method: bool,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct DefaultAssignment {
     pub field: String,
     pub value: Expr,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct ClassDecl {
     pub name: String,
     pub line: i32,
@@ -225,16 +225,16 @@ impl ClassDecl {
     }
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct EnumDecl {
     pub name: String,
     pub members: Vec<(String, Option<i64>)>,
     pub lines: Vec<i32>,
 }
 
-#[serde(tag = "Kind", content = "Value", rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "Kind", content = "Value", rename_all = "PascalCase")]
 pub enum Item {
     ClassItem(ClassDecl),
     EnumItem(EnumDecl),
@@ -242,8 +242,8 @@ pub enum Item {
     FieldItem(FieldDecl),
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct SourceFile {
     pub path: String,
     pub items: Vec<Item>,
@@ -258,15 +258,15 @@ impl SourceFile {
     }
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct Stmt {
     pub kind: StmtKind,
     pub line: i32,
 }
 
-#[serde(tag = "Kind", content = "Value", rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "Kind", content = "Value", rename_all = "PascalCase")]
 pub enum StmtKind {
     VarStmt(FieldDecl),
     ExprStmt(Expr),
@@ -301,23 +301,23 @@ pub enum StmtKind {
     EmptyStmt,
 }
 
-#[serde(tag = "Kind", content = "Value", rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "Kind", content = "Value", rename_all = "PascalCase")]
 pub enum SwitchItem {
     CaseItem(Expr),
     DefaultItem,
     StmtItem(Stmt),
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct Expr {
     pub kind: ExprKind,
     pub line: i32,
 }
 
-#[serde(tag = "Kind", content = "Value", rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "Kind", content = "Value", rename_all = "PascalCase")]
 pub enum ExprKind {
     IntLit(i64),
     FloatLit {

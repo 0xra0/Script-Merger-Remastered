@@ -1038,6 +1038,7 @@ fn new_manifest_id() -> String {
 mod tests {
     use super::*;
     use crate::merge_plan::PlannedFile;
+    use serde_json::Value;
     use wscompiler_core::recovery::write_source;
     use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
     use wscompiler_core::ast::{EnumDecl, Item};
@@ -1313,7 +1314,7 @@ mod tests {
         assert_eq!(first, second);
         assert_eq!(first.count, 1);
 
-        let moved = input.with_read_path(root.join("moved.ws").to_string_lossy());
+        let moved = input.clone().with_read_path(root.join("moved.ws").to_string_lossy());
         assert!(describe_vanilla_baseline(&vanilla, &[moved], &mods)
             .unwrap()
             .is_none());

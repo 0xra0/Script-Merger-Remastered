@@ -45,16 +45,16 @@ impl MergeModule {
     }
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct MergeOption {
     pub id: String,
     pub mod_name: String,
     pub source: String,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct MergeConflict {
     pub key: String,
     pub options: Vec<MergeOption>,
@@ -63,46 +63,46 @@ pub struct MergeConflict {
     pub inputs: Option<Vec<MergeOption>>,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct MergeChoice {
     pub option: String,
     pub edited_source: Option<String>,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct MergeNotice {
     pub code: String,
     pub subject: String,
     pub mods: Vec<String>,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct MergeWrapper {
     pub id: String,
     pub target: String,
     pub mod_name: String,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct MergeEdge {
     pub consumer: String,
     pub provider: String,
     pub symbol: String,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct MergeSourceFile {
     pub mod_name: String,
     pub path: String,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct PlannedFile {
     pub path: String,
     pub items: Vec<Item>,
@@ -116,8 +116,8 @@ impl PlannedFile {
     }
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct MergePlan {
     pub files: Vec<PlannedFile>,
     pub conflicts: Vec<MergeConflict>,

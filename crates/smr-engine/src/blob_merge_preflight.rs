@@ -486,7 +486,16 @@ fn cache_key(fingerprint: &str, selection: &[String]) -> String {
             .cmp(&right.to_ascii_lowercase())
             .then_with(|| left.cmp(right))
     });
-    format!("{fingerprint}\n{}", names.join("\n"))
+    // Mod names are matched case-insensitively everywhere else, so the cache
+    // key must not depend on the casing used by the caller's selection.
+    format!(
+        "{fingerprint}\n{}",
+        names
+            .iter()
+            .map(|name| name.to_ascii_lowercase())
+            .collect::<Vec<_>>()
+            .join("\n")
+    )
 }
 
 fn distinct_ignore_ascii_case(values: &[String]) -> Vec<String> {

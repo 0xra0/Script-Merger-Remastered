@@ -63,16 +63,16 @@ pub struct ScriptFunction {
     pub class: Option<String>,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct ScriptDefault {
     pub property: String,
     pub value: String,
     pub children: Vec<ScriptDefaultNode>,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct ScriptDefaultNode {
     pub key: String,
     pub value: String,

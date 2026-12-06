@@ -490,6 +490,11 @@ mod tests {
             input(&loose_file),
         ];
         let baseline = baseline(&vanilla, &inputs, &mods);
+        // Suppressed and moved inputs no longer exist at their vanilla
+        // locations by the time the baseline is checked; Matches requires the
+        // discovered vanilla file list to equal the recorded baseline count.
+        fs::remove_file(&suppressed_file).unwrap();
+        fs::remove_file(&moved_file).unwrap();
         let inventory = root.join("state").join("MergeInventory.xml");
 
         let compacted = compact_inputs(&baseline, &inputs, Some(&inventory)).unwrap();

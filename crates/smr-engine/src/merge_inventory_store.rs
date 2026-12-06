@@ -12,8 +12,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::merge_inventory::{
-    InventoryFileHash, InventoryMerge, InventoryXmlError, MergeInventorySnapshot,
+    local_name, InventoryFileHash, InventoryMerge, InventoryXmlError, MergeInventorySnapshot,
 };
+use quick_xml::events::Event;
+use quick_xml::Reader;
 
 static NEXT_TEMPORARY_ID: AtomicU64 = AtomicU64::new(0);
 
@@ -273,32 +275,34 @@ pub fn source_hash_file(path: impl AsRef<Path>) -> io::Result<String> {
 }
 
 impl MergeInventorySnapshot {
-    /// Serialize the inventory using the original XmlSerializer field order:
-    /// RelativePath, IncludedMod*, BundleName, MergedModName, BlobMergeId.
+    /// Serialize the inventory exactly like the C# `XmlSerializer` default
+    /// output: an XML declaration, two-space indentation with every element on
+    /// its own line, attributes in class order, `<X />` for empty values and a
+    /// re-indented BlobMergeState subtree. Custom root namespace declarations
+    /// are dropped because the object model does not carry them, matching C#.
     /// BlobMergeState is appended after the Merge records.
     pub fn to_xml(&self) -> Result<Vec<u8>, InventoryXmlError> {
         if self.blob_merge_state_present && self.blob_merge_state_xml.is_none() {
             return Err(InventoryXmlError::InvalidBlobMergeState);
         }
 
-        let mut output = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
+        let newline = if cfg!(windows) { "\r\n" } else { "\n" };
+        let mut output = String::new();
+        output.push_str("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
+        output.push_str(newline);
         output.push_str("<MergeInventory");
-
-        let mut namespaces = self.root_xmlns.clone();
-        ensure_namespace(&mut namespaces, "xmlns:xsi", XSI_NAMESPACE);
-        ensure_namespace(&mut namespaces, "xmlns:xsd", XSD_NAMESPACE);
-
-        for (name, value) in namespaces {
-            append_xml_attribute(&mut output, &name, &value)?;
-        }
+        append_xml_attribute(&mut output, "xmlns:xsi", XSI_NAMESPACE)?;
+        append_xml_attribute(&mut output, "xmlns:xsd", XSD_NAMESPACE)?;
         output.push('>');
 
         for merge in &self.merges {
-            output.push_str("<Merge>");
-            append_element(&mut output, "RelativePath", &merge.relative_path)?;
+            output.push_str(newline);
+            output.push_str("  <Merge>");
+            append_indented_element(&mut output, newline, 2, "RelativePath", &merge.relative_path)?;
 
             for source in &merge.mods {
-                output.push_str("<IncludedMod");
+                output.push_str(newline);
+                output.push_str("    <IncludedMod");
                 append_optional_attribute(&mut output, "Hash", source.hash.as_deref())?;
                 append_optional_attribute(
                     &mut output,
@@ -318,18 +322,23 @@ impl MergeInventorySnapshot {
                 append_optional_attribute(&mut output, "Origin", source.origin.as_deref())?;
                 append_xml_attribute(&mut output, "ModIoId", &source.mod_io_id.to_string())?;
                 output.push('>');
-                append_xml_text(&mut output, &source.name)?;
-                output.push_str("</IncludedMod>");
+                if source.name.is_empty() {
+                    output.push_str(" />");
+                } else {
+                    append_xml_text(&mut output, &source.name)?;
+                    output.push_str("</IncludedMod>");
+                }
             }
 
             if let Some(bundle_name) = merge.bundle_name.as_deref() {
-                append_element(&mut output, "BundleName", bundle_name)?;
+                append_indented_element(&mut output, newline, 2, "BundleName", bundle_name)?;
             }
-            append_element(&mut output, "MergedModName", &merge.merged_mod_name)?;
+            append_indented_element(&mut output, newline, 2, "MergedModName", &merge.merged_mod_name)?;
             if let Some(blob_merge_id) = merge.blob_merge_id.as_deref() {
-                append_element(&mut output, "BlobMergeId", blob_merge_id)?;
+                append_indented_element(&mut output, newline, 2, "BlobMergeId", blob_merge_id)?;
             }
-            output.push_str("</Merge>");
+            output.push_str(newline);
+            output.push_str("  </Merge>");
         }
 
         if let Some(state) = self.blob_merge_state_xml.as_deref() {
@@ -343,37 +352,181 @@ impl MergeInventorySnapshot {
             if !parsed.blob_merge_state_present {
                 return Err(InventoryXmlError::InvalidBlobMergeState);
             }
-            std::str::from_utf8(state)
-                .map_err(|_| InventoryXmlError::InvalidBlobMergeState)?;
-            output.push_str(
-                std::str::from_utf8(state)
-                    .map_err(|_| InventoryXmlError::InvalidBlobMergeState)?,
-            );
+            // The C# XmlSerializer parses BlobMergeState into an XmlElement and
+            // re-emits it through the indented writer, so byte-preserving the
+            // original subtree would not match the reference output. Re-emit it
+            // with the same indentation rules instead.
+            output.push_str(newline);
+            output.push_str("  ");
+            append_indented_subtree(&mut output, newline, 1, state)?;
         }
 
+        output.push_str(newline);
         output.push_str("</MergeInventory>");
         Ok(output.into_bytes())
     }
 }
 
-fn ensure_namespace(namespaces: &mut Vec<(String, String)>, name: &str, value: &str) {
-    if !namespaces.iter().any(|(existing, _)| existing == name) {
-        namespaces.push((name.to_owned(), value.to_owned()));
-    }
-}
-
-fn append_element(
+/// Append one element with inline text, indented on its own line. An empty
+/// value becomes the self-closing `<Name />` form used by `XmlSerializer`.
+fn append_indented_element(
     output: &mut String,
+    newline: &str,
+    depth: usize,
     name: &str,
     value: &str,
 ) -> Result<(), InventoryXmlError> {
+    output.push_str(newline);
+    push_indent(output, depth);
     output.push('<');
     output.push_str(name);
+    if value.is_empty() {
+        output.push_str(" />");
+        return Ok(());
+    }
     output.push('>');
     append_xml_text(output, value)?;
     output.push_str("</");
     output.push_str(name);
     output.push('>');
+    Ok(())
+}
+
+fn push_indent(output: &mut String, depth: usize) {
+    for _ in 0..depth {
+        output.push_str("  ");
+    }
+}
+
+/// Re-emit an opaque XML subtree with `XmlSerializer` indentation: elements
+/// start on their own line unless text precedes them, an element that directly
+/// contains text closes inline, and whitespace-only text between elements is
+/// replaced by the indentation.
+fn append_indented_subtree(
+    output: &mut String,
+    newline: &str,
+    depth: usize,
+    bytes: &[u8],
+) -> Result<(), InventoryXmlError> {
+    let mut reader = Reader::from_reader(bytes);
+    reader.config_mut().trim_text(false);
+    // The subtree is validated by the caller through `from_xml`; tolerate
+    // unclosed documents here only if they cannot occur after validation.
+    let mut has_content_at_depth: Vec<bool> = Vec::new();
+    let mut pending_indent = false;
+    let mut current_depth = depth;
+    loop {
+        let event = match reader.read_event() {
+            Ok(event) => event,
+            Err(error) => return Err(InventoryXmlError::Xml(error.to_string())),
+        };
+        match event {
+            Event::Start(start) => {
+                if pending_indent {
+                    output.push_str(newline);
+                    push_indent(output, current_depth);
+                }
+                output.push('<');
+                output.push_str(&local_name(start.name().as_ref()));
+                for attribute in start.attributes().with_checks(false) {
+                    let attribute =
+                        attribute.map_err(|error| InventoryXmlError::Xml(error.to_string()))?;
+                    output.push(' ');
+                    output.push_str(&local_name(attribute.key.as_ref()));
+                    output.push_str("=\"");
+                    let value = attribute.decoded_and_normalized_value(
+                        quick_xml::XmlVersion::Explicit1_0,
+                        reader.decoder(),
+                    );
+                    match value {
+                        Ok(value) => {
+                            append_xml_attribute_value(output, &value)?;
+                        }
+                        Err(_) => {
+                            // Keep the raw escaped bytes when re-decoding is
+                            // not possible; the caller validated the subtree.
+                            let raw = attribute.value;
+                            output.push_str(&String::from_utf8_lossy(&raw));
+                        }
+                    }
+                    output.push('"');
+                }
+                output.push('>');
+                has_content_at_depth.push(false);
+                pending_indent = true;
+                current_depth += 1;
+            }
+            Event::Empty(start) => {
+                if pending_indent {
+                    output.push_str(newline);
+                    push_indent(output, current_depth);
+                }
+                output.push('<');
+                output.push_str(&local_name(start.name().as_ref()));
+                for attribute in start.attributes().with_checks(false) {
+                    let attribute =
+                        attribute.map_err(|error| InventoryXmlError::Xml(error.to_string()))?;
+                    output.push(' ');
+                    output.push_str(&local_name(attribute.key.as_ref()));
+                    output.push_str("=\"");
+                    let raw = attribute.value;
+                    output.push_str(&String::from_utf8_lossy(&raw));
+                    output.push('"');
+                }
+                output.push_str(" />");
+                pending_indent = true;
+            }
+            Event::Text(text) => {
+                let raw = match text.xml_content(quick_xml::XmlVersion::Explicit1_0) {
+                    Ok(value) => value,
+                    Err(_) => return Err(InventoryXmlError::InvalidBlobMergeState),
+                };
+                let raw = raw.as_ref();
+                if raw.chars().any(|character| !character.is_whitespace()) {
+                    append_xml_text(output, raw)?;
+                    if let Some(flag) = has_content_at_depth.last_mut() {
+                        *flag = true;
+                    }
+                    pending_indent = false;
+                }
+            }
+            Event::End(end) => {
+                current_depth = current_depth.saturating_sub(1);
+                let contains_text = has_content_at_depth.pop().unwrap_or(false);
+                if contains_text {
+                    output.push_str("</");
+                    output.push_str(&local_name(end.name().as_ref()));
+                    output.push('>');
+                } else {
+                    output.push_str(newline);
+                    push_indent(output, current_depth);
+                    output.push_str("</");
+                    output.push_str(&local_name(end.name().as_ref()));
+                    output.push('>');
+                }
+                pending_indent = true;
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+fn append_xml_attribute_value(output: &mut String, value: &str) -> Result<(), InventoryXmlError> {
+    for character in value.chars() {
+        validate_xml_character(character)?;
+        match character {
+            '&' => output.push_str("&amp;"),
+            '<' => output.push_str("&lt;"),
+            '>' => output.push_str("&gt;"),
+            '"' => output.push_str("&quot;"),
+            '\t' => output.push_str("&#x9;"),
+            '\n' => output.push_str("&#xA;"),
+            '\r' => output.push_str("&#xD;"),
+            value => output.push(value),
+        }
+    }
     Ok(())
 }
 
@@ -624,7 +777,10 @@ mod tests {
         let restored = MergeInventorySnapshot::from_xml(&serialized).unwrap();
 
         assert_eq!(restored.merges, inventory.merges);
-        assert_eq!(restored.blob_merge_state_xml, inventory.blob_merge_state_xml);
+        // The state subtree is re-indented like the C# XmlSerializer, so the
+        // raw bytes change; re-serializing the restored snapshot must be
+        // byte-stable though.
+        assert_eq!(restored.to_xml().unwrap(), inventory.to_xml().unwrap());
         assert!(restored.blob_merge_state_present);
         assert_eq!(restored.merges[0].mods[0].mod_io_id, 42);
         assert_eq!(restored.merges[0].mods[0].name, "Source&Mod");
@@ -667,14 +823,16 @@ mod tests {
 
         let bytes = fs::read(&path).unwrap();
         let text = String::from_utf8(bytes).unwrap();
-        assert!(text.starts_with("<?xml version=\"1.0\" encoding=\"utf-8\"?><MergeInventory"));
+        assert!(text.starts_with("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<MergeInventory"));
         assert!(text.contains("<IncludedMod"));
         assert!(text.contains("ModIoId=\"42\""));
         assert!(text.contains("<BlobMergeState>"));
 
         let restored = store.read();
         assert_eq!(restored.merges, inventory.merges);
-        assert_eq!(restored.blob_merge_state_xml, inventory.blob_merge_state_xml);
+        // The saved state subtree is re-indented by the serializer; the
+        // re-serialized bytes must stay stable across a save/read cycle.
+        assert_eq!(restored.to_xml().unwrap(), inventory.to_xml().unwrap());
         assert!(!path.with_file_name("MergeInventory.xml.bak").exists());
 
         fs::remove_dir_all(root).unwrap();

@@ -6,7 +6,7 @@
 //! expansion, stable keys and display-path projection. It deliberately does
 //! not scan the filesystem or mutate mod files.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::blob_merge_check_cache::{BlobMergeReadiness, DeferredText};
 
@@ -668,7 +668,7 @@ fn relative_path(base: &str, target: &str) -> String {
     let base = split_rooted_path(base);
     let target = split_rooted_path(target);
     if !base.0.eq_ignore_ascii_case(&target.0) {
-        return normalize_path(target_path_original(target.0, target.1));
+        return normalize_path(&target_path_original(target.0, target.1));
     }
 
     let mut common = 0;
@@ -1055,7 +1055,7 @@ mod tests {
     fn linked_group_uses_symbol_specific_outputs_and_vanilla_paths() {
         let value = file("Functions\\A", &["A", "B"]);
         let mut readiness = ready(&["A", "B"], &["merged/out.ws", "merged/other.ws"]);
-        readiness.symbol_outputs = Some(HashMap::from([(
+        readiness.symbol_outputs = Some(BTreeMap::from([(
             "FUNCTIONS\\A".to_owned(),
             vec!["merged/out.ws".to_owned()],
         )]));

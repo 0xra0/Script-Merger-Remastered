@@ -304,7 +304,7 @@ impl XmlNode {
     }
 }
 
-fn local_name(bytes: &[u8]) -> String {
+pub(crate) fn local_name(bytes: &[u8]) -> String {
     let decoded = String::from_utf8_lossy(bytes);
     decoded.rsplit(':').next().unwrap_or_default().to_owned()
 }
@@ -877,6 +877,10 @@ mod tests {
             vec![
                 "modConfigured/content/extra.xml".to_owned(),
                 "modConfigured/content/scripts/orphan.ws".to_owned(),
+                // The SAMPLE script record belongs to modOwned and its blob merge
+                // maps to content/scripts/scripts/owned.ws there (C# ModFilePath),
+                // so this copy under modConfigured is genuinely unowned.
+                "modConfigured/content/scripts/owned.ws".to_owned(),
                 "modzzSMR_MergedCompiled/content/precompiled.rsblob".to_owned(),
             ]
         );

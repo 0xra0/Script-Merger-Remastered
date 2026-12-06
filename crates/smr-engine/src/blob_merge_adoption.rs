@@ -12,7 +12,6 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use wscompiler_core::ast::SourceFile;
-
 use crate::merge_build::{hash_file, safe_path, MergeBuildError, MergeInputFile};
 use crate::merge_inventory::{InventoryMerge, InventoryMergeKind, MergeInventorySnapshot};
 use crate::merge_plan::{item_key, MergeModule, MergePlan, PlannedFile};
@@ -385,13 +384,24 @@ mod tests {
         for entry in entries {
             xml.push_str("<Merge><RelativePath>");
             xml.push_str(&entry.relative_path);
-            xml.push_str("</RelativePath><MergedModName>");
+            xml.push_str("</RelativePath>");
+            if let Some(bundle_name) = &entry.bundle_name {
+                xml.push_str("<BundleName>");
+                xml.push_str(bundle_name);
+                xml.push_str("</BundleName>");
+            }
+            xml.push_str("<MergedModName>");
             xml.push_str(&entry.merged_mod_name);
             xml.push_str("</MergedModName>");
             for source in &entry.mods {
                 xml.push_str("<IncludedMod>");
                 xml.push_str(&source.name);
                 xml.push_str("</IncludedMod>");
+            }
+            if let Some(blob_merge_id) = &entry.blob_merge_id {
+                xml.push_str("<BlobMergeId>");
+                xml.push_str(blob_merge_id);
+                xml.push_str("</BlobMergeId>");
             }
             xml.push_str("</Merge>");
         }

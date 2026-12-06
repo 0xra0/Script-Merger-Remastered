@@ -24,8 +24,8 @@ static NEXT_TEMPORARY_ID: AtomicU64 = AtomicU64::new(1);
 
 /// A deferred UI message is persisted as data so it can be translated again
 /// when the readiness result is displayed in another language.
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct DeferredText {
     pub text: String,
     #[serde(default)]
@@ -53,8 +53,8 @@ impl DeferredText {
 }
 
 /// Result of checking whether a selected blob merge can be prepared.
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct BlobMergeReadiness {
     pub available: bool,
     #[serde(default)]
@@ -120,8 +120,8 @@ impl BlobMergeReadiness {
 }
 
 /// A source snapshot used by the global check cache and by individual scopes.
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct SavedBlobMergeSource {
     pub identity: String,
     pub inputs: Vec<MergeInputFile>,
@@ -130,8 +130,8 @@ pub struct SavedBlobMergeSource {
 
 /// Selection-specific inputs that determine whether a cached readiness result
 /// is still safe to reuse.
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct SavedBlobMergeScope {
     pub dependencies: MergeDependencyScope,
     pub settings_mods: Vec<String>,
@@ -144,8 +144,8 @@ pub struct SavedBlobMergeScope {
 }
 
 /// Persisted readiness results for one Mods directory and inventory.
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct SavedBlobMergeChecks {
     pub identity: String,
     pub fingerprint: String,
@@ -380,8 +380,8 @@ pub struct BlobMergeCheckCache {
     stats: BlobMergeCheckCacheStats,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 struct CacheEnvelope {
     version: u32,
     engine: String,

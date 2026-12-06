@@ -56,8 +56,8 @@ impl BlobBodyComparisonRequest {
     }
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct MergeBodyComparison {
     /// Canonical identity of the original function declaration.
     pub input: String,

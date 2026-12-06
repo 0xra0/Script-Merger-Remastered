@@ -564,8 +564,7 @@ fn read_compressed_payload(path: &Path) -> io::Result<Option<Vec<u8>>> {
     input.read_exact(&mut expected)?;
     let mut decoder = GzDecoder::new(input);
     let mut payload = Vec::new();
-    decoder
-        .by_ref()
+    std::io::Read::by_ref(&mut decoder)
         .take((MAXIMUM_SAVED_PLAN_BYTES + 1) as u64)
         .read_to_end(&mut payload)?;
     if payload.len() > MAXIMUM_SAVED_PLAN_BYTES || Sha256::digest(&payload)[..] != expected[..] {

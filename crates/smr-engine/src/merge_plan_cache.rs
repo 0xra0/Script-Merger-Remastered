@@ -14,16 +14,16 @@ use sha2::{Digest, Sha256};
 use crate::blob_merging::MergeBodyComparison;
 use crate::merge_plan::{MergePlan, MergeSourceFile, PlannedFile};
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct SavedBodyComparison {
     pub key: String,
     pub mod_name: String,
     pub value: MergeBodyComparison,
 }
 
-#[serde(rename_all = "PascalCase")]
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct MergeDependencyScope {
     pub mods: Vec<String>,
     pub changed_names: Vec<String>,
