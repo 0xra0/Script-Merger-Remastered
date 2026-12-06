@@ -12,7 +12,7 @@
 //! entry points. The mutating `Apply`/`Restore`/recovery half follows once
 //! these foundations are verified.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
@@ -1453,13 +1453,13 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    fn unique_root(tag: &str) -> PathBuf {
+    pub(super) fn unique_root(tag: &str) -> PathBuf {
         static NEXT_ID: AtomicUsize = AtomicUsize::new(0);
         let id = NEXT_ID.fetch_add(1, Ordering::SeqCst);
         std::env::temp_dir().join(format!("smr-txn-{tag}-{}-{id}", std::process::id()))
     }
 
-    fn valid_manifest(mods_root: &str) -> BlobMergeManifest {
+    pub(super) fn valid_manifest(mods_root: &str) -> BlobMergeManifest {
         BlobMergeManifest {
             id: "0123456789abcdef0123456789abcdef".to_owned(),
             mods_root: mods_root.to_owned(),
@@ -1806,6 +1806,1191 @@ mod tests {
             storage_directory(base.join("state.json").to_str().unwrap()),
             base
         );
+        let _ = std::fs::remove_dir_all(&base);
+    }
+}
+
+/// Inventory reconciliation callback: given the current inventory bytes (or
+/// `None`) and the merge id, produce the restored inventory bytes (or `None`
+/// to delete it).
+pub type ReconcileInventory<'a> = &'a dyn Fn(Option<&[u8]>, &str) -> Option<Vec<u8>>;
+
+fn move_file_no_replace(source: &Path, target: &Path) -> Result<(), TransactionError> {
+    if target.exists() {
+        return Err(io_error(format!(
+            "File exists: {}",
+            target.to_string_lossy()
+        )));
+    }
+    std::fs::rename(source, target).map_err(|error| io_error(error.to_string()))
+}
+
+fn text_bytes(text: &str) -> Vec<u8> {
+    // UTF-8 without a byte order mark, like `new UTF8Encoding(false)`.
+    text.as_bytes().to_vec()
+}
+
+/// `PreserveWorkspace` (from `BlobMergeUpdate.cs`): an edited generated file
+/// may contain work worth keeping, so the workspace is copied into storage.
+fn preserve_workspace(
+    source: Option<&str>,
+    state_file: &str,
+    id: &str,
+) -> Result<Option<Vec<MergeOutputFile>>, TransactionError> {
+    let Some(source) = source else {
+        return Ok(None);
+    };
+    let target = workspace_path(state_file, id);
+
+    if target.is_dir() {
+        return Err(io_error("The merge source workspace already exists."));
+    }
+
+    let mut files = Vec::new();
+    for path in files_without_links(Path::new(source))? {
+        let relative = relative_to_root(source, &path.to_string_lossy())
+            .ok_or_else(|| io_error("The workspace escapes its root.".to_owned()))?;
+        let destination =
+            safe_path(&target, &relative).map_err(|error| io_error(error.to_string()))?;
+        if let Some(parent) = destination.parent() {
+            std::fs::create_dir_all(parent).map_err(|error| io_error(error.to_string()))?;
+        }
+        std::fs::copy(&path, &destination).map_err(|error| io_error(error.to_string()))?;
+        let hash = hash_file(&destination).map_err(|error| io_error(error.to_string()))?;
+        files.push(MergeOutputFile {
+            path: relative,
+            sha256: hash,
+            mods: None,
+        });
+    }
+
+    Ok(Some(files))
+}
+
+fn current_hash(path: &str) -> Option<String> {
+    if Path::new(path).is_file() {
+        hash_file(Path::new(path)).ok()
+    } else {
+        None
+    }
+}
+
+/// `Apply`: check that the inputs, outputs and settings still match the plan
+/// before applying it, then make the changes with a saved journal so an
+/// interruption can be rolled back.
+#[allow(clippy::too_many_arguments)]
+pub fn apply(
+    candidate: &str,
+    mods_root: &str,
+    state_file: &str,
+    settings_path: Option<&str>,
+    updated_settings: Option<&str>,
+    inventory: Option<&MergeInventoryChange>,
+    workspace_directory: Option<&str>,
+) -> Result<AppliedBlobMerge, TransactionError> {
+    if uses_inventory(state_file)
+        && !inventory
+            .map(|change| paths_equal_ignore_case(state_file, &change.path))
+            .unwrap_or(false)
+    {
+        return Err(invalid_data(
+            "Embedded recovery state must use the same merge inventory.",
+        ));
+    }
+
+    if has_state(state_file) {
+        return Err(io_error(
+            "Restore the existing managed merge before applying another.".to_owned(),
+        ));
+    }
+
+    let journal = format!("{state_file}.pending");
+    if Path::new(&journal).exists() {
+        return Err(io_error(format!(
+            "An interrupted merge needs recovery: {journal}"
+        )));
+    }
+
+    let manifest_bytes = std::fs::read(Path::new(candidate).join("merge.json"))
+        .map_err(|error| invalid_data(format!("Missing merge manifest: {error}")))?;
+    let manifest: BlobMergeManifest = serde_json::from_slice(&manifest_bytes)
+        .map_err(|error| invalid_data(format!("Missing merge manifest: {error}")))?;
+    validate(&manifest)?;
+
+    if !paths_equal_ignore_case(mods_root, &manifest.mods_root) {
+        return Err(invalid_data(
+            "The candidate belongs to a different Mods folder.",
+        ));
+    }
+
+    crate::merge_build::verify_inputs(&manifest.inputs)
+        .map_err(|error| io_error(error.to_string()))?;
+
+    for mod_name in &manifest.mods {
+        let content = safe_path(Path::new(mods_root), format!("{mod_name}/content"))
+            .map_err(|error| io_error(error.to_string()))?;
+        let expected = script_inputs(&manifest, &content.to_string_lossy())?;
+
+        if expected
+            .values()
+            .any(|input| is_precompiled_blob(&input.path))
+            && content.is_dir()
+            && files_without_links(&content)?.iter().any(|path| {
+                let text = path.to_string_lossy().into_owned();
+                is_script(&text) && !expected.contains_key(&full_path_text(&text))
+            })
+        {
+            return Err(io_error(format!(
+                "New source was installed; rescan before applying: {mod_name}"
+            )));
+        }
+    }
+
+    for input in suppressed(&manifest) {
+        let suppressed_path = input.suppressed_path.as_deref().unwrap_or_default();
+        if Path::new(suppressed_path).exists() || Path::new(suppressed_path).is_dir() {
+            return Err(io_error(format!(
+                "A disabled-source backup already exists: {suppressed_path}"
+            )));
+        }
+    }
+
+    for output in &manifest.outputs {
+        let source = safe_path(Path::new(candidate), &output.path)
+            .map_err(|error| io_error(error.to_string()))?;
+        let source_text = source.to_string_lossy().into_owned();
+
+        if !source.is_file() || !matches(&source_text, &output.sha256) {
+            return Err(io_error("Candidate output changed.".to_owned()));
+        }
+    }
+
+    for name in [&manifest.loose_mod, &manifest.compiled_mod] {
+        if manifest.shared_loose_folder && *name == manifest.loose_mod {
+            continue;
+        }
+
+        let folder =
+            safe_path(Path::new(mods_root), name).map_err(|error| io_error(error.to_string()))?;
+        if folder.exists() {
+            return Err(io_error(format!(
+                "An output mod folder already exists: {name}"
+            )));
+        }
+    }
+
+    for output in &manifest.outputs {
+        let target = safe_path(Path::new(mods_root), &output.path)
+            .map_err(|error| io_error(error.to_string()))?;
+        if target.exists() {
+            return Err(io_error(format!(
+                "A merged output already exists; preserve or remove its existing merge first: {}",
+                output.path
+            )));
+        }
+    }
+
+    if manifest.shared_loose_folder && inventory.is_none() {
+        return Err(TransactionError::InvalidOperation(
+            "Shared output requires its normal merge inventory update.".to_owned(),
+        ));
+    }
+
+    let mut sidecar: Option<MergeSidecarState> = None;
+    if let Some(change) = inventory {
+        let path_text = full_path_text(&change.path);
+        let matching: Vec<&MergeInputFile> = manifest
+            .inputs
+            .iter()
+            .filter(|input| {
+                input.path.eq_ignore_ascii_case(&path_text) && input.suppressed_path.is_none()
+            })
+            .collect();
+
+        if matching.len() != 1
+            || matching[0].sha256 != change.expected_hash.as_deref().unwrap_or("")
+        {
+            return Err(io_error(
+                "The merge inventory was not part of the reviewed inputs.".to_owned(),
+            ));
+        }
+
+        let original = if Path::new(&path_text).is_file() {
+            Some(std::fs::read(&path_text).map_err(|error| io_error(error.to_string()))?)
+        } else {
+            None
+        };
+
+        let original_hash = original.as_ref().map(|bytes| hash_bytes(bytes));
+        if original_hash.as_deref() != change.expected_hash.as_deref() {
+            return Err(io_error(
+                "The merge inventory changed; rebuild the candidate.".to_owned(),
+            ));
+        }
+
+        let applied_hash = if uses_inventory(state_file) {
+            inventory_digest(&change.content)?
+        } else {
+            hash_bytes(&change.content)
+        };
+        sidecar = Some(MergeSidecarState {
+            path: path_text,
+            previous: original,
+            applied_hash,
+        });
+    }
+
+    let previous = settings_path
+        .filter(|path| Path::new(path).is_file())
+        .map(|path| std::fs::read(path).map_err(|error| io_error(error.to_string())))
+        .transpose()?;
+    let previous_hash = previous.as_ref().map(|bytes| hash_bytes(bytes));
+
+    if manifest.settings_sha256.as_deref() != previous_hash.as_deref() {
+        return Err(io_error(
+            "Load order changed; rebuild the candidate.".to_owned(),
+        ));
+    }
+
+    if manifest.compiled_priority.is_some()
+        && (settings_path.is_none() || updated_settings.is_none())
+    {
+        return Err(TransactionError::InvalidOperation(
+            "Compiled output requires the reviewed load-order update.".to_owned(),
+        ));
+    }
+
+    let updated = updated_settings.map(text_bytes);
+    let applied = AppliedBlobMerge {
+        applied_settings_hash: if settings_path.is_some() {
+            match &updated {
+                Some(bytes) => Some(hash_bytes(bytes)),
+                None => previous_hash.clone(),
+            }
+        } else {
+            None
+        },
+        settings_path: settings_path.map(full_path_text),
+        inventory: sidecar,
+        created_directories: Some(missing_output_directories(&manifest)),
+        workspace: preserve_workspace(workspace_directory, state_file, &manifest.id)?,
+        restored_outputs: None,
+        inventory_embedded: uses_inventory(state_file),
+        manifest,
+        previous_settings: previous,
+    };
+
+    if let Some(parent) = Path::new(state_file).parent() {
+        std::fs::create_dir_all(parent).map_err(|error| io_error(error.to_string()))?;
+    }
+
+    // Save the journal before changing installed files so an interrupted
+    // apply can be recovered.
+    let journal_bytes =
+        serde_json::to_vec(&applied).map_err(|error| invalid_data(error.to_string()))?;
+    write_atomic(&journal, &journal_bytes, false)?;
+
+    let mut moved: Vec<MergeInputFile> = Vec::new();
+    let mut copied: Vec<String> = Vec::new();
+    let mut settings_changed = false;
+    let mut inventory_changed = false;
+
+    let result = apply_changes(
+        &applied,
+        mods_root,
+        candidate,
+        state_file,
+        settings_path,
+        inventory,
+        &updated,
+        &mut moved,
+        &mut copied,
+        &mut settings_changed,
+        &mut inventory_changed,
+    );
+
+    if let Err(error) = result {
+        // Undo only the changes made by this attempt, in reverse order.
+        for path in copied.iter().rev() {
+            let _ = std::fs::remove_file(path);
+        }
+
+        for output in &applied.manifest.outputs {
+            let temporary = safe_path(Path::new(mods_root), &output.path)
+                .map(|target| {
+                    format!(
+                        "{}.smr-writing-{}",
+                        target.to_string_lossy(),
+                        applied.manifest.id
+                    )
+                })
+                .ok();
+            if let Some(temporary) = temporary {
+                let _ = std::fs::remove_file(temporary);
+            }
+        }
+
+        for input in moved.iter().rev() {
+            let _ = std::fs::rename(
+                Path::new(input.suppressed_path.as_deref().unwrap_or_default()),
+                Path::new(&input.path),
+            );
+        }
+
+        if settings_changed {
+            let _ = restore_settings(&applied, settings_path);
+        }
+
+        if inventory_changed {
+            let _ = restore_inventory(&applied, None);
+        }
+
+        let _ = remove_empty_outputs(&applied.manifest, applied.created_directories.as_deref());
+        let _ = std::fs::remove_file(&journal);
+        cleanup_workspace(&applied, state_file);
+        return Err(error);
+    }
+
+    // The saved state proves apply finished. Recovery can remove a leftover
+    // journal later.
+    let _ = std::fs::remove_file(&journal);
+
+    Ok(applied)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn apply_changes(
+    applied: &AppliedBlobMerge,
+    mods_root: &str,
+    candidate: &str,
+    state_file: &str,
+    settings_path: Option<&str>,
+    inventory: Option<&MergeInventoryChange>,
+    updated: &Option<Vec<u8>>,
+    moved: &mut Vec<MergeInputFile>,
+    copied: &mut Vec<String>,
+    settings_changed: &mut bool,
+    inventory_changed: &mut bool,
+) -> Result<(), TransactionError> {
+    let manifest = &applied.manifest;
+
+    for input in suppressed(manifest) {
+        if !matches(&input.path, &input.sha256) {
+            return Err(io_error(format!(
+                "Source changed during apply: {}",
+                input.path
+            )));
+        }
+
+        move_file_no_replace(
+            Path::new(&input.path),
+            Path::new(input.suppressed_path.as_deref().unwrap_or_default()),
+        )?;
+        moved.push(input);
+    }
+
+    for output in &manifest.outputs {
+        let target = safe_path(Path::new(mods_root), &output.path)
+            .map_err(|error| io_error(error.to_string()))?;
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent).map_err(|error| io_error(error.to_string()))?;
+        }
+        let temporary = format!("{}.smr-writing-{}", target.to_string_lossy(), manifest.id);
+        let temporary_path = Path::new(&temporary);
+
+        let source = safe_path(Path::new(candidate), &output.path)
+            .map_err(|error| io_error(error.to_string()))?;
+        std::fs::copy(&source, temporary_path).map_err(|error| io_error(error.to_string()))?;
+
+        let temporary_hash =
+            hash_file(temporary_path).map_err(|error| io_error(error.to_string()))?;
+        if !temporary_hash.eq_ignore_ascii_case(&output.sha256) {
+            return Err(io_error(
+                "Candidate output changed during apply.".to_owned(),
+            ));
+        }
+
+        move_file_no_replace(temporary_path, &target)?;
+        copied.push(target.to_string_lossy().into_owned());
+    }
+
+    if let (Some(settings_path), Some(bytes)) = (settings_path, updated) {
+        let current_hash = current_hash(settings_path);
+        if current_hash.as_deref() != previous_settings_hash(applied).as_deref() {
+            return Err(io_error("Load order changed during apply.".to_owned()));
+        }
+
+        if let Some(parent) = Path::new(settings_path).parent() {
+            std::fs::create_dir_all(parent).map_err(|error| io_error(error.to_string()))?;
+        }
+        write_atomic(settings_path, bytes, true)?;
+        *settings_changed = true;
+    }
+
+    if let (Some(sidecar), Some(change)) = (applied.inventory.as_ref(), inventory) {
+        let current_hash = current_hash(&sidecar.path);
+        if current_hash.as_deref() != change.expected_hash.as_deref() {
+            return Err(io_error(
+                "The merge inventory changed during apply.".to_owned(),
+            ));
+        }
+
+        if let Some(parent) = Path::new(&sidecar.path).parent() {
+            std::fs::create_dir_all(parent).map_err(|error| io_error(error.to_string()))?;
+        }
+        let bytes = if uses_inventory(state_file) {
+            set_inventory_state(&change.content, Some(applied))?
+        } else {
+            change.content.clone()
+        };
+        write_atomic(&sidecar.path, &bytes, true)?;
+        *inventory_changed = true;
+    }
+
+    if !uses_inventory(state_file) {
+        let state_bytes =
+            serde_json::to_vec_pretty(applied).map_err(|error| invalid_data(error.to_string()))?;
+        write_atomic(state_file, &state_bytes, false)?;
+    }
+
+    Ok(())
+}
+
+fn previous_settings_hash(applied: &AppliedBlobMerge) -> Option<String> {
+    applied
+        .previous_settings
+        .as_ref()
+        .map(|bytes| hash_bytes(bytes))
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct InventoryRestore {
+    expected_hash: Option<String>,
+    bytes: Option<Vec<u8>>,
+}
+
+/// `RestoreSettings`: if the user has since edited `mods.settings`, remove
+/// only this merge's sections and preserve their other changes.
+fn restore_settings(
+    applied: &AppliedBlobMerge,
+    settings_path: Option<&str>,
+) -> Result<(), TransactionError> {
+    let Some(settings_path) = settings_path else {
+        return Ok(());
+    };
+    let Some(applied_hash) = &applied.applied_settings_hash else {
+        return Ok(());
+    };
+
+    if Path::new(settings_path).is_file() && matches(settings_path, applied_hash) {
+        match &applied.previous_settings {
+            None => {
+                std::fs::remove_file(settings_path).map_err(|error| io_error(error.to_string()))?;
+            }
+            Some(previous) => {
+                if !matches(settings_path, &hash_bytes(previous)) {
+                    write_atomic(settings_path, previous, true)?;
+                }
+            }
+        }
+    } else if Path::new(settings_path).is_file() {
+        let current =
+            std::fs::read_to_string(settings_path).map_err(|error| io_error(error.to_string()))?;
+        let changed = strip_settings_sections(&current, &owned_settings(applied));
+
+        if changed != current {
+            write_atomic(settings_path, &text_bytes(&changed), true)?;
+        }
+    }
+
+    Ok(())
+}
+
+/// Remove `[mod]` sections for the owned mods, preserving everything else.
+/// This mirrors the C# `(?ms)^[ \t]*\[(mod)\][^\r\n]*(?:\r?\n|$).*?(?=^[ \t]*\[|\z)`
+/// replacement with line-based logic (the Rust `regex` crate does not support
+/// lookaheads).
+fn strip_settings_sections(text: &str, owned: &[String]) -> String {
+    if owned.is_empty() {
+        return text.to_owned();
+    }
+
+    let mut result = String::with_capacity(text.len());
+    let mut skipping: Option<String> = None;
+
+    for line in split_lines_with_endings(text) {
+        let trimmed = line.trim_start_matches([' ', '\t']);
+        let is_header = trimmed.starts_with('[');
+
+        match &skipping {
+            Some(current) => {
+                if is_header {
+                    if let Some(next) = owned
+                        .iter()
+                        .find(|owned| trimmed.starts_with(&format!("[{owned}]")))
+                    {
+                        skipping = Some((*next).clone());
+                    } else {
+                        skipping = None;
+                        result.push_str(line);
+                    }
+                }
+                // Content lines of the removed section are dropped.
+            }
+            None => {
+                if is_header {
+                    if let Some(next) = owned
+                        .iter()
+                        .find(|owned| trimmed.starts_with(&format!("[{owned}]")))
+                    {
+                        skipping = Some((*next).clone());
+                        continue;
+                    }
+                }
+                result.push_str(line);
+            }
+        }
+    }
+
+    result
+}
+
+fn split_lines_with_endings(text: &str) -> Vec<&str> {
+    let mut lines = Vec::new();
+    let mut start = 0usize;
+
+    for (index, byte) in text.bytes().enumerate() {
+        if byte == b'\n' {
+            lines.push(&text[start..=index]);
+            start = index + 1;
+        }
+    }
+    if start < text.len() {
+        lines.push(&text[start..]);
+    }
+
+    lines
+}
+
+/// `RestoreInventory`.
+fn restore_inventory(
+    applied: &AppliedBlobMerge,
+    reconcile: Option<ReconcileInventory<'_>>,
+) -> Result<(), TransactionError> {
+    let restore = prepare_inventory_restore(applied, reconcile)?;
+    write_inventory_restore(applied, restore)
+}
+
+/// Use the saved inventory only if it is still unchanged. Otherwise remove
+/// this merge from the current records through the caller's reconciliation
+/// step, preserving other merges.
+fn prepare_inventory_restore(
+    applied: &AppliedBlobMerge,
+    reconcile: Option<ReconcileInventory<'_>>,
+) -> Result<Option<InventoryRestore>, TransactionError> {
+    let Some(sidecar) = &applied.inventory else {
+        return Ok(None);
+    };
+
+    let current = if Path::new(&sidecar.path).is_file() {
+        Some(std::fs::read(&sidecar.path).map_err(|error| io_error(error.to_string()))?)
+    } else {
+        None
+    };
+    let hash = current.as_ref().map(|bytes| hash_bytes(bytes));
+    let embedded = applied.inventory_embedded
+        && current.as_ref().is_some_and(|bytes| {
+            inventory_document_events(bytes)
+                .map(|(events, root)| events.iter().any(|event| is_state_event(event, &root)))
+                .unwrap_or(false)
+        });
+
+    let restored: Option<Vec<u8>> = if hash.as_deref() == Some(sidecar.applied_hash.as_str())
+        || embedded
+            && current
+                .as_ref()
+                .and_then(|bytes| inventory_digest(bytes).ok())
+                .as_deref()
+                == Some(sidecar.applied_hash.as_str())
+    {
+        sidecar.previous.clone()
+    } else if sidecar
+        .previous
+        .as_ref()
+        .is_some_and(|bytes| hash.as_deref() == Some(hash_bytes(bytes).as_str()))
+    {
+        current
+    } else if let Some(reconcile) = reconcile {
+        reconcile(current.as_deref(), &applied.manifest.id)
+    } else {
+        return Err(io_error(
+            "The normal merge inventory changed during rollback.".to_owned(),
+        ));
+    };
+
+    Ok(Some(InventoryRestore {
+        expected_hash: hash,
+        bytes: restored,
+    }))
+}
+
+fn write_inventory_restore(
+    applied: &AppliedBlobMerge,
+    restore: Option<InventoryRestore>,
+) -> Result<(), TransactionError> {
+    let (Some(sidecar), Some(restore)) = (&applied.inventory, restore) else {
+        return Ok(());
+    };
+
+    let hash = current_hash(&sidecar.path);
+    if hash.as_deref() != restore.expected_hash.as_deref() {
+        return Err(io_error(
+            "The normal merge inventory changed during restore.".to_owned(),
+        ));
+    }
+
+    match restore.bytes {
+        None => {
+            if Path::new(&sidecar.path).is_file() {
+                std::fs::remove_file(&sidecar.path).map_err(|error| io_error(error.to_string()))?;
+            }
+        }
+        Some(bytes) => {
+            if hash.as_deref() != Some(hash_bytes(&bytes).as_str()) {
+                write_atomic(&sidecar.path, &bytes, true)?;
+            }
+        }
+    }
+
+    Ok(())
+}
+
+/// `RecoverInterrupted`: a pending journal with matching saved state means
+/// apply finished. Otherwise recover its unfinished changes. Conflicting
+/// saved state requires intervention; it cannot establish which operation
+/// owns the files.
+pub fn recover_interrupted(
+    state_file: &str,
+    settings_path: Option<&str>,
+    expected_mods_root: Option<&str>,
+    reconcile_inventory: Option<ReconcileInventory<'_>>,
+    expected_inventory_path: Option<&str>,
+) -> Result<(), TransactionError> {
+    if Path::new(&format!("{state_file}.update")).is_file() {
+        return Err(io_error(
+            "An interrupted update needs recovery; update recovery is a later porting task."
+                .to_owned(),
+        ));
+    }
+
+    let journal = format!("{state_file}.pending");
+    let pending = read(&journal)?;
+    check_root(&pending.manifest, expected_mods_root)?;
+    check_inventory(&pending, expected_inventory_path)?;
+
+    if has_state(state_file) {
+        if read(state_file)?.manifest.id != pending.manifest.id {
+            return Err(io_error(
+                "Interrupted and active merges do not match.".to_owned(),
+            ));
+        }
+
+        std::fs::remove_file(&journal).map_err(|error| io_error(error.to_string()))?;
+        return Ok(());
+    }
+
+    restore_state(
+        &pending,
+        &journal,
+        settings_path,
+        true,
+        reconcile_inventory,
+        &[],
+        &HashMap::new(),
+    )
+}
+
+/// `Restore`: backups from removed mods must also be removed, or restoration
+/// would reinstall those mods.
+#[allow(clippy::too_many_arguments)]
+pub fn restore(
+    state_file: &str,
+    settings_path: Option<&str>,
+    expected_mods_root: Option<&str>,
+    reconcile_inventory: Option<ReconcileInventory<'_>>,
+    expected_inventory_path: Option<&str>,
+    removed_mods: &[String],
+    approved_edited_outputs: &HashMap<String, String>,
+) -> Result<(), TransactionError> {
+    let applied = read(state_file)?;
+    check_root(&applied.manifest, expected_mods_root)?;
+    check_inventory(&applied, expected_inventory_path)?;
+    restore_state(
+        &applied,
+        state_file,
+        settings_path,
+        false,
+        reconcile_inventory,
+        removed_mods,
+        approved_edited_outputs,
+    )
+}
+
+fn lookup_ignore_case<'a>(map: &'a HashMap<String, String>, key: &str) -> Option<&'a String> {
+    map.iter()
+        .find(|(existing, _)| existing.eq_ignore_ascii_case(key))
+        .map(|(_, value)| value)
+}
+
+/// Do not restore old backups over updated mods. Validate backups and the
+/// inventory before changing files; edited outputs require approval for their
+/// current contents.
+#[allow(clippy::too_many_arguments)]
+fn restore_state(
+    applied: &AppliedBlobMerge,
+    state_file: &str,
+    settings_path: Option<&str>,
+    interrupted: bool,
+    reconcile_inventory: Option<ReconcileInventory<'_>>,
+    removed_mods: &[String],
+    approved_edited_outputs: &HashMap<String, String>,
+) -> Result<(), TransactionError> {
+    let manifest = &applied.manifest;
+    validate(manifest)?;
+
+    // Source folders may have been renamed since the merge, usually by
+    // disabling them with a prefix.
+    let source_folders =
+        MergeSourceLocations::find(manifest).map_err(|error| io_error(error.to_string()))?;
+    let locate = |path: &str| -> Result<String, TransactionError> {
+        Ok(source_folders
+            .path_for(Path::new(&manifest.mods_root), Path::new(path))
+            .map_err(|error| io_error(error.to_string()))?
+            .to_string_lossy()
+            .into_owned())
+    };
+
+    if let Some(applied_settings) = &applied.settings_path {
+        let settings_full = settings_path.map(full_path_text);
+        let matches_settings = settings_full
+            .as_deref()
+            .is_some_and(|full| paths_equal_ignore_case(applied_settings, full));
+        if !matches_settings {
+            return Err(io_error(
+                "The saved merge belongs to a different game Documents folder.".to_owned(),
+            ));
+        }
+    }
+
+    let mut updated_mods: Vec<String> = removed_mods.to_vec();
+
+    for mod_name in &manifest.mods {
+        let content = safe_path(
+            Path::new(&manifest.mods_root),
+            format!("{mod_name}/content"),
+        )
+        .map_err(|error| io_error(error.to_string()))?;
+        let current_content = locate(&content.to_string_lossy())?;
+
+        if !Path::new(&current_content).is_dir() {
+            updated_mods.push(mod_name.clone());
+            continue;
+        }
+
+        let expected = script_inputs(manifest, &current_content)?;
+        let whole_blob = expected
+            .values()
+            .any(|input| is_precompiled_blob(&input.path));
+
+        for path in files_without_links(Path::new(&current_content))? {
+            let path_text = path.to_string_lossy().into_owned();
+            if !is_script(&path_text) {
+                continue;
+            }
+
+            let relative = relative_to_root(&current_content, &path_text)
+                .ok_or_else(|| io_error("Unable to relativize a managed source.".to_owned()))?;
+            let original_path = Path::new(&content)
+                .join(relative.replace('/', std::path::MAIN_SEPARATOR_STR))
+                .to_string_lossy()
+                .into_owned();
+
+            let Some(original) = expected.get(&full_path_text(&original_path)) else {
+                if whole_blob {
+                    updated_mods.push(mod_name.clone());
+                }
+                continue;
+            };
+
+            if !matches(&path_text, &original.sha256)
+                || original.suppressed_path.is_some()
+                    && Path::new(&locate(
+                        original.suppressed_path.as_deref().unwrap_or_default(),
+                    )?)
+                    .exists()
+            {
+                updated_mods.push(mod_name.clone());
+            }
+        }
+
+        if expected.values().any(|input| {
+            input.suppressed_path.is_none()
+                && !matches(&locate(&input.path).unwrap_or_default(), &input.sha256)
+        }) {
+            updated_mods.push(mod_name.clone());
+        }
+
+        if expected.values().any(|input| {
+            input.suppressed_path.is_some()
+                && !Path::new(&locate(&input.path).unwrap_or_default()).exists()
+                && !Path::new(
+                    &locate(input.suppressed_path.as_deref().unwrap_or_default())
+                        .unwrap_or_default(),
+                )
+                .exists()
+        }) {
+            updated_mods.push(mod_name.clone());
+        }
+    }
+
+    for input in suppressed(manifest) {
+        let current = locate(&input.path)?;
+        let suppressed_path = locate(input.suppressed_path.as_deref().unwrap_or_default())?;
+
+        if Path::new(&suppressed_path).is_file() && !matches(&suppressed_path, &input.sha256) {
+            return Err(io_error(format!(
+                "Source backup changed; automatic restore is unsafe: {suppressed_path}"
+            )));
+        }
+        let _ = current;
+    }
+
+    let edited: BTreeMap<String, String> = find_edited_outputs(manifest)
+        .into_iter()
+        .filter(|(path, hash)| {
+            lookup_ignore_case(approved_edited_outputs, path)
+                .is_none_or(|approved| approved != hash)
+        })
+        .collect();
+
+    if !edited.is_empty() {
+        return Err(TransactionError::EditedOutputs(edited));
+    }
+
+    for original in applied.restored_outputs.iter().flatten() {
+        let storage = safe_path(storage_directory(state_file), &original.storage_path)
+            .map_err(|error| io_error(error.to_string()))?;
+        if !matches(&storage.to_string_lossy(), &original.sha256) {
+            return Err(io_error(
+                "An adopted merge recovery copy is missing or changed.".to_owned(),
+            ));
+        }
+    }
+
+    // Resolve inventory conflicts before making any file changes.
+    let inventory_restore = prepare_inventory_restore(applied, reconcile_inventory)?;
+
+    for input in suppressed(manifest) {
+        let target = locate(&input.path)?;
+        let suppressed_path = locate(input.suppressed_path.as_deref().unwrap_or_default())?;
+
+        if !Path::new(&suppressed_path).is_file() {
+            continue;
+        }
+
+        let mod_name = relative_to_root(&manifest.mods_root, &input.path)
+            .unwrap_or_default()
+            .split('/')
+            .next()
+            .unwrap_or_default()
+            .to_owned();
+
+        if Path::new(&target).exists() || mod_is_updated(&updated_mods, &mod_name) {
+            std::fs::remove_file(&suppressed_path).map_err(|error| io_error(error.to_string()))?;
+        } else {
+            if let Some(parent) = Path::new(&target).parent() {
+                std::fs::create_dir_all(parent).map_err(|error| io_error(error.to_string()))?;
+            }
+            move_file_no_replace(Path::new(&suppressed_path), Path::new(&target))?;
+        }
+    }
+
+    for output in &manifest.outputs {
+        let path = safe_path(Path::new(&manifest.mods_root), &output.path)
+            .map_err(|error| io_error(error.to_string()))?;
+        let original = applied
+            .restored_outputs
+            .iter()
+            .flatten()
+            .find(|candidate| candidate.path.eq_ignore_ascii_case(&output.path));
+
+        if let Some(original) = original {
+            let source = safe_path(storage_directory(state_file), &original.storage_path)
+                .map_err(|error| io_error(error.to_string()))?;
+            if !matches(&source.to_string_lossy(), &original.sha256) {
+                return Err(io_error(
+                    "An adopted merge recovery copy is missing or changed.".to_owned(),
+                ));
+            }
+
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent).map_err(|error| io_error(error.to_string()))?;
+            }
+            let bytes = std::fs::read(&source).map_err(|error| io_error(error.to_string()))?;
+            write_atomic(&path.to_string_lossy(), &bytes, true)?;
+        } else if path.exists() {
+            std::fs::remove_file(&path).map_err(|error| io_error(error.to_string()))?;
+        }
+
+        let temporary = format!("{}.smr-writing-{}", path.to_string_lossy(), manifest.id);
+        if Path::new(&temporary).exists() {
+            std::fs::remove_file(&temporary).map_err(|error| io_error(error.to_string()))?;
+        }
+    }
+
+    remove_empty_outputs(manifest, applied.created_directories.as_deref())?;
+    restore_settings(applied, settings_path)?;
+    write_inventory_restore(applied, inventory_restore)?;
+
+    if !uses_inventory(state_file) && Path::new(state_file).is_file() {
+        std::fs::remove_file(state_file).map_err(|error| io_error(error.to_string()))?;
+    }
+
+    cleanup_workspace(applied, state_file);
+    cleanup_adopted_outputs(applied, state_file, &[]);
+    let _ = interrupted;
+
+    Ok(())
+}
+
+fn mod_is_updated(updated_mods: &[String], mod_name: &str) -> bool {
+    updated_mods
+        .iter()
+        .any(|candidate| candidate.eq_ignore_ascii_case(mod_name))
+}
+
+#[cfg(test)]
+mod apply_tests {
+    use super::tests::unique_root;
+    use super::*;
+
+    fn output_content(index: usize) -> Vec<u8> {
+        format!("merged-output-{index}").into_bytes()
+    }
+
+    fn write_candidate(base: &Path, manifest: &BlobMergeManifest) -> PathBuf {
+        let candidate = base.join("candidate");
+        std::fs::create_dir_all(&candidate).unwrap();
+        for (index, output) in manifest.outputs.iter().enumerate() {
+            let path = candidate.join(output.path.replace('\\', "/"));
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, output_content(index)).unwrap();
+        }
+        let manifest_json = serde_json::to_string_pretty(manifest).unwrap();
+        std::fs::write(candidate.join("merge.json"), manifest_json).unwrap();
+        candidate
+    }
+
+    fn prepared_manifest(mods_root: &str) -> BlobMergeManifest {
+        let mut manifest = super::tests::valid_manifest(mods_root);
+        // Inputs must exist on disk with matching hashes.
+        for (index, input) in manifest.inputs.iter_mut().enumerate() {
+            let bytes = format!("source-{index}").into_bytes();
+            input.sha256 = hash_bytes(&bytes);
+            let path = Path::new(&input.path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, &bytes).unwrap();
+        }
+        for (index, output) in manifest.outputs.iter_mut().enumerate() {
+            output.sha256 = hash_bytes(&output_content(index));
+        }
+        manifest
+    }
+
+    #[test]
+    fn apply_moves_sources_and_writes_outputs_with_rollback() {
+        let base = unique_root("apply");
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        let mods_root = base.to_string_lossy().into_owned();
+
+        let manifest = prepared_manifest(&mods_root);
+        let candidate = write_candidate(&base, &manifest);
+        let state = base.join("state.json");
+
+        let applied = apply(
+            candidate.to_str().unwrap(),
+            &mods_root,
+            state.to_str().unwrap(),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+
+        // The suppressed backup exists and the source is gone.
+        assert!(!Path::new(&manifest.inputs[0].path).exists());
+        assert!(Path::new(manifest.inputs[0].suppressed_path.as_deref().unwrap()).is_file());
+        // Outputs are in place with matching hashes.
+        for output in &manifest.outputs {
+            let path = base.join(output.path.replace('\\', "/"));
+            assert!(path.is_file(), "output written: {}", output.path);
+            assert_eq!(
+                hash_file(&path).unwrap().to_ascii_uppercase(),
+                output.sha256
+            );
+        }
+        // The state file exists and the journal is gone.
+        assert!(state.is_file());
+        assert!(!Path::new(&format!("{}.pending", state.to_string_lossy())).exists());
+        assert!(inspect(&applied, Some(&mods_root)).unwrap().is_empty());
+
+        // Applying again without restoring is refused.
+        let error = apply(
+            candidate.to_str().unwrap(),
+            &mods_root,
+            state.to_str().unwrap(),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap_err();
+        assert_eq!(
+            error.message(),
+            "Restore the existing managed merge before applying another."
+        );
+
+        // Restore puts everything back.
+        restore(
+            state.to_str().unwrap(),
+            None,
+            Some(&mods_root),
+            None,
+            None,
+            &[],
+            &HashMap::new(),
+        )
+        .unwrap();
+        assert!(Path::new(&manifest.inputs[0].path).is_file());
+        assert!(!Path::new(manifest.inputs[0].suppressed_path.as_deref().unwrap()).exists());
+        assert!(!base.join("modLooseOne").exists());
+        assert!(!state.exists());
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn apply_rolls_back_when_an_output_fails_midway() {
+        let base = unique_root("rollback");
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        let mods_root = base.to_string_lossy().into_owned();
+
+        let mut manifest = prepared_manifest(&mods_root);
+        let candidate = write_candidate(&base, &manifest);
+        // Corrupt the second output in the candidate after preparation.
+        let broken = candidate.join(manifest.outputs[1].path.replace('\\', "/"));
+        std::fs::write(&broken, b"corrupted").unwrap();
+        let state = base.join("state.json");
+
+        let error = apply(
+            candidate.to_str().unwrap(),
+            &mods_root,
+            state.to_str().unwrap(),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap_err();
+        assert_eq!(error.message(), "Candidate output changed.");
+
+        // Nothing was left behind: the suppressed input was moved back.
+        assert!(Path::new(&manifest.inputs[0].path).is_file());
+        assert!(!Path::new(manifest.inputs[0].suppressed_path.as_deref().unwrap()).exists());
+        assert!(!base.join("modLooseOne").exists());
+        assert!(!state.exists());
+        assert!(!Path::new(&format!("{}.pending", state.to_string_lossy())).exists());
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn recover_interrupted_rolls_back_a_pending_journal() {
+        let base = unique_root("recover");
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        let mods_root = base.to_string_lossy().into_owned();
+
+        let manifest = prepared_manifest(&mods_root);
+        let candidate = write_candidate(&base, &manifest);
+        let state = base.join("state.json");
+
+        // Simulate an interruption after the journal was saved but before the
+        // changes were made: write the journal by hand.
+        let applied = AppliedBlobMerge {
+            manifest: manifest.clone(),
+            previous_settings: None,
+            applied_settings_hash: None,
+            settings_path: None,
+            inventory: None,
+            created_directories: Some(missing_output_directories(&manifest)),
+            workspace: None,
+            restored_outputs: None,
+            inventory_embedded: false,
+        };
+        let journal = format!("{}.pending", state.to_string_lossy());
+        std::fs::write(&journal, serde_json::to_vec(&applied).unwrap()).unwrap();
+
+        recover_interrupted(state.to_str().unwrap(), None, Some(&mods_root), None, None).unwrap();
+        assert!(!Path::new(&journal).exists());
+        assert!(Path::new(&manifest.inputs[0].path).is_file());
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn settings_restore_removes_only_owned_sections() {
+        let base = unique_root("settings");
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        let mods_root = base.to_string_lossy().into_owned();
+
+        let manifest = super::tests::valid_manifest(&mods_root);
+        let applied = AppliedBlobMerge {
+            manifest: manifest.clone(),
+            previous_settings: None,
+            applied_settings_hash: Some(hash_bytes(b"applied")),
+            settings_path: Some(base.join("mods.settings").to_string_lossy().into_owned()),
+            inventory: None,
+            created_directories: None,
+            workspace: None,
+            restored_outputs: None,
+            inventory_embedded: false,
+        };
+
+        // Unchanged settings: the file is deleted because there is no
+        // previous content.
+        let settings = base.join("mods.settings");
+        std::fs::write(&settings, b"applied").unwrap();
+        restore_settings(&applied, Some(settings.to_str().unwrap())).unwrap();
+        assert!(!settings.exists());
+
+        // User edits after the apply: only the owned sections are removed.
+        std::fs::write(
+            &settings,
+            b"[modOther]\nPath=keep\n\n[modLooseOne]\nPath=drop\n\n[modCompiledOne]\nPath=drop\n",
+        )
+        .unwrap();
+        restore_settings(&applied, Some(settings.to_str().unwrap())).unwrap();
+        let text = std::fs::read_to_string(&settings).unwrap();
+        assert!(text.contains("[modOther]"));
+        assert!(text.contains("keep"));
+        assert!(!text.contains("modLooseOne"));
+        assert!(!text.contains("drop"));
+
         let _ = std::fs::remove_dir_all(&base);
     }
 }
