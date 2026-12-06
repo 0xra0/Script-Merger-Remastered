@@ -17,6 +17,56 @@ pub const MOD_SCRIPT_BASE: &str = r"content\scripts";
 /// `GamePaths.InventoryFile`.
 pub const INVENTORY_FILE: &str = "MergeInventory.xml";
 
+/// Resolve a child directory of `parent` by name, tolerating case
+/// differences on case-sensitive filesystems.
+///
+/// The original application runs on Windows, where `Path.Combine` plus
+/// directory lookups treat `DLC` and `dlc` as the same folder. Linux
+/// installations (for example Proton prefixes) frequently use lowercase
+/// names, so this shim performs the case-insensitive lookup the Windows
+/// behavior implies. When no case-insensitive match exists, `None` is
+/// returned and the caller falls back to the exact-name path.
+pub fn resolve_child_directory(parent: &str, name: &str) -> Option<String> {
+    let exact = Path::new(parent).join(name);
+    if exact.is_dir() {
+        return Some(exact.to_string_lossy().into_owned());
+    }
+
+    let Ok(entries) = std::fs::read_dir(parent) else {
+        return None;
+    };
+
+    entries
+        .flatten()
+        .filter(|entry| entry.path().is_dir())
+        .find(|entry| {
+            entry
+                .file_name()
+                .to_str()
+                .is_some_and(|value| value.eq_ignore_ascii_case(name))
+        })
+        .map(|entry| entry.path().to_string_lossy().into_owned())
+}
+
+/// `GamePaths.ModScriptBase` as built by C# `Path.Combine`, which uses the
+/// platform separator. The Windows-shaped constants above are kept for
+/// stored-path semantics such as inventory records.
+pub fn mod_script_base() -> String {
+    Path::new("content")
+        .join("scripts")
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// `GamePaths.VanillaScriptBase` with the same platform behavior.
+pub fn vanilla_script_base() -> String {
+    Path::new("content")
+        .join("content0")
+        .join("scripts")
+        .to_string_lossy()
+        .into_owned()
+}
+
 /// The folder locations used by scans, merges and the inventory.
 ///
 /// The C# class resolves paths through a `Func<string?>` game-directory
@@ -85,8 +135,10 @@ impl GamePaths {
     /// directory nor a game directory is available.
     pub fn mods_directory(&self) -> Option<String> {
         if self.is_mods_directory_derived() {
-            self.game_directory()
-                .map(|game| Path::new(game).join("Mods").to_string_lossy().into_owned())
+            self.game_directory().map(|game| {
+                resolve_child_directory(game, "Mods")
+                    .unwrap_or_else(|| Path::new(game).join("Mods").to_string_lossy().into_owned())
+            })
         } else {
             self.configured_mods_directory.clone()
         }
@@ -97,10 +149,20 @@ impl GamePaths {
         match &self.explicit_scripts_directory {
             Some(explicit) => Some(explicit.clone()),
             None => self.game_directory().map(|game| {
-                Path::new(game)
-                    .join(VANILLA_SCRIPT_BASE)
-                    .to_string_lossy()
-                    .into_owned()
+                resolve_child_directory(game, "content")
+                    .map(|content| {
+                        Path::new(&content)
+                            .join("content0")
+                            .join("scripts")
+                            .to_string_lossy()
+                            .into_owned()
+                    })
+                    .unwrap_or_else(|| {
+                        Path::new(game)
+                            .join(VANILLA_SCRIPT_BASE)
+                            .to_string_lossy()
+                            .into_owned()
+                    })
             }),
         }
     }
@@ -121,8 +183,10 @@ impl GamePaths {
     }
 
     pub fn dlc_directory(&self) -> Option<String> {
-        self.game_directory()
-            .map(|game| Path::new(game).join("DLC").to_string_lossy().into_owned())
+        self.game_directory().map(|game| {
+            resolve_child_directory(game, "DLC")
+                .unwrap_or_else(|| Path::new(game).join("DLC").to_string_lossy().into_owned())
+        })
     }
 
     pub fn bundles_directory(&self) -> Option<String> {

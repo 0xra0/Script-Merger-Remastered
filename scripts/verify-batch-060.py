@@ -61,7 +61,8 @@ for contract in (
 if "pub mod mod_io_discovery;" not in lib or "pub mod game_settings_location;" not in lib:
     raise SystemExit("FAIL: lib.rs does not export the Batch 060 modules")
 
-if not re.search(r"\*\*Current batch:\*\* 060", status):
+current_batch = re.search(r"\*\*Current batch:\*\* (\d+)", status)
+if not current_batch or int(current_batch.group(1)) < 60:
     raise SystemExit("FAIL: PORT_STATUS does not include Batch 060")
 
 ported = re.search(r"Ported source files:\*\* (\d+)", remaining)
@@ -78,7 +79,8 @@ for row in (
 
 if "porting/batches/060.md" not in readme:
     raise SystemExit("FAIL: README-RUST does not index Batch 060")
-if "porting/batches/001.md` through `porting/batches/060.md`" not in porting:
+porting_range = re.search(r"`porting/batches/001\.md` through `porting/batches/(\d+)\.md`", porting)
+if not porting_range or int(porting_range.group(1)) < 60:
     raise SystemExit("FAIL: PORTING.md batch-note range is stale")
 if "scripts/verify-batch-060.py" not in installer:
     raise SystemExit("FAIL: installer does not run the Batch 060 verifier")

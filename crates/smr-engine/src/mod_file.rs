@@ -10,7 +10,7 @@
 use crate::blob_dependency_analysis::BlobModLoadSetting;
 use crate::enum_conflict_analysis::EnumConflictSource;
 use crate::file_hash::FileHash;
-use crate::game_paths::{GamePaths, BUNDLE_BASE, MOD_SCRIPT_BASE};
+use crate::game_paths::{mod_script_base, GamePaths, BUNDLE_BASE};
 use crate::mod_file_categories::{self, CategoryId, ModFileCategory};
 use crate::mod_file_conflict_analysis::{
     analyze_mod_file_conflicts, ModFileConflictInput, ModFileConflictSource,
@@ -485,7 +485,7 @@ impl ModFile {
             }
             CategoryId::Script => Ok(windows_join(&[
                 &source_directory,
-                MOD_SCRIPT_BASE,
+                &mod_script_base(),
                 &self.relative_path,
             ])),
             CategoryId::Xml => Ok(windows_join(&[&source_directory, &self.relative_path])),
@@ -631,8 +631,15 @@ fn path_file_name(path: &str) -> String {
         .to_owned()
 }
 
+/// Build a filesystem path the way C# `Path.Combine` does: segments joined
+/// with the platform separator.
 fn windows_join(parts: &[&str]) -> String {
-    parts.join("\\")
+    use std::path::PathBuf;
+    let mut path = PathBuf::new();
+    for part in parts {
+        path.push(part);
+    }
+    path.to_string_lossy().into_owned()
 }
 
 /// `EnumConflictAnalysis.Sources` projection entry.

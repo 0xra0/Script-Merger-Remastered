@@ -38,6 +38,7 @@ pub mod mod_file;
 pub mod mod_file_categories;
 pub mod mod_file_conflict_analysis;
 pub mod mod_file_descriptions;
+pub mod mod_file_index;
 pub mod mod_file_paths;
 pub mod mod_file_resolution;
 pub mod mod_io_discovery;
