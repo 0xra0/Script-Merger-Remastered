@@ -3,9 +3,9 @@
 This inventory is generated from the uploaded source archive. Eighty-four C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 152 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 97
+**Ported source files:** 98
 **Partial source files:** 21
-**Not-yet-ported source files:** 134
+**Not-yet-ported source files:** 133
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -166,7 +166,7 @@ This inventory is generated from the uploaded source archive. Eighty-four C# fil
 | `src/WitcherScriptMerger.Engine/BlobMerging/RecoveredScriptStore.cs` | 173 | Partial in batch 064; readable exports with ownership metadata, unchanged-export reuse, edited-file preservation and ownership-cache pruning; applied-transaction active-blob resolution pending |
 | `src/WitcherScriptMerger.Engine/Conflicts/ConflictPreparation.cs` | 56 | Not ported |
 | `src/WitcherScriptMerger.Engine/Conflicts/ConflictSearch.cs` | 104 | Not ported |
-| `src/WitcherScriptMerger.Engine/Conflicts/IgnoredConflictStore.cs` | 256 | Not ported |
+| `src/WitcherScriptMerger.Engine/Conflicts/IgnoredConflictStore.cs` | 256 | Ported in batch 073; fingerprinted temporary ignores, permanent wildcard rules, per-game store files, evaluation with partial refreshes and a load-error guard |
 | `src/WitcherScriptMerger.Engine/Extensions.cs` | 43 | Not ported |
 | `src/WitcherScriptMerger.Engine/FileIndex/BlobDependencyAnalyzer.cs` | 271 | Ported in batch 034; conservative unique-provider dependency analysis, loose-source availability, Mod.io/runtime load-order checks and provider-grouped diagnostics; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/BundleListingCache.cs` | 328 | Ported in batch 057; schema-4 cache, native POTATO70 header/table fingerprint, full-file fallback hash, tool fingerprint, path-list integrity and best-effort atomic persistence; differential validation pending |

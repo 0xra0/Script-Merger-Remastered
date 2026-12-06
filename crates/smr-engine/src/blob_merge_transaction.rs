@@ -323,6 +323,11 @@ pub fn collect_files_recursive_public(root: &Path) -> Result<Vec<String>, std::i
     Ok(out)
 }
 
+/// Public read-only view of the normalized full path text.
+pub fn full_path_text_public(path: impl AsRef<Path>) -> String {
+    full_path_text(path)
+}
+
 fn full_path_text(path: impl AsRef<Path>) -> String {
     normalized_full(path).to_string_lossy().replace('\\', "/")
 }
