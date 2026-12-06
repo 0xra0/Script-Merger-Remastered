@@ -35,6 +35,7 @@ pub mod enum_conflict_analysis;
 pub mod file_hash;
 pub mod game_paths;
 pub mod game_settings_location;
+pub mod load_order;
 pub mod loaded_blob_merge;
 pub mod merge_build;
 pub mod merge_dependency_scope;
