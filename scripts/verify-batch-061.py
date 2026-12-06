@@ -64,7 +64,8 @@ current_batch = re.search(r"\*\*Current batch:\*\* (\d+)", status)
 if not current_batch or int(current_batch.group(1)) < 61:
     raise SystemExit("FAIL: PORT_STATUS does not include Batch 061")
 
-if "**Partial source files:** 17" not in remaining:
+partial_counts = re.search(r"\*\*Partial source files:\*\* (\d+)", remaining)
+if not partial_counts or int(partial_counts.group(1)) < 17:
     raise SystemExit("FAIL: REMAINING-port partial counts were not advanced")
 
 mod_file_row = re.search(

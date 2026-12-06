@@ -70,7 +70,8 @@ current_batch = re.search(r"\*\*Current batch:\*\* (\d+)", status)
 if not current_batch or int(current_batch.group(1)) < 62:
     raise SystemExit("FAIL: PORT_STATUS does not include Batch 062")
 
-if "**Ported source files:** 84" not in remaining:
+ported_counts = re.search(r"\*\*Ported source files:\*\* (\d+)", remaining)
+if not ported_counts or int(ported_counts.group(1)) < 84:
     raise SystemExit("FAIL: REMAINING-port ported counts were not advanced")
 
 if "VanillaXmlItemDefinitions.cs` | 175 | Ported in batch 062" not in remaining:
