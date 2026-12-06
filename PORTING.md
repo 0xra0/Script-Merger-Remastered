@@ -76,7 +76,7 @@ until the Rust toolchain is available.
     integrations.
 13. End-to-end parity, Linux/Windows packaging and release validation.
 
-Batch notes: `porting/batches/001.md` through `porting/batches/067.md` record
+Batch notes: `porting/batches/001.md` through `porting/batches/068.md` record
 source coverage, implementation details and outstanding validation for each
 incremental port.
 
