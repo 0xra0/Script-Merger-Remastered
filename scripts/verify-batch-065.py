@@ -99,7 +99,7 @@ if not current_batch or int(current_batch.group(1)) < 65:
 for row, marker in (
     (r"BlobMergeInventoryState\.cs` \| 151 \| Ported in batch 065", "BlobMergeInventoryState"),
     (r"BlobMergeStorage\.cs` \| 90 \| Ported in batch 065", "BlobMergeStorage"),
-    (r"BlobMergeTransaction\.cs` \| 880 \| Partial in batches 065", "BlobMergeTransaction"),
+    (r"BlobMergeTransaction\.cs` \| 880 \| (Partial in batches 065|Ported in batches 065–066)", "BlobMergeTransaction"),
 ):
     if not re.search(row, remaining):
         raise SystemExit(f"FAIL: {marker} inventory row was not updated")
