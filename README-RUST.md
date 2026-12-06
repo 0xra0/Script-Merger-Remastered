@@ -77,6 +77,7 @@ as the behavior and output reference. See:
 - [`porting/batches/067.md`](porting/batches/067.md) — merge replacement journal, `Replace` and `RecoverUpdate`.
 - [`porting/batches/068.md`](porting/batches/068.md) — disabled-script recovery scan, validation log and loaded merge record.
 - [`porting/batches/069.md`](porting/batches/069.md) — merge recipe history (`recipe.json`) with decision and ownership persistence.
+- [`porting/batches/070.md`](porting/batches/070.md) — compiled-output placement and removal grouping.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli

@@ -147,7 +147,7 @@ pub struct BlobDependencyAnalysis {
 
 /// C#-compatible load-order comparison for this dependency report.
 /// Negative means `first` loads before `second`.
-fn compare_runtime_order(
+pub(crate) fn compare_runtime_order(
     first_name: &str,
     first: Option<&BlobModLoadSetting>,
     second_name: &str,

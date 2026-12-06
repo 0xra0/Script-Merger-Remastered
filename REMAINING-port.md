@@ -3,9 +3,9 @@
 This inventory is generated from the uploaded source archive. Eighty-four C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 152 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 93
-**Partial source files:** 19
-**Not-yet-ported source files:** 140
+**Ported source files:** 94
+**Partial source files:** 20
+**Not-yet-ported source files:** 138
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -151,7 +151,7 @@ This inventory is generated from the uploaded source archive. Eighty-four C# fil
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergePlanCache.cs` | 252 | Partial through batch 025; deterministic plan identity, safe in-memory composition, persistent SavedExecutionPlan serialization, global-input/settings/inventory/source/output validation and changed-source relevance checks; live LoadedBlobMerge scanner integration pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergePlanning.cs` | 176 | Partial in batch 020; compiled-function paths, wrapper filtering and monotonic minimal-selection loop; file-index/load-order/recovery integration pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergePreflight.cs` | 885 | Partial in batch 031; resolved-selection failures, output ownership/collision checks, prior compiled-output edit detection and readiness projection; live scanner orchestration and persisted scope validation pending |
-| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeRemoval.cs` | 252 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeRemoval.cs` | 252 | Partial in batch 070; the guarded recipe reader, ownership graph, output-linked groups, removal scoping and output paths; the `Run` orchestration is pending `BlobMergeWorkspace.Load` and `BlobMergeWorkflow` |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeStore.cs` | 70 | Ported in batch 064; inventory/journal detection, storage locations, work directories and the preserved BlobMergeState readers |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeSymbolOutputs.cs` | 52 | Ported in batch 031; complete AST symbol-to-output indexing for classes, fields, nested defaults, functions and enums; differential validation pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeValidation.cs` | 431 | Not ported |
@@ -159,7 +159,7 @@ This inventory is generated from the uploaded source archive. Eighty-four C# fil
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeWorkflow.cs` | 434 | Not ported |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeWorkspace.cs` | 993 | Partial in batch 064; source discovery (conventional and Mod.io blob sources), the diagnostics journal prefix and inspection-failure classification; snapshot loading, planning and the transaction engine pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobPlanningCache.cs` | 58 | Ported in batch 020; comparison/attempt snapshot, restore and deterministic snapshot helpers; differential validation pending |
-| `src/WitcherScriptMerger.Engine/BlobMerging/CompiledOutputPlacement.cs` | 212 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/CompiledOutputPlacement.cs` | 212 | Ported in batch 070; dependency-ordered folder names, numeric priorities with Mod.io provider guards and shared-folder settings generation |
 | `src/WitcherScriptMerger.Engine/BlobMerging/DisabledScriptRecoveryScan.cs` | 89 | Ported in batch 068; owned-copy detection from inventory records and applied transaction state, external-root exclusion, active-copy issues and safe-path validation |
 | `src/WitcherScriptMerger.Engine/BlobMerging/LinkedBlobMergeGroup.cs` | 128 | Ported in batch 032; fixed-point linked groups over shared blobs/source files/outputs, stable selection/layout keys, symbol output mapping and vanilla/DLC display paths; differential validation pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/LoadedBlobMerge.cs` | 43 | Ported in batch 068; the loaded merge record with read-path redirection, retained adoptions, guards and planning cache |
