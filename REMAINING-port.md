@@ -3,9 +3,9 @@
 This inventory is generated from the uploaded source archive. Eighty-four C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 152 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 98
+**Ported source files:** 101
 **Partial source files:** 21
-**Not-yet-ported source files:** 133
+**Not-yet-ported source files:** 130
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -196,15 +196,15 @@ This inventory is generated from the uploaded source archive. Eighty-four C# fil
 | `src/WitcherScriptMerger.Engine/FileIndex/XmlDefinitionOrderDiagnostics.cs` | 98 | Ported in batch 050; exact two-source default/extend input detection, XML policy resolution for definition-order cases, disabled-default and extension-before-default diagnostics, grouped localized reports; runtime differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/XmlEquipmentVariantAnalysis.cs` | 93 | Ported in batch 049; item-category certainty and three-state equipment-rule competition analysis |
 | `src/WitcherScriptMerger.Engine/FileIndex/XmlOverrideConflictAnalyzer.cs` | 1,023 | Partial in batches 049, 051–056; XML source/definition contracts, resource-level `ReadXml` parsing, mounted-DLC/context projection, parameter/tag canonicalization, equipment-rule extraction, per-mod `AggregateSource`, cross-mod whole-definition/parameter conflicts, item/equipment-variant competition rows, XML conflict tooltip/priority explanations and `ReadBundle` dispatch; POTATO70 bundle reading/extraction is ported, while full NFKC/legacy-encoding compatibility and live scanner integration remain pending |
-| `src/WitcherScriptMerger.Engine/GameContent/GamePaths.cs` | 72 | Not ported |
+| `src/WitcherScriptMerger.Engine/GameContent/GamePaths.cs` | 72 | Ported in batch 074 (completed from the earlier WIP data-model commit); resolved installation folders with on-access resolution and Windows separator joins |
 | `src/WitcherScriptMerger.Engine/GameContent/GameSettingsLocation.cs` | 30 | Ported in batch 060; configured path, documents fallback and file-path resolution; differential test pending |
-| `src/WitcherScriptMerger.Engine/GameContent/OfficialGameContent.cs` | 213 | Not ported |
+| `src/WitcherScriptMerger.Engine/GameContent/OfficialGameContent.cs` | 213 | Ported in batch 074 (completed from the earlier WIP data-model commit); official content detection with natural content-folder ordering |
 | `src/WitcherScriptMerger.Engine/IEngineHost.cs` | 37 | Not ported |
 | `src/WitcherScriptMerger.Engine/IEngineSettings.cs` | 8 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inspection/InspectorLaunchContext.cs` | 105 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inspection/InspectorLaunchSnapshot.cs` | 195 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inventory/BundledXmlMergeAdoptionService.cs` | 306 | Not ported |
-| `src/WitcherScriptMerger.Engine/Inventory/FileHash.cs` | 86 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/FileHash.cs` | 86 | Ported in batch 074 (completed from the earlier WIP data-model commit); the IncludedMod record with scan-time scan state |
 | `src/WitcherScriptMerger.Engine/Inventory/FileMerger.cs` | 643 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inventory/IMergePrompts.cs` | 21 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inventory/Merge.cs` | 100 | Not ported |
