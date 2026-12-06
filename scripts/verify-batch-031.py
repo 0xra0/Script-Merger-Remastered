@@ -62,13 +62,11 @@ assert rust.count("#[test]") == 15, "expected fifteen Batch 031 regression tests
 status = (ROOT / "PORT_STATUS.md").read_text(encoding="utf-8")
 remaining = (ROOT / "REMAINING-port.md").read_text(encoding="utf-8")
 note = (ROOT / "porting/batches/031.md").read_text(encoding="utf-8")
-assert "**Current batch:** 031" in status
-assert "**Complete C# source counterparts:** 55 of 252." in status
-assert "**Partial counterparts:** 10." in status
-assert "**Not yet ported:** 187." in status
-assert "**Ported source files:** 55" in remaining
-assert "**Partial source files:** 10" in remaining
-assert "**Not-yet-ported source files:** 187" in remaining
+assert "**Current batch:**" in status, "missing current batch marker"
+# Historical verifiers must remain usable after later batches update the global
+# counts and current-batch marker.
+assert "BlobMergePreflight.cs" in remaining
+assert "BlobMergeSymbolOutputs.cs" in remaining
 assert "BlobMergePreflight.cs" in remaining and "Partial in batch 031" in remaining
 assert "BlobMergeSymbolOutputs.cs" in remaining and "Ported in batch 031" in remaining
 assert "fifteen tests cover" in note.lower()

@@ -68,7 +68,7 @@ until the Rust toolchain is available.
    XML readers.
 7. Mod indexing, load order, script symbol cache and dependency analysis.
 8. XML override conflicts, coverage and diagnostics.
-9. Merge planner, inventory, transactional output and reconciliation (the executable declaration/member planner, related loose-file selection, compile closure and iterative loose-caller inclusion are in Batch 022; verified candidate building is in Batch 023; vanilla baseline persistence is in Batch 024; saved-plan persistence is in Batch 025; a partial persistent readiness-result cache is in Batch 026; a read-only XML inventory projection and safe unregistered-output discovery are in Batch 027; XmlSerializer-shaped inventory writing, BlobMergeState preservation, source-hash backfill and recoverable save are in Batch 028; moved-source resolution and non-mutating lifecycle change detection are in Batch 029; ordinary-merge adoption and ownership/hash guards are in Batch 030; resolved-selection preflight and symbol-output indexing are in Batch 031; live scanner integration, conflict resolution and transaction remain pending).
+9. Merge planner, inventory, transactional output and reconciliation (the executable declaration/member planner, related loose-file selection, compile closure and iterative loose-caller inclusion are in Batch 022; verified candidate building is in Batch 023; vanilla baseline persistence is in Batch 024; saved-plan persistence is in Batch 025; a partial persistent readiness-result cache is in Batch 026; a read-only XML inventory projection and safe unregistered-output discovery are in Batch 027; XmlSerializer-shaped inventory writing, BlobMergeState preservation, source-hash backfill and recoverable save are in Batch 028; moved-source resolution and non-mutating lifecycle change detection are in Batch 029; ordinary-merge adoption and ownership/hash guards are in Batch 030; resolved-selection preflight and symbol-output indexing are in Batch 031; resolved-input conflict selection and fixed-point linked conflict grouping are in Batch 032; live scanner integration, conflict-choice execution and transaction remain pending).
 10. Blob merge preflight, semantic comparison, conflict selection, artifacts,
     workspace lifecycle and recovered-script handling (round-trip-verified method-body comparison, persistent artifacts and compiler-reference discovery are implemented in Batches 018–019; merge-plan contracts and safe cached-plan composition begin in Batch 020; the first executable merge planner is in Batch 022).
 11. Application workflows, settings migration, update checks and external tools.
@@ -76,7 +76,7 @@ until the Rust toolchain is available.
     integrations.
 13. End-to-end parity, Linux/Windows packaging and release validation.
 
-Batch notes: `porting/batches/001.md` through `porting/batches/031.md` record
+Batch notes: `porting/batches/001.md` through `porting/batches/032.md` record
 source coverage, implementation details and outstanding validation for each
 incremental port.
 

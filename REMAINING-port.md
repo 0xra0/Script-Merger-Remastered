@@ -1,11 +1,11 @@
 # Remaining C# to Rust port inventory
 
-This inventory is generated from the uploaded source archive. Fifty-five C# files have source-level Rust counterparts and ten components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 187 C# files have not yet been ported.
+This inventory is generated from the uploaded source archive. Fifty-seven C# files have source-level Rust counterparts and ten components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 185 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 55
+**Ported source files:** 57
 **Partial source files:** 10
-**Not-yet-ported source files:** 187
+**Not-yet-ported source files:** 185
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -139,7 +139,7 @@ This inventory is generated from the uploaded source archive. Fifty-five C# file
 | `src/WitcherScriptMerger/WinRT/WitcherScriptMergerGenericHelpers/GlobalVtableLookup.cs` | 51 | Not ported |
 | `src/WitcherScriptMerger/WinRT/WitcherScriptMergerVtableClasses/WitcherScriptMerger_Forms_MergeReportFormWinRTTypeDetails.cs` | 19 | Not ported |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobBodyComparisons.cs` | 156 | Ported in batches 018–019; round-trip body verification, all-sides publication and persistent artifact cache integration; full merge-plan orchestration pending |
-| `src/WitcherScriptMerger.Engine/BlobMerging/BlobConflictSelection.cs` | 97 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobConflictSelection.cs` | 97 | Ported in batch 032; conventional-source eligibility, required blob selection, same-scan validation, pair/connected selection checks and unchanged-source subset filtering; differential validation pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeAdoption.cs` | 121 | Ported in batch 030; recorded ordinary-merge adoption, output guards and owner restoration; differential validation pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeArtifacts.cs` | 242 | Partial in batch 019; SHA-256/GZip persistent body-comparison artifacts and bounded pruning; generic plan/recovery artifacts pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeBuilder.cs` | 357 | Partial in batch 019; compiler-reference discovery for blobs, disabled sources and retained loose merges; full merge input/build orchestration pending |
@@ -161,7 +161,7 @@ This inventory is generated from the uploaded source archive. Fifty-five C# file
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobPlanningCache.cs` | 58 | Ported in batch 020; comparison/attempt snapshot, restore and deterministic snapshot helpers; differential validation pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/CompiledOutputPlacement.cs` | 212 | Not ported |
 | `src/WitcherScriptMerger.Engine/BlobMerging/DisabledScriptRecoveryScan.cs` | 89 | Not ported |
-| `src/WitcherScriptMerger.Engine/BlobMerging/LinkedBlobMergeGroup.cs` | 128 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/LinkedBlobMergeGroup.cs` | 128 | Ported in batch 032; fixed-point linked groups over shared blobs/source files/outputs, stable selection/layout keys, symbol output mapping and vanilla/DLC display paths; differential validation pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/LoadedBlobMerge.cs` | 43 | Not ported |
 | `src/WitcherScriptMerger.Engine/BlobMerging/RecoveredScriptStore.cs` | 173 | Not ported |
 | `src/WitcherScriptMerger.Engine/Conflicts/ConflictPreparation.cs` | 56 | Not ported |

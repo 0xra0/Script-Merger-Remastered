@@ -39,6 +39,7 @@ as the behavior and output reference. See:
 - [`porting/batches/029.md`](porting/batches/029.md) — moved-source folder resolution and non-mutating blob-merge lifecycle change detection.
 - [`porting/batches/030.md`](porting/batches/030.md) — safe adoption of recorded ordinary script merges into blob-merge plans.
 - [`porting/batches/031.md`](porting/batches/031.md) — resolved-selection preflight checks and complete symbol-output indexing.
+- [`porting/batches/032.md`](porting/batches/032.md) — blob conflict selection and fixed-point linked conflict grouping.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli
@@ -108,3 +109,10 @@ differential validation remain pending.
 ## Blob-merge preflight foundations (Batch 031)
 
 The engine now has a focused readiness evaluator for a resolved merge plan. It applies load-order, source-kind, recovery and inventory failure checks; verifies managed loose-output paths; permits replacement only for prior blob outputs or inventory-owned ordinary merges; records compiled placement presence; and blocks rebuilding when a previously generated compiled blob was edited. `symbol_outputs` maps class/type, state-machine, field, nested-default, method/function and enum symbols to planned output files using the C# symbol-key escaping rules. This is not yet the full `BlobMergePreflight.Scan` implementation: the live file index, `LoadedBlobMerge` loader, connected-source recovery, linked conflict groups and persisted scope-aware cache orchestration remain pending.
+
+
+## Conflict selection and linked groups (Batch 032)
+
+`blob_conflict_selection.rs` ports the source-selection rules over an explicit, UI-independent `BlobConflictFile` projection. It requires an ordinary non-Mod.IO conflict backed by `content/precompiled.rsblob`, prefers priority-conflict blob definitions, checks that a multi-file selection belongs to one scan, expands linked groups before combined inspection, and preserves unselected sources only when readiness proves they are unchanged. The pair-selection fallback accepts the dependency closure from the scanner rather than implementing its own load-order graph.
+
+`LinkedBlobMergeGroup` repeatedly joins conflicts that share compiled blob inputs, loose source files or output paths and re-inspects the combined selection until no more groups join. It also provides stable selection/layout keys, symbol-specific output mapping, vanilla-script-relative display paths (including DLC `content/scripts` fallback), labels and wildcard path matching. The model is not the live file index: scanner integration, C# differential tests and Cargo validation remain pending.

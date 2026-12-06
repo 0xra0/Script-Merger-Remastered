@@ -12,6 +12,7 @@ pub mod blob_merge_check_cache;
 pub mod blob_merge_adoption;
 pub mod blob_merge_lifecycle;
 pub mod blob_merge_preflight;
+pub mod blob_conflict_selection;
 pub mod blob_merge_planning;
 pub mod blob_merging;
 pub mod compiler_references;
@@ -36,6 +37,10 @@ pub use blob_merge_check_cache::{
     BlobMergeCheckCache, BlobMergeCheckCacheStats, BlobMergeCheckValidationContext,
     BlobMergeReadiness, DeferredText, SavedBlobMergeChecks, SavedBlobMergeScope,
     SavedBlobMergeSource,
+};
+pub use blob_conflict_selection::{
+    BlobConflictCategory, BlobConflictFile, BlobConflictSelection, BlobConflictSource,
+    LinkedBlobMergeGroup,
 };
 pub use blob_merge_preflight::{
     symbol_outputs as blob_merge_symbol_outputs, BlobMergePreflight, BlobMergePreflightRequest,
@@ -217,12 +222,12 @@ pub const PORTING_PROGRESS: &[PortingProgress] = &[
     PortingProgress {
         area: PortingArea::MergePlanning,
         state: PortingState::InProgress,
-        summary: "declaration/member conflict planning, explicit choices, wrapper order, typed defaults, recursive loose-caller compile closure, verified candidate building, vanilla baseline persistence, saved-plan persistence, partial blob-readiness cache and read-only inventory output discovery; live scanner integration and full preflight pending",
+        summary: "declaration/member conflict planning, explicit choices, wrapper order, typed defaults, recursive loose-caller compile closure, verified candidate building, vanilla baseline persistence, saved-plan persistence, readiness cache, conflict selection and linked conflict grouping; live scanner integration and full preflight pending",
     },
     PortingProgress {
         area: PortingArea::BlobMerging,
         state: PortingState::InProgress,
-        summary: "round-trip-safe compiled method comparison and persistent readiness-cache contracts are present; read-only inventory discovery is available, while live LoadedBlobMerge scanner integration, preflight, conflict resolution and merge execution remain pending",
+        summary: "round-trip-safe compiled method comparison, persistent readiness cache, resolved-input preflight, conflict selection and linked-group construction are present; live LoadedBlobMerge scanner integration, conflict-choice execution and merge transactions remain pending",
     },
     PortingProgress {
         area: PortingArea::Workflows,
