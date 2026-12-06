@@ -48,7 +48,8 @@ for contract in (
 if "compile_directory" not in index:
     raise SystemExit("FAIL: the semantic tests do not compile real .rsblob bytes")
 
-if not re.search(r"\*\*Current batch:\*\* 063", status):
+current_batch = re.search(r"\*\*Current batch:\*\* (\d+)", status)
+if not current_batch or int(current_batch.group(1)) < 63:
     raise SystemExit("FAIL: PORT_STATUS does not include Batch 063")
 
 mod_file_row = re.search(r"ModFileIndex\.cs` \| 1,200 \| Partial in batches 061–063", remaining)
