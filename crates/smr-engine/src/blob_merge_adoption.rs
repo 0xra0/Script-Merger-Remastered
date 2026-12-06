@@ -11,7 +11,6 @@ use std::fmt;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
-use wscompiler_core::ast::SourceFile;
 use crate::merge_build::{hash_file, safe_path, MergeBuildError, MergeInputFile};
 use crate::merge_inventory::{InventoryMerge, InventoryMergeKind, MergeInventorySnapshot};
 use crate::merge_plan::{item_key, MergeModule, MergePlan, PlannedFile};
@@ -334,7 +333,7 @@ mod tests {
     use super::*;
     use crate::merge_inventory::InventoryFileHash;
     use crate::merge_plan::{MergeSourceFile, MergePlan};
-    use wscompiler_core::ast::{FunctionDecl, FunctionSpecifiers, Item};
+    use wscompiler_core::ast::{SourceFile, FunctionDecl, FunctionSpecifiers, Item};
 
     fn temp_dir(label: &str) -> PathBuf {
         let nonce = std::time::SystemTime::now()
