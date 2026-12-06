@@ -24,3 +24,6 @@ Annotation Inspector is supplied with the runtime release as a separate tool.
 Its source is not included here.
 
 Licensing and attribution are in [COPYING.txt](COPYING.txt) and [Licenses](Licenses).
+
+
+The current port reaches Batch 052. XML override resource parsing is partial; see `PORT_STATUS.md` and `porting/batches/052.md` for exact scope and validation limits.

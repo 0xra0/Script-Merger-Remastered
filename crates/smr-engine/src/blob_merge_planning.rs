@@ -7,6 +7,7 @@
 use std::collections::HashSet;
 
 use crate::merge_plan::MergePlan;
+use crate::script_symbols::{script_symbol_function_key, ScriptSymbolKeyError};
 
 /// Convert compiled `function:Owner.Method` symbols to the same escaped
 /// `Functions\\scope\\name` key used by `ScriptSymbolKey.Function`.
@@ -23,29 +24,16 @@ pub fn compiled_function_paths(plan: &MergePlan) -> HashSet<String> {
             if function.is_empty() {
                 return None;
             }
-            Some(script_symbol_function(scope, function))
+            Some(script_symbol_function(scope, function).ok()?)
         })
         .collect()
 }
 
-pub fn script_symbol_function(scope: &str, name: &str) -> String {
-    let scope = if scope.trim().is_empty() {
-        "Global"
-    } else {
-        scope
-    };
-    format!(
-        "Functions\\{}\\{}",
-        escape_component(scope),
-        escape_component(name)
-    )
-}
-
-fn escape_component(value: &str) -> String {
-    value
-        .replace('%', "%25")
-        .replace('\\', "%5C")
-        .replace('/', "%2F")
+pub fn script_symbol_function(
+    scope: &str,
+    name: &str,
+) -> Result<String, ScriptSymbolKeyError> {
+    script_symbol_function_key(scope, name)
 }
 
 /// A wrapper source after file-index and load-order analysis. `runtime_order`

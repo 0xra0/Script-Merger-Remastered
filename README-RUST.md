@@ -40,6 +40,29 @@ as the behavior and output reference. See:
 - [`porting/batches/030.md`](porting/batches/030.md) — safe adoption of recorded ordinary script merges into blob-merge plans.
 - [`porting/batches/031.md`](porting/batches/031.md) — resolved-selection preflight checks and complete symbol-output indexing.
 - [`porting/batches/032.md`](porting/batches/032.md) — blob conflict selection and fixed-point linked conflict grouping.
+- [`porting/batches/033.md`](porting/batches/033.md) — first executable C# differential-validation harness.
+- [`porting/batches/034.md`](porting/batches/034.md) — compiled-blob dependency analysis and provider-grouped diagnostics.
+- [`porting/batches/035.md`](porting/batches/035.md) — shared script-symbol key generation and semantic flag contracts.
+- [`porting/batches/036.md`](porting/batches/036.md) — scoped field/default members and typed conflict fingerprints.
+- [`porting/batches/037.md`](porting/batches/037.md) — scoped member type resolution across mods and inherited classes.
+- [`porting/batches/038.md`](porting/batches/038.md) — persistent compiled-script symbol cache with source/parser identity, dependency metadata and integrity checks.
+- [`porting/batches/039.md`](porting/batches/039.md) — fast `.rsblob` semantic-symbol and dependency extraction with cache integration.
+- [`porting/batches/040.md`](porting/batches/040.md) — token-based loose WitcherScript symbol/member scanning, annotation classification and vanilla-equivalence fingerprints.
+- [`porting/batches/041.md`](porting/batches/041.md) — loose-script and compiled-blob input selection with `content/precompiled.rsblob` suppression.
+- [`porting/batches/042.md`](porting/batches/042.md) — load-order-aware compiled body and wrapper conflict analysis.
+- [`porting/batches/043.md`](porting/batches/043.md) — compiled enum numeric-collision detection and reporting.
+- [`porting/batches/044.md`](porting/batches/044.md) — file-index category metadata and localization fallbacks.
+- [`porting/batches/045.md`](porting/batches/045.md) — initial ModFile path classification and mod-name extraction.
+- [`porting/batches/046.md`](porting/batches/046.md) — ModFile category selection, bundle ownership and source/vanilla path resolution.
+- [`porting/batches/047.md`](porting/batches/047.md) — load-order-aware ModFile conflict aggregation and display-source selection.
+- [`porting/batches/048.md`](porting/batches/048.md) — precompiled conflict reports for scoped members, blocked wrappers and competing compiled definitions.
+- [`porting/batches/049.md`](porting/batches/049.md) — XML equipment-variant category and rule-interaction analysis.
+- [`porting/batches/050.md`](porting/batches/050.md) — XML item definition-order diagnostics and load-order warnings.
+- [`porting/batches/051.md`](porting/batches/051.md) — general XML override winner policy, external-source uncertainty and pairwise equipment-variant load-order resolution.
+- [`porting/batches/052.md`](porting/batches/052.md) — XML override resource parsing, parameter/tag canonicalization and equipment-rule extraction.
+- [`porting/batches/053.md`](porting/batches/053.md) — per-mod XML declaration aggregation and equipment-variant section semantics.
+- [`porting/batches/054.md`](porting/batches/054.md) — cross-mod XML override conflict rows and item/equipment-variant competition analysis.
+- [`porting/batches/055.md`](porting/batches/055.md) — XML conflict tooltips, variant-pair priority explanations and general XML winner diagnostics.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli
@@ -116,3 +139,23 @@ The engine now has a focused readiness evaluator for a resolved merge plan. It a
 `blob_conflict_selection.rs` ports the source-selection rules over an explicit, UI-independent `BlobConflictFile` projection. It requires an ordinary non-Mod.IO conflict backed by `content/precompiled.rsblob`, prefers priority-conflict blob definitions, checks that a multi-file selection belongs to one scan, expands linked groups before combined inspection, and preserves unselected sources only when readiness proves they are unchanged. The pair-selection fallback accepts the dependency closure from the scanner rather than implementing its own load-order graph.
 
 `LinkedBlobMergeGroup` repeatedly joins conflicts that share compiled blob inputs, loose source files or output paths and re-inspects the combined selection until no more groups join. It also provides stable selection/layout keys, symbol-specific output mapping, vanilla-script-relative display paths (including DLC `content/scripts` fallback), labels and wildcard path matching. The model is not the live file index: scanner integration, C# differential tests and Cargo validation remain pending.
+
+
+## Compiled-blob dependency analysis (Batch 034)
+
+`blob_dependency_analysis.rs` ports `BlobDependencyAnalyzer.Analyze` and `BlobDependencyReport.Format` over scanner-provided blob metadata, semantic symbols, loose-source availability and load-order settings. It preserves conservative handling of unknown/disabled states, duplicate settings (first entry wins with a warning), ambiguous duplicate providers, external/mod.io eligibility, runtime-group ordering, inherited function-name availability and class/type/function report classification. The Rust API returns duplicate-setting warnings alongside dependency issues and formats provider-grouped English fallback diagnostics. It does not parse `.rsblob` files, discover symbols, read load-order files or scan the filesystem; those remain responsibilities of the future file-index adapter. Sixteen regression tests are authored. Cargo and C# differential validation remain pending.
+
+
+## Shared script-symbol contracts (Batch 035)
+
+`crates/smr-engine/src/script_symbols.rs` is the shared implementation of the C# `ScriptSymbolKey` and `ScriptSymbolKind` contracts. It owns the canonical component escaping and validation, function-scope normalization, exact bit assignments and conflict-priority masks. Blob dependency analysis keeps its existing `BlobScriptSymbolKind` public name as an alias, while blob merge planning and symbol-output preflight call the same key builder. The file-index readers, symbol cache and live scanner are still not ported.
+
+
+## Scoped script members (Batch 036)
+
+`crates/smr-engine/src/scoped_script_member.rs` ports `ScopedScriptMember.cs` using the existing compiler AST and default-value converter. It creates one comparable record per non-import field and per binary/source default, preserves state-machine ownership and compiler flags, flattens fully keyed nested defaults, and retains mixed/unkeyed compound values as JSON. Fingerprints normalize field types, inherited default types, integer/float/Boolean values and typed array nodes; compound JSON uses System.Text.Json-compatible BasicLatin escaping. The module is a reusable projection only: `ModFileIndex`, loose/compiled symbol discovery, symbol cache persistence and filesystem scanning remain unported. Seventeen regression tests are authored. Cargo and C# differential validation remain pending.
+
+
+## Scoped member type resolution (Batch 037)
+
+`crates/smr-engine/src/scoped_member_type_resolution.rs` ports the type-resolution algorithm from `ModFileIndex.ScopedMembers.cs` as an explicit-input function. It resolves a default member from its own mod, the indexed scoped-field map, a unique cross-mod field type, or an unambiguous inherited field. Parent facts are merged from compiled and loose dependency metadata plus the scoped-parent map; conflicts are rejected and inheritance cycles terminate. The function does not own the live `ModFileIndex` state or scan files; those remain integration work. Thirteen regression tests are authored. Cargo and C# differential validation remain pending.

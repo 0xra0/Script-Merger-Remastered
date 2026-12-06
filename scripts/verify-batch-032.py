@@ -54,7 +54,7 @@ for symbol in (
 require("pub mod blob_conflict_selection;" in lib, "module is exported")
 require("LinkedBlobMergeGroup" in lib and "BlobConflictSelection" in lib, "public contracts are re-exported")
 require(rust.count("#[test]") >= 20, "at least 20 regression tests are present")
-require("Batch 032" in status and "57 of 252" in status, "port status records Batch 032 and updated source count")
+require("Batch 032" in status and "65 of 252" in status, "port status records Batch 032 and updated source count")
 require("BlobConflictSelection.cs" in remaining and "LinkedBlobMergeGroup.cs" in remaining, "remaining-file inventory records both ports")
 require("Twenty regression tests" in batch, "batch note records regression-test coverage")
 

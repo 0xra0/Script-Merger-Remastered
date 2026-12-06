@@ -24,6 +24,7 @@ use crate::blob_merge_check_cache::{BlobMergeReadiness, DeferredText};
 use crate::merge_build::{safe_path, BlobMergeManifest};
 use crate::merge_inventory::MergeInventorySnapshot;
 use crate::merge_plan::MergePlan;
+use crate::script_symbols::{script_symbol_function_key, script_symbol_key};
 
 const LOAD_ORDER_UNAVAILABLE: &str = "Load order is unavailable. Check the Game Documents and mod.io folders, then refresh.";
 const SELECTION_NOT_CHECKED: &str = "The selected source was not checked. Refresh conflicts before merging.";
@@ -428,28 +429,11 @@ fn default_member_keys(
 }
 
 fn function_symbol_key(scope: &str, name: &str) -> Result<String, String> {
-    let scope = if scope.trim().is_empty() {
-        "Global"
-    } else {
-        scope
-    };
-    create_symbol_key(&["Functions", scope, name])
+    script_symbol_function_key(scope, name).map_err(|error| error.to_string())
 }
 
 fn create_symbol_key(components: &[&str]) -> Result<String, String> {
-    if components.iter().any(|value| value.trim().is_empty()) {
-        return Err("A script definition contains an unnamed component.".into());
-    }
-    Ok(components
-        .iter()
-        .map(|value| {
-            value
-                .replace('%', "%25")
-                .replace('\\', "%5C")
-                .replace('/', "%2F")
-        })
-        .collect::<Vec<_>>()
-        .join("\\"))
+    script_symbol_key(components).map_err(|error| error.to_string())
 }
 
 fn failed(message: &str, blocking_enum: Option<String>) -> PreflightInspection {

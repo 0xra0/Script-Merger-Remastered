@@ -17,7 +17,7 @@ SKIPPED=0
 usage() {
   cat <<'USAGE'
 Usage:
-  ./scripts/install-batches.sh [options]
+  ./install-batches.sh [options]
 
 Options:
   --from N           First batch number (default: 23)
@@ -26,9 +26,9 @@ Options:
   -h, --help         Show this help
 
 Examples:
-  ./scripts/install-batches.sh
-  ./scripts/install-batches.sh --from 23 --to 38
-  ./scripts/install-batches.sh --from 2 --to 38
+  ./install-batches.sh
+  ./install-batches.sh --from 23 --to 38
+  ./install-batches.sh --from 2 --to 38
 
 Only incremental .patch files are applied. ZIP archives are left untouched.
 The patches are applied in numeric order and left staged for review/commit.
@@ -174,7 +174,22 @@ git -C "$REPO_ROOT" diff --cached --check
 # Run the repository's lightweight consistency checks when present.
 for checker in \
   scripts/verify-csharp-reference.py \
-  scripts/verify-port-mappings.py
+  scripts/verify-port-mappings.py \
+  scripts/verify-batch-041.py \
+  scripts/verify-batch-042.py \
+  scripts/verify-batch-043.py \
+  scripts/verify-batch-044.py \
+  scripts/verify-batch-045.py \
+  scripts/verify-batch-046.py \
+  scripts/verify-batch-047.py \
+  scripts/verify-batch-048.py \
+  scripts/verify-batch-049.py \
+  scripts/verify-batch-050.py \
+  scripts/verify-batch-051.py \
+  scripts/verify-batch-052.py \
+  scripts/verify-batch-053.py \
+  scripts/verify-batch-054.py \
+  scripts/verify-batch-055.py
 do
   checker_path="$REPO_ROOT/$checker"
   if [[ -f "$checker_path" ]]; then

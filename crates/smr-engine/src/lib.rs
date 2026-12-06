@@ -8,6 +8,22 @@ use wscompiler_core::{CancellationToken, CompilationResult, Compiler};
 
 pub mod artifacts;
 pub mod blob_comparison;
+pub mod blob_dependency_analysis;
+pub mod precompiled_conflict_analysis;
+pub mod enum_conflict_analysis;
+pub mod mod_file_categories;
+pub mod mod_file_paths;
+pub mod mod_file_resolution;
+pub mod mod_file_conflict_analysis;
+pub mod precompiled_conflict_report;
+pub mod mod_file_descriptions;
+pub mod xml_equipment_variant_analysis;
+pub mod xml_definition_order_diagnostics;
+pub mod xml_override_policy;
+pub mod xml_override_reader;
+pub mod xml_override_aggregation;
+pub mod xml_override_analysis;
+pub mod xml_override_tooltips;
 pub mod blob_merge_check_cache;
 pub mod blob_merge_adoption;
 pub mod blob_merge_lifecycle;
@@ -25,12 +41,45 @@ pub mod merge_plan_persistence;
 pub mod merge_inventory;
 pub mod merge_inventory_store;
 pub mod merge_planner;
+pub mod script_symbols;
+pub mod script_source_selection;
+pub mod script_symbol_cache;
+pub mod rsblob_symbol_reader;
+pub mod witcher_script_symbol_reader;
+pub mod scoped_script_member;
+pub mod scoped_member_type_resolution;
 pub mod vanilla_baseline;
 
 pub use blob_merge_adoption::{
     BlobMergeAdoption, BlobMergeAdoptionContext, BlobMergeAdoptionError,
 };
 pub use declaration_catalog::DeclarationCatalog;
+pub use blob_dependency_analysis::{
+    analyze_blob_dependencies, format_blob_dependency_report, BlobDependencyAnalysis,
+    BlobDependencyEnumDefinition, BlobDependencyEnumMember, BlobDependencyIssue,
+    BlobDependencyMetadata, BlobDependencyRequirement, BlobDependencyRequirementKind,
+    BlobDependencySource, BlobDependencySymbol, BlobDependencySymbolKind,
+    BlobDependencyTypeParent, BlobModLoadSetting, BlobScriptSymbolKind,
+};
+pub use precompiled_conflict_analysis::{
+    analyze_precompiled_conflicts, compare_known_order as compare_precompiled_source_order,
+    is_mod_io_source as is_precompiled_source_mod_io, PrecompiledConflictAnalysis,
+    PrecompiledConflictSource,
+};
+pub use enum_conflict_analysis::{
+    added_members as calculate_enum_additions, enum_conflict_sources,
+    has_report as has_enum_conflict_report, report as build_enum_conflict_report, EnumAddition,
+    EnumAdditionError, EnumConflictFile, EnumConflictSource, RsBlobEnumDefinition,
+    RsBlobEnumMember,
+};
+pub use mod_file_categories::{
+    all_categories as all_mod_file_categories, category as mod_file_category,
+    uses_dlc_runtime_order as category_uses_dlc_runtime_order, CategoryId, ModFileCategory,
+};
+pub use mod_file_paths::{
+    get_mod_name_from_path, is_bundle, is_precompiled_script_symbol, is_rs_blob, is_script,
+    is_text_file, is_xml, ModFilePathError, MERGED_BUNDLE_CONTENT,
+};
 
 pub use artifacts::{ArtifactCacheStats, BlobMergeArtifactCache};
 pub use blob_merge_check_cache::{
@@ -103,6 +152,75 @@ pub use merge_planner::{
     loose_compilation_references, reference_mods, EnumRenumberingError, MergePlanner,
     MergePlannerError,
 };
+pub use script_symbols::{script_symbol_function_key, script_symbol_key, ScriptSymbolKeyError, ScriptSymbolKind};
+pub use mod_file_conflict_analysis::{
+    analyze_mod_file_conflicts, ModFileConflictAnalysis, ModFileConflictInput,
+    ModFileConflictSource,
+};
+pub use precompiled_conflict_report::{
+    format_precompiled_conflict_reports, has_precompiled_conflict_report,
+    PrecompiledConflictReportFile,
+};
+pub use mod_file_descriptions::{
+    semantic_conflict_description, ModFileDescriptionError,
+};
+pub use xml_equipment_variant_analysis::{
+    compete as xml_equipment_variants_compete, item_categories as xml_item_categories,
+    item_key as xml_item_key, XmlEquipmentRule, XmlEquipmentVariants, XmlItemCategories,
+    XmlOverrideDefinition, XmlOverrideDefinitionKey, XmlOverrideSource, XmlParameterMap,
+};
+pub use xml_definition_order_diagnostics::{
+    create_xml_definition_order_inputs, format_xml_definition_order_diagnostics,
+    format_xml_definition_order_diagnostics_with, resolve_xml_definition_order,
+    XmlDefinitionOrderInput, XmlDefinitionOrderLoadSetting, XmlDefinitionOrderOutcome,
+    XmlDefinitionOrderResolution, XmlDefinitionOrderSource, XmlDefinitionOrderTooltipInfo,
+};
+pub use xml_override_policy::{
+    compare_xml_override_sources, resolve_xml_override_policy, resolve_xml_variant_competitions,
+    XmlVariantCompetition, XmlVariantInteraction, XmlVariantResolution,
+};
+pub use xml_override_aggregation::{
+    aggregate_xml_override_source, aggregate_xml_override_sources, AggregatedXmlOverrideDefinition,
+};
+pub use xml_override_analysis::{
+    analyze_xml_override_definitions, XmlOverrideConflict, XmlOverrideConflictSource,
+};
+pub use xml_override_tooltips::{
+    describe_xml_override_conflict, describe_xml_override_conflict_with,
+    describe_xml_override_priority, describe_xml_override_source,
+    describe_xml_override_source_with, describe_xml_variant_priority,
+    XmlOverrideTooltipFile, XmlOverrideTooltipInfo, XmlOverrideTooltipSource,
+};
+pub use xml_override_reader::{
+    get_mounted_dlc_name as xml_mounted_dlc_name, get_xml_context as xml_override_context,
+    read_resources as read_xml_override_resources,
+    read_resources_strict as read_xml_override_resources_strict,
+    read_xml as read_xml_override_definitions, XmlOverrideReadBatch, XmlOverrideReadError,
+    XmlOverrideReadIssue, XmlOverrideResource,
+};
+pub use mod_file_resolution::{
+    category_for_path as mod_file_category_for_path, contains_mod as mod_file_contains_mod,
+    get_bundle_name as mod_file_bundle_name, is_bundle_content as mod_file_is_bundle_content,
+    resolve_mod_file_path, resolve_vanilla_file_path, ModFilePathContext, ModFileResolutionError,
+    ModFileSource, BUNDLE_BASE, MOD_SCRIPT_BASE, VANILLA_SCRIPT_BASE,
+};
+pub use script_source_selection::{
+    is_content_precompiled_blob, select_loose_script_inputs, LooseScriptInputs,
+};
+pub use script_symbol_cache::{
+    RsBlobSymbolCache, RsBlobSymbolCacheResult, ScriptSemanticSymbol, ScriptSymbolCacheError,
+    ScriptSymbolParseResult,
+};
+pub use rsblob_symbol_reader::{
+    RsBlobSymbol, RsBlobSymbolIndex, RsBlobSymbolReader, RsBlobSymbolReaderError,
+};
+pub use witcher_script_symbol_reader::{
+    WitcherScriptFunctionSymbol, WitcherScriptSymbolReadOptions,
+    WitcherScriptSymbolReadResult, WitcherScriptSymbolReader,
+    WitcherScriptSymbolReaderError,
+};
+pub use scoped_script_member::{normalize_type as normalize_scoped_member_type, ScopedScriptMember, ScopedScriptMemberError};
+pub use scoped_member_type_resolution::{resolve_scoped_member_types, ScopedMemberTypeSource};
 pub use vanilla_baseline::{
     cached_entry_count as vanilla_baseline_cached_entry_count,
     compact_inputs as compact_vanilla_inputs, matches as matches_vanilla_baseline,
@@ -207,7 +325,7 @@ pub const PORTING_PROGRESS: &[PortingProgress] = &[
     PortingProgress {
         area: PortingArea::FileIndex,
         state: PortingState::InProgress,
-        summary: "read-only MergeInventory XML projection, definite-path-absence checks and safe discovery of unregistered managed outputs; full mod scanning, bundle indexing, script symbols and dependency indexes pending",
+        summary: "read-only MergeInventory XML projection, shared script-symbol contracts, compiled/loose symbol readers and cache, loose/precompiled input selection, load-order-aware compiled body/wrapper conflicts and enum numeric-collision reporting; full filesystem scanner integration pending",
     },
     PortingProgress {
         area: PortingArea::LoadOrder,

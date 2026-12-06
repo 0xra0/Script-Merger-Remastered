@@ -6,6 +6,14 @@
 #   2. MergeInventory XML serialization (XmlSerializer-shaped output)
 #   3. unregistered merge-output discovery
 #   4. vanilla-baseline fingerprinting (System.Text.Json entry bytes)
+#   5. token-based WitcherScript symbol/member extraction
+#   6. fast .rsblob symbol/dependency extraction
+#   7. schema-5 compiled-symbol cache interoperability in both directions
+#   8. XML equipment-variant category and interaction analysis
+#   9. XML item definition/extension load-order diagnostics
+#  10. XML override winner and pairwise equipment-rule policy resolution
+#  11. XML override resource parsing, parameter/tag canonicalization and equipment-rule projection
+#  12. XML per-mod declaration aggregation and equipment-section semantics
 #
 # Requirements: dotnet SDK (8+), cargo. Run from the repository root or anywhere.
 set -euo pipefail
@@ -18,7 +26,7 @@ trap 'rm -rf "$work"' EXIT
 
 echo "== Building C# reference =="
 dotnet build src/WSCompiler.Cli/WSCompiler.Cli.csproj -c Release -v q -nologo >/dev/null
-dotnet build src/WitcherScriptMerger.Engine/WitcherScriptMerger.Engine.csproj -c Release -v q -nologo >/dev/null
+dotnet build src/WitcherScriptMerger.Engine/WitcherScriptMerger.Engine.csproj -c Release -v q -nologo -p:EnableRsBlobSemanticAnalysis=true >/dev/null
 
 echo "== Building C# differential harness =="
 (cd scripts/diff-csharp-harness && dotnet build -c Release -v q -nologo >/dev/null)
@@ -171,6 +179,123 @@ cs_harness discovery "$mods" modConfigured "$work/sample.xml" > "$work/disc-cs.t
 rs_harness discovery "$mods" modConfigured "$work/sample.xml" > "$work/disc-rs.txt"
 compare "discovery" "$work/disc-cs.txt" "$work/disc-rs.txt"
 
+echo "== ModFile path classification and mod-name extraction =="
+cs_harness mod-file-paths "$work/mod-file-paths-cs.json" > "$work/mod-file-paths-cs.sha"
+rs_harness mod-file-paths "$work/mod-file-paths-rs.json" > "$work/mod-file-paths-rs.sha"
+compare "ModFile path helper JSON" "$work/mod-file-paths-cs.json" "$work/mod-file-paths-rs.json"
+compare "ModFile path helper SHA-256" "$work/mod-file-paths-cs.sha" "$work/mod-file-paths-rs.sha"
+
+echo "== File-index category metadata =="
+cs_harness category-metadata "$work/category-metadata-cs.json" > "$work/category-metadata-cs.sha"
+rs_harness category-metadata "$work/category-metadata-rs.json" > "$work/category-metadata-rs.sha"
+compare "file-index category metadata JSON" "$work/category-metadata-cs.json" "$work/category-metadata-rs.json"
+compare "file-index category metadata SHA-256" "$work/category-metadata-cs.sha" "$work/category-metadata-rs.sha"
+
+echo "== XML equipment-variant interaction analysis =="
+cs_harness xml-equipment-variants "$work/xml-equipment-variants-cs.json" > "$work/xml-equipment-variants-cs.sha"
+rs_harness xml-equipment-variants "$work/xml-equipment-variants-rs.json" > "$work/xml-equipment-variants-rs.sha"
+compare "XML equipment-variant analysis JSON" "$work/xml-equipment-variants-cs.json" "$work/xml-equipment-variants-rs.json"
+compare "XML equipment-variant analysis SHA-256" "$work/xml-equipment-variants-cs.sha" "$work/xml-equipment-variants-rs.sha"
+
+echo "== XML definition-order diagnostics =="
+cs_harness xml-definition-order-diagnostics "$work/xml-definition-order-cs.json" > "$work/xml-definition-order-cs.sha"
+rs_harness xml-definition-order-diagnostics "$work/xml-definition-order-rs.json" > "$work/xml-definition-order-rs.sha"
+compare "XML definition-order diagnostics JSON" "$work/xml-definition-order-cs.json" "$work/xml-definition-order-rs.json"
+compare "XML definition-order diagnostics SHA-256" "$work/xml-definition-order-cs.sha" "$work/xml-definition-order-rs.sha"
+
+echo "== XML override load-order policy resolution =="
+cs_harness xml-override-policy "$work/xml-override-policy-cs.json" > "$work/xml-override-policy-cs.sha"
+rs_harness xml-override-policy "$work/xml-override-policy-rs.json" > "$work/xml-override-policy-rs.sha"
+compare "XML override policy JSON" "$work/xml-override-policy-cs.json" "$work/xml-override-policy-rs.json"
+compare "XML override policy SHA-256" "$work/xml-override-policy-cs.sha" "$work/xml-override-policy-rs.sha"
+
+echo "== XML override resource parsing and canonicalization =="
+cs_harness xml-override-reader "$work/xml-override-reader-cs.json" > "$work/xml-override-reader-cs.sha"
+rs_harness xml-override-reader "$work/xml-override-reader-rs.json" > "$work/xml-override-reader-rs.sha"
+compare "XML override reader JSON" "$work/xml-override-reader-cs.json" "$work/xml-override-reader-rs.json"
+compare "XML override reader SHA-256" "$work/xml-override-reader-cs.sha" "$work/xml-override-reader-rs.sha"
+
+echo "== XML per-mod declaration aggregation =="
+cs_harness xml-override-aggregation "$work/xml-override-aggregation-cs.json" > "$work/xml-override-aggregation-cs.sha"
+rs_harness xml-override-aggregation "$work/xml-override-aggregation-rs.json" > "$work/xml-override-aggregation-rs.sha"
+compare "XML override aggregation JSON" "$work/xml-override-aggregation-cs.json" "$work/xml-override-aggregation-rs.json"
+compare "XML override aggregation SHA-256" "$work/xml-override-aggregation-cs.sha" "$work/xml-override-aggregation-rs.sha"
+
+echo "== XML override tooltip generation =="
+cs_harness xml-override-tooltips "$work/xml-override-tooltips-cs.json" > "$work/xml-override-tooltips-cs.sha"
+rs_harness xml-override-tooltips "$work/xml-override-tooltips-rs.json" > "$work/xml-override-tooltips-rs.sha"
+compare "XML override tooltip JSON" "$work/xml-override-tooltips-cs.json" "$work/xml-override-tooltips-rs.json"
+compare "XML override tooltip SHA-256" "$work/xml-override-tooltips-cs.sha" "$work/xml-override-tooltips-rs.sha"
+
+echo "== XML cross-mod conflict analysis =="
+cs_harness xml-override-analysis "$work/xml-override-analysis-cs.json" > "$work/xml-override-analysis-cs.sha"
+rs_harness xml-override-analysis "$work/xml-override-analysis-rs.json" > "$work/xml-override-analysis-rs.sha"
+compare "XML override conflict-analysis JSON" "$work/xml-override-analysis-cs.json" "$work/xml-override-analysis-rs.json"
+compare "XML override conflict-analysis SHA-256" "$work/xml-override-analysis-cs.sha" "$work/xml-override-analysis-rs.sha"
+
+echo "== ModFile category and path resolution =="
+mod_resolution_root="$work/mod-file-resolution"
+cs_harness mod-file-resolution "$mod_resolution_root" "$work/mod-file-resolution-cs.json" > "$work/mod-file-resolution-cs.sha"
+rs_harness mod-file-resolution "$mod_resolution_root" "$work/mod-file-resolution-rs.json" > "$work/mod-file-resolution-rs.sha"
+compare "ModFile category and path resolution JSON" "$work/mod-file-resolution-cs.json" "$work/mod-file-resolution-rs.json"
+compare "ModFile category and path resolution SHA-256" "$work/mod-file-resolution-cs.sha" "$work/mod-file-resolution-rs.sha"
+
+echo "== Compiled enum addition conflicts =="
+cs_harness enum-conflicts "$work/enum-conflicts-cs.json" > "$work/enum-conflicts-cs.sha"
+rs_harness enum-conflicts "$work/enum-conflicts-rs.json" > "$work/enum-conflicts-rs.sha"
+compare "enum conflict analysis JSON" "$work/enum-conflicts-cs.json" "$work/enum-conflicts-rs.json"
+compare "enum conflict analysis SHA-256" "$work/enum-conflicts-cs.sha" "$work/enum-conflicts-rs.sha"
+
+echo "== ModFile load-order-aware conflict aggregation =="
+cs_harness mod-file-conflicts "$work/mod-file-conflicts-cs.json" > "$work/mod-file-conflicts-cs.sha"
+rs_harness mod-file-conflicts "$work/mod-file-conflicts-rs.json" > "$work/mod-file-conflicts-rs.sha"
+compare "ModFile conflict aggregation JSON" "$work/mod-file-conflicts-cs.json" "$work/mod-file-conflicts-rs.json"
+compare "ModFile conflict aggregation SHA-256" "$work/mod-file-conflicts-cs.sha" "$work/mod-file-conflicts-rs.sha"
+
+echo "== Precompiled body and wrapper conflict analysis =="
+cs_harness precompiled-conflicts "$work/precompiled-conflicts-cs.json" > "$work/precompiled-conflicts-cs.sha"
+rs_harness precompiled-conflicts "$work/precompiled-conflicts-rs.json" > "$work/precompiled-conflicts-rs.sha"
+compare "precompiled conflict analysis JSON" "$work/precompiled-conflicts-cs.json" "$work/precompiled-conflicts-rs.json"
+compare "precompiled conflict analysis SHA-256" "$work/precompiled-conflicts-cs.sha" "$work/precompiled-conflicts-rs.sha"
+
+echo "== Loose script input selection =="
+selection_root="$work/script-selection"
+mkdir -p \
+    "$selection_root/modA/content/scripts/nested" \
+    "$selection_root/modA/content/other" \
+    "$selection_root/modB/content/scripts" \
+    "$selection_root/modC/content/scripts" \
+    "$selection_root/modD/Content/Scripts" \
+    "$selection_root/modD/content" \
+    "$selection_root/modE/content/inner/content/scripts" \
+    "$selection_root/modE/content/inner/content" \
+    "$selection_root/modF/content/scripts" \
+    "$selection_root/modF/content/nested" \
+    "$selection_root/modG/content/scripts" \
+    "$selection_root/modH/scripts"
+printf x > "$selection_root/modA/content/scripts/a.ws"
+printf x > "$selection_root/modA/content/scripts/nested/b.WS"
+printf x > "$selection_root/modA/content/other/c.ws"
+printf x > "$selection_root/modA/content/precompiled.rsblob"
+printf x > "$selection_root/modB/content/scripts/d.ws"
+printf x > "$selection_root/modB/content/precompiled.RSBLOB"
+printf x > "$selection_root/modC/content/scripts/e.ws"
+printf x > "$selection_root/modC/content/scripts/precompiled.rsblob"
+printf x > "$selection_root/modD/Content/Scripts/f.Ws"
+printf x > "$selection_root/modD/content/Precompiled.RsBlob"
+printf x > "$selection_root/modE/content/inner/content/scripts/g.ws"
+printf x > "$selection_root/modE/content/inner/content/precompiled.rsblob"
+printf x > "$selection_root/modF/content/scripts/h.ws"
+printf x > "$selection_root/modF/content/nested/precompiled.rsblob"
+printf x > "$selection_root/modG/content/scripts/i.ws"
+printf x > "$selection_root/modG/content/other.rsblob"
+printf x > "$selection_root/modH/scripts/j.ws"
+find "$selection_root" -type f -print | LC_ALL=C sort > "$work/script-selection-paths.txt"
+cs_harness script-source-selection "$work/script-selection-paths.txt" "$work/script-selection-cs.json" > "$work/script-selection-cs.sha"
+rs_harness script-source-selection "$work/script-selection-paths.txt" "$work/script-selection-rs.json" > "$work/script-selection-rs.sha"
+compare "loose script input selection JSON" "$work/script-selection-cs.json" "$work/script-selection-rs.json"
+compare "loose script input selection SHA-256" "$work/script-selection-cs.sha" "$work/script-selection-rs.sha"
+
 echo "== Vanilla baseline fingerprint =="
 base="$work/base"
 mkdir -p "$base/nested"
@@ -180,6 +305,38 @@ printf 'class C {}\n' > "$base/C+&.ws"
 cs_harness baseline-entries "$base" > "$work/base-cs.txt"
 rs_harness baseline-entries "$base" > "$work/base-rs.txt"
 compare "baseline fingerprint" "$work/base-cs.txt" "$work/base-rs.txt"
+
+echo "== Loose WitcherScript symbol/member reader =="
+cp "$root/scripts/diff-csharp-harness/fixtures/symbols.ws" "$work/symbols.ws"
+cs_harness witcher-symbols "$work/symbols.ws" "$work/cs-witcher-index.json" > "$work/cs-witcher-index.sha"
+rs_harness witcher-symbols "$work/symbols.ws" "$work/rs-witcher-index.json" > "$work/rs-witcher-index.sha"
+compare "WitcherScript symbol/member JSON" "$work/cs-witcher-index.json" "$work/rs-witcher-index.json"
+compare "WitcherScript symbol/member SHA-256" "$work/cs-witcher-index.sha" "$work/rs-witcher-index.sha"
+
+echo "== Compiled-script symbol/dependency reader =="
+python3 "$root/scripts/diff-csharp-harness/make-symbol-fixture.py" "$work/symbols.rsblob"
+cs_harness rsblob-symbols "$work/symbols.rsblob" "$work/cs-symbol-index.json" > "$work/cs-symbol-index.sha"
+rs_harness rsblob-symbols "$work/symbols.rsblob" "$work/rs-symbol-index.json" > "$work/rs-symbol-index.sha"
+compare "rsblob symbol/dependency JSON" "$work/cs-symbol-index.json" "$work/rs-symbol-index.json"
+compare "rsblob symbol/dependency SHA-256" "$work/cs-symbol-index.sha" "$work/rs-symbol-index.sha"
+
+echo "== Compiled-script symbol-cache interoperability =="
+printf 'same source bytes\n' > "$work/symbol-source.rsblob"
+mkdir -p "$work/cache-csharp-to-rust" "$work/cache-rust-to-csharp"
+cs_harness symbol-cache "$work/symbol-source.rsblob" "$work/cache-csharp-to-rust" "$work/cs-cache-entry.json" > "$work/cs-cache-result.txt"
+rs_harness symbol-cache "$work/symbol-source.rsblob" "$work/cache-csharp-to-rust" "$work/rs-cache-after-cs.json" > "$work/rs-cache-result.txt"
+compare "symbol-cache/C# entry read by Rust" "$work/cs-cache-entry.json" "$work/rs-cache-after-cs.json"
+grep -Fxq "false" "$work/cs-cache-result.txt" && grep -Fxq "true" "$work/rs-cache-result.txt" || { echo "FAIL  symbol-cache/C# to Rust cache-hit behavior"; fail=1; }
+sed -n '2p' "$work/cs-cache-result.txt" > "$work/cs-cache-hash.txt"
+sed -n '2p' "$work/rs-cache-result.txt" > "$work/rs-cache-hash.txt"
+compare "symbol-cache/C# to Rust source identity" "$work/cs-cache-hash.txt" "$work/rs-cache-hash.txt"
+rs_harness symbol-cache "$work/symbol-source.rsblob" "$work/cache-rust-to-csharp" "$work/rs-cache-entry.json" > "$work/rs-cache-first-result.txt"
+cs_harness symbol-cache "$work/symbol-source.rsblob" "$work/cache-rust-to-csharp" "$work/cs-cache-after-rs.json" > "$work/cs-cache-after-rs-result.txt"
+compare "symbol-cache/Rust entry read by C#" "$work/rs-cache-entry.json" "$work/cs-cache-after-rs.json"
+grep -Fxq "false" "$work/rs-cache-first-result.txt" && grep -Fxq "true" "$work/cs-cache-after-rs-result.txt" || { echo "FAIL  symbol-cache/Rust to C# cache-hit behavior"; fail=1; }
+sed -n '2p' "$work/rs-cache-first-result.txt" > "$work/rs-cache-first-hash.txt"
+sed -n '2p' "$work/cs-cache-after-rs-result.txt" > "$work/cs-cache-after-rs-hash.txt"
+compare "symbol-cache/Rust to C# source identity" "$work/rs-cache-first-hash.txt" "$work/cs-cache-after-rs-hash.txt"
 
 if [ "$fail" -ne 0 ]; then
 	echo "Differential validation FAILED."

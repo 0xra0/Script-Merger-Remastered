@@ -1,11 +1,11 @@
 # Remaining C# to Rust port inventory
 
-This inventory is generated from the uploaded source archive. Fifty-seven C# files have source-level Rust counterparts and ten components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 185 C# files have not yet been ported.
+This inventory is generated from the uploaded source archive. Seventy-three C# files have source-level Rust counterparts and fourteen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 165 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 57
-**Partial source files:** 10
-**Not-yet-ported source files:** 185
+**Ported source files:** 73
+**Partial source files:** 16
+**Not-yet-ported source files:** 163
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -168,34 +168,34 @@ This inventory is generated from the uploaded source archive. Fifty-seven C# fil
 | `src/WitcherScriptMerger.Engine/Conflicts/ConflictSearch.cs` | 104 | Not ported |
 | `src/WitcherScriptMerger.Engine/Conflicts/IgnoredConflictStore.cs` | 256 | Not ported |
 | `src/WitcherScriptMerger.Engine/Extensions.cs` | 43 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/BlobDependencyAnalyzer.cs` | 271 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/BlobDependencyAnalyzer.cs` | 271 | Ported in batch 034; conservative unique-provider dependency analysis, loose-source availability, Mod.io/runtime load-order checks and provider-grouped diagnostics; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/BundleListingCache.cs` | 328 | Not ported |
 | `src/WitcherScriptMerger.Engine/FileIndex/BundleScanCoordinator.cs` | 83 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/Categories.cs` | 74 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/Categories.cs` | 74 | Ported in batch 044; semantic-build category instances, order indices, localization fallbacks, support/bundled flags and DLC runtime-order identity |
 | `src/WitcherScriptMerger.Engine/FileIndex/ConflictScanProgress.cs` | 3 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/EnumConflictAnalysis.cs` | 80 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/GameplayItemXml.cs` | 242 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/ModFile.cs` | 463 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/ModFileCategory.cs` | 35 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.ScopedMembers.cs` | 66 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.ScriptSources.cs` | 67 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/EnumConflictAnalysis.cs` | 80 | Ported in batch 043; baseline-aware automatic enum values, compiled-source filtering, same-number/different-name collision detection, disabled-setting rules and sorted conflict reports; differential validation pending |
+| `src/WitcherScriptMerger.Engine/FileIndex/GameplayItemXml.cs` | 242 | Partial in batch 052; repeated `stackable` attribute detection/first-value retention on the exact `redxml/definitions/items/item` path; full scanner recovery validation and all original encoding cases pending |
+| `src/WitcherScriptMerger.Engine/FileIndex/ModFile.cs` | 463 | Partial in batches 045–048; extension and precompiled-symbol path classification, mod-name extraction, category selection, source/vanilla file resolution, bundle ownership, load-order-aware conflict aggregation, non-XML semantic descriptions and precompiled conflict reports; XML override tooltips, ToString and live scanner integration pending |
+| `src/WitcherScriptMerger.Engine/FileIndex/ModFileCategory.cs` | 35 | Ported in batch 044; category metadata, custom category construction, dynamic localization callback accessors and display formatting |
+| `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.ScopedMembers.cs` | 66 | Ported in batch 037; same-mod, indexed, unique and inherited field-type resolution with ambiguity rejection; differential validation pending |
+| `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.ScriptSources.cs` | 67 | Ported in batch 041; case-insensitive `.ws`/`.rsblob` classification, `content/precompiled.rsblob` suppression, nearest-content fallback and lexical Windows/Unix path handling; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.cs` | 1,200 | Not ported |
 | `src/WitcherScriptMerger.Engine/FileIndex/ModIoDiscovery.cs` | 398 | Not ported |
 | `src/WitcherScriptMerger.Engine/FileIndex/PotatoBundleIndexReader.cs` | 201 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/PrecompiledConflictAnalysis.cs` | 148 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/PrecompiledConflictReport.cs` | 288 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/PrecompiledConflictAnalysis.cs` | 148 | Ported in batch 042; source de-duplication, enablement/unknown-state rules, Mod.io-aware execution order, winning compiled body, blocked/compatible wrappers, bypassed loose changes and conflict descriptions; differential validation pending |
+| `src/WitcherScriptMerger.Engine/FileIndex/PrecompiledConflictReport.cs` | 288 | Partial in batch 048; scoped-member, blocked-wrapper, bypassed-loose and competing-version reports; merge readiness and localization remain caller-supplied |
 | `src/WitcherScriptMerger.Engine/FileIndex/PriorityTradeoffToolTips.cs` | 206 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/RsBlobSymbolReader.cs` | 559 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/RsBlobSymbolReader.cs` | 559 | Ported in batch 039; strict version-1 `.rsblob` declaration reader, bounded compressed/string parsing, symbol/member extraction, dependencies and schema-5 cache adapter; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/ScanCaches.cs` | 53 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/ScopedScriptMember.cs` | 154 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/ScriptSymbolCache.cs` | 374 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/ScriptSymbolKey.cs` | 38 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/ScriptSymbolKind.cs` | 44 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ScopedScriptMember.cs` | 154 | Ported in batch 036; field/default projection, canonical member keys, compiler flags, nested defaults, typed fingerprints and C#-compatible JSON escaping; differential validation pending |
+| `src/WitcherScriptMerger.Engine/FileIndex/ScriptSymbolCache.cs` | 374 | Ported in batch 038; schema-5 SHA-256 cache, parser/source invalidation, normalized symbol/dependency integrity, atomic persistence and concurrent parse de-duplication; differential validation pending |
+| `src/WitcherScriptMerger.Engine/FileIndex/ScriptSymbolKey.cs` | 38 | Ported in batch 035; canonical component validation and percent/backslash/slash escaping; differential validation pending |
+| `src/WitcherScriptMerger.Engine/FileIndex/ScriptSymbolKind.cs` | 44 | Ported in batch 035; exact flag values, priority-definition and function-implementation masks; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/VanillaXmlItemDefinitions.cs` | 175 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/WitcherScriptSymbolReader.cs` | 689 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/XmlDefinitionOrderDiagnostics.cs` | 98 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/XmlEquipmentVariantAnalysis.cs` | 93 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/XmlOverrideConflictAnalyzer.cs` | 1,023 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/WitcherScriptSymbolReader.cs` | 689 | Ported in batch 040; strict UTF-8/UTF-16 decoding, token-based class/state/function discovery, annotations, scoped field/default extraction, fingerprints and vanilla-equivalence checks; differential validation pending |
+| `src/WitcherScriptMerger.Engine/FileIndex/XmlDefinitionOrderDiagnostics.cs` | 98 | Ported in batch 050; exact two-source default/extend input detection, XML policy resolution for definition-order cases, disabled-default and extension-before-default diagnostics, grouped localized reports; runtime differential validation pending |
+| `src/WitcherScriptMerger.Engine/FileIndex/XmlEquipmentVariantAnalysis.cs` | 93 | Ported in batch 049; item-category certainty and three-state equipment-rule competition analysis |
+| `src/WitcherScriptMerger.Engine/FileIndex/XmlOverrideConflictAnalyzer.cs` | 1,023 | Partial in batches 049, 051–055; XML source/definition contracts, resource-level `ReadXml` parsing, mounted-DLC/context projection, parameter/tag canonicalization, equipment-rule extraction, per-mod `AggregateSource`, cross-mod whole-definition/parameter conflicts, item/equipment-variant competition rows and XML conflict tooltip/priority explanations; bundle extraction, full NFKC/legacy-encoding compatibility and live scanner integration pending |
 | `src/WitcherScriptMerger.Engine/GameContent/GamePaths.cs` | 72 | Not ported |
 | `src/WitcherScriptMerger.Engine/GameContent/GameSettingsLocation.cs` | 30 | Not ported |
 | `src/WitcherScriptMerger.Engine/GameContent/OfficialGameContent.cs` | 213 | Not ported |
@@ -215,10 +215,10 @@ This inventory is generated from the uploaded source archive. Fifty-seven C# fil
 | `src/WitcherScriptMerger.Engine/Inventory/MergeSelection.cs` | 100 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inventory/PathAbsence.cs` | 23 | Ported in batch 027; only definite not-found errors confirm absence |
 | `src/WitcherScriptMerger.Engine/Inventory/UnregisteredMergeOutputs.cs` | 197 | Partial in batch 027; safe non-destructive output discovery; transactional removal, bundle metadata rebuild and rollback pending |
-| `src/WitcherScriptMerger.Engine/LoadOrder/CustomLoadOrder.cs` | 1,243 | Not ported |
+| `src/WitcherScriptMerger.Engine/LoadOrder/CustomLoadOrder.cs` | 1,243 | Partial in batch 051; XML winner policy, pairwise equipment-variant resolution and XML source comparison; settings persistence, refresh/watchers, Mod.io discovery, general load-order operations and precompiled winner resolution remain pending |
 | `src/WitcherScriptMerger.Engine/LoadOrder/LoadOrderComparer.cs` | 85 | Not ported |
 | `src/WitcherScriptMerger.Engine/LoadOrder/ModLoadSetting.cs` | 37 | Not ported |
-| `src/WitcherScriptMerger.Engine/LoadOrder/XmlOverrideResolution.cs` | 29 | Not ported |
+| `src/WitcherScriptMerger.Engine/LoadOrder/XmlOverrideResolution.cs` | 29 | Ported in batch 051; XML override outcomes, winner/source result and pairwise variant-resolution contracts |
 | `src/WitcherScriptMerger.Engine/Localization/UiText.BlobMerging.cs` | 168 | Not ported |
 | `src/WitcherScriptMerger.Engine/Localization/UiText.Csv.cs` | 211 | Not ported |
 | `src/WitcherScriptMerger.Engine/Localization/UiText.Review.cs` | 63 | Not ported |
@@ -240,7 +240,7 @@ This inventory is generated from the uploaded source archive. Fifty-seven C# fil
 | `src/WitcherScriptMerger.Engine/SimLink.cs` | 54 | Not ported |
 | `src/WitcherScriptMerger.Engine/Tools/BundleResourceContracts.cs` | 32 | Not ported |
 | `src/WitcherScriptMerger.Engine/Tools/CsvMergeInputs.cs` | 461 | Not ported |
-| `src/WitcherScriptMerger.Engine/Tools/GameXmlReader.cs` | 102 | Not ported |
+| `src/WitcherScriptMerger.Engine/Tools/GameXmlReader.cs` | 102 | Partial in batch 052; UTF-8/UTF-16 decoding, `UTF8-BOM` alias, DTD prohibition and document-size guard; exact .NET encoding breadth, repeated-stackable recovery orchestration and diagnostic formatting pending |
 | `src/WitcherScriptMerger.Engine/Tools/Hasher.cs` | 17 | Ported in batch 028 as `inventory_source_hash_file`; legacy source-file hash contract preserved |
 | `src/WitcherScriptMerger.Engine/Tools/ProcessContracts.cs` | 119 | Not ported |
 | `src/WitcherScriptMerger.Engine/Tools/ProcessRunner.cs` | 288 | Not ported |
@@ -263,7 +263,7 @@ This inventory is generated from the uploaded source archive. Fifty-seven C# fil
 | `src/WitcherScriptMerger.Engine/XmlCoverage/XmlCoverageModels.cs` | 101 | Not ported |
 
 | `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.cs` | 1200 | Not ported |
-| `src/WitcherScriptMerger.Engine/FileIndex/XmlOverrideConflictAnalyzer.cs` | 1023 | Not ported |
-| `src/WitcherScriptMerger.Engine/LoadOrder/CustomLoadOrder.cs` | 1243 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/XmlOverrideConflictAnalyzer.cs` | 1023 | Partial in batches 049, 051–055; XML override contracts, resource parsing, mounted-DLC/context projection, parameter/tag canonicalization, equipment-rule extraction, per-mod declaration aggregation, cross-mod conflict-row analysis and XML tooltip/priority formatting; bundle extraction, complete NFKC/legacy-encoding support and live scanner integration pending |
+| `src/WitcherScriptMerger.Engine/LoadOrder/CustomLoadOrder.cs` | 1243 | Partial in batch 051; XML policy resolution and pairwise variant competitions only |
 | `src/WitcherScriptMerger/Forms/MainForm.cs` | 1596 | Not ported |
 | `src/WitcherScriptMerger/Forms/MainForm.Layout.cs` | 1089 | Not ported |
