@@ -13,6 +13,7 @@ pub mod blob_conflict_selection;
 pub mod blob_dependency_analysis;
 pub mod blob_merge_adoption;
 pub mod blob_merge_check_cache;
+pub mod blob_merge_history;
 pub mod blob_merge_lifecycle;
 pub mod blob_merge_planning;
 pub mod blob_merge_preflight;
