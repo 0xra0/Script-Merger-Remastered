@@ -76,7 +76,7 @@ impl BlobMergeStore {
 
     /// `NewMergeWorkDirectory`.
     pub fn new_merge_work_directory() -> PathBuf {
-        Self::application_storage().join("work").join(uuid_slug())
+        Self::application_storage().join("work").join(slug())
     }
 
     /// `NewRemovalWorkDirectory`.
@@ -85,13 +85,13 @@ impl BlobMergeStore {
             .parent()
             .unwrap_or(Path::new("."))
             .join("work")
-            .join(uuid_slug())
+            .join(slug())
     }
 }
 
 /// A GUID-shaped slug without dashes, matching `Guid.NewGuid().ToString("N")`
 /// in shape (32 lowercase hex digits).
-fn uuid_slug() -> String {
+pub(crate) fn slug() -> String {
     let bytes = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|value| value.as_nanos())

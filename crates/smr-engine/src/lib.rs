@@ -17,6 +17,7 @@ pub mod blob_merge_lifecycle;
 pub mod blob_merge_planning;
 pub mod blob_merge_preflight;
 pub mod blob_merge_store;
+pub mod blob_merge_transaction;
 pub mod blob_merge_workspace;
 pub mod blob_merging;
 pub mod bundle_file;

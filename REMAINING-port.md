@@ -223,9 +223,9 @@ This inventory is generated from the uploaded source archive. Eighty-four C# fil
 | `src/WitcherScriptMerger.Engine/Localization/UiText.Csv.cs` | 211 | Not ported |
 | `src/WitcherScriptMerger.Engine/Localization/UiText.Review.cs` | 63 | Not ported |
 | `src/WitcherScriptMerger.Engine/Localization/UiText.cs` | 467 | Not ported |
-| `src/WitcherScriptMerger.Engine/Merging/BlobMergeInventoryState.cs` | 151 | Not ported |
-| `src/WitcherScriptMerger.Engine/Merging/BlobMergeStorage.cs` | 90 | Not ported |
-| `src/WitcherScriptMerger.Engine/Merging/BlobMergeTransaction.cs` | 880 | Not ported |
+| `src/WitcherScriptMerger.Engine/Merging/BlobMergeInventoryState.cs` | 151 | Ported in batch 065; inventory-state parsing with document rules, JSON-text state elements, digests excluding state and inventory rebinding (JSON text inside the element instead of the DataContract XML mapping is a documented platform difference) |
+| `src/WitcherScriptMerger.Engine/Merging/BlobMergeStorage.cs` | 90 | Ported in batch 065; hash-guarded workspace, adopted-output and recorded cleanup with empty-parent pruning |
+| `src/WitcherScriptMerger.Engine/Merging/BlobMergeTransaction.cs` | 880 | Partial in batches 065; applied-state records, journal detection, state reading with validation, manifest validation, storage-directory rules, atomic writes, link refusal, output-directory accounting, inspection and edited-output detection; the mutating `Apply`/`Restore`/recovery half is pending |
 | `src/WitcherScriptMerger.Engine/Merging/BlobMergeUpdate.cs` | 480 | Not ported |
 | `src/WitcherScriptMerger.Engine/Merging/DeclarationCatalog.cs` | 485 | Ported in batch 021; RTTI-backed provider lookup, inherited member resolution, native wrapper detection and expression/signature dependency analysis; differential validation pending |
 | `src/WitcherScriptMerger.Engine/Merging/EnumMergePolicy.cs` | 55 | Ported in batch 022 as `validate_enum_values`; preserves implicit compiled enum values and returns typed `EnumRenumberingError`; differential validation pending |
