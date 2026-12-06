@@ -364,6 +364,14 @@ pub struct BlobMergeCheckCacheStats {
     pub corruptions: u64,
 }
 
+/// The engine fingerprint used by ownership metadata. C# hashes its embedded
+/// build-time `MergeSemantics` resource; the Rust port uses its own stable
+/// semantics tag because the fingerprint is internal bookkeeping, not a
+/// cross-tool contract.
+pub fn engine_fingerprint() -> String {
+    hash_bytes(CACHE_SEMANTICS.as_bytes())
+}
+
 /// JSON-envelope cache mirroring C# `BlobMergeCheckCache` version 4.
 /// The payload is a JSON string whose UTF-8 bytes are independently hashed.
 pub struct BlobMergeCheckCache {

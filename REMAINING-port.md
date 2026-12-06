@@ -152,18 +152,18 @@ This inventory is generated from the uploaded source archive. Eighty-four C# fil
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergePlanning.cs` | 176 | Partial in batch 020; compiled-function paths, wrapper filtering and monotonic minimal-selection loop; file-index/load-order/recovery integration pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergePreflight.cs` | 885 | Partial in batch 031; resolved-selection failures, output ownership/collision checks, prior compiled-output edit detection and readiness projection; live scanner orchestration and persisted scope validation pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeRemoval.cs` | 252 | Not ported |
-| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeStore.cs` | 70 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeStore.cs` | 70 | Ported in batch 064; inventory/journal detection, storage locations, work directories and the preserved BlobMergeState readers |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeSymbolOutputs.cs` | 52 | Ported in batch 031; complete AST symbol-to-output indexing for classes, fields, nested defaults, functions and enums; differential validation pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeValidation.cs` | 431 | Not ported |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeValidationLog.cs` | 42 | Not ported |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeWorkflow.cs` | 434 | Not ported |
-| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeWorkspace.cs` | 993 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeWorkspace.cs` | 993 | Partial in batch 064; source discovery (conventional and Mod.io blob sources), the diagnostics journal prefix and inspection-failure classification; snapshot loading, planning and the transaction engine pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobPlanningCache.cs` | 58 | Ported in batch 020; comparison/attempt snapshot, restore and deterministic snapshot helpers; differential validation pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/CompiledOutputPlacement.cs` | 212 | Not ported |
 | `src/WitcherScriptMerger.Engine/BlobMerging/DisabledScriptRecoveryScan.cs` | 89 | Not ported |
 | `src/WitcherScriptMerger.Engine/BlobMerging/LinkedBlobMergeGroup.cs` | 128 | Ported in batch 032; fixed-point linked groups over shared blobs/source files/outputs, stable selection/layout keys, symbol output mapping and vanilla/DLC display paths; differential validation pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/LoadedBlobMerge.cs` | 43 | Not ported |
-| `src/WitcherScriptMerger.Engine/BlobMerging/RecoveredScriptStore.cs` | 173 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/RecoveredScriptStore.cs` | 173 | Partial in batch 064; readable exports with ownership metadata, unchanged-export reuse, edited-file preservation and ownership-cache pruning; applied-transaction active-blob resolution pending |
 | `src/WitcherScriptMerger.Engine/Conflicts/ConflictPreparation.cs` | 56 | Not ported |
 | `src/WitcherScriptMerger.Engine/Conflicts/ConflictSearch.cs` | 104 | Not ported |
 | `src/WitcherScriptMerger.Engine/Conflicts/IgnoredConflictStore.cs` | 256 | Not ported |

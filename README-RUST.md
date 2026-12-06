@@ -71,6 +71,7 @@ as the behavior and output reference. See:
 - [`porting/batches/061.md`](porting/batches/061.md) — ModFileIndex scan core: source discovery, scan planning, bundle coordination and indexed file registration.
 - [`porting/batches/062.md`](porting/batches/062.md) — vanilla item XML catalog and the index XML comparison phases.
 - [`porting/batches/063.md`](porting/batches/063.md) — semantic index phases: symbol reading, dependency baseline and scoped-member resolution.
+- [`porting/batches/064.md`](porting/batches/064.md) — blob merge storage, recovered-script exports and blob source discovery.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli
