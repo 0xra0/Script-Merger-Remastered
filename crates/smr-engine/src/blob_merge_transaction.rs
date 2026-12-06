@@ -1383,12 +1383,6 @@ pub fn cleanup_workspace(applied: &AppliedBlobMerge, state: &str) {
     cleanup_recorded(&root, &recorded, true);
 }
 
-/// `workspace_path` from `BlobMergeWorkspace`: working files live under the
-/// application's `Data/Blob Merges/work` tree.
-fn workspace_path(state: &str, id: &str) -> PathBuf {
-    storage_directory(state).join("work").join(id)
-}
-
 /// `CleanupAdoptedOutputs`: keep backup copies still needed by the surviving
 /// merge.
 pub fn cleanup_adopted_outputs(
@@ -2763,6 +2757,26 @@ fn restore_state(
     Ok(())
 }
 
+/// `MergeSourceLocations.PathFor` over a journal-provided folder mapping.
+fn locate_with_folders(mods_root: &str, path: &str, folders: &HashMap<String, String>) -> String {
+    let Some(relative) = relative_to_root(mods_root, path) else {
+        return path.to_owned();
+    };
+    let mod_name = relative.split('/').next().unwrap_or_default();
+    let Some(current) = folders
+        .iter()
+        .find(|(key, _)| key.eq_ignore_ascii_case(mod_name))
+        .map(|(_, value)| value)
+    else {
+        return path.to_owned();
+    };
+
+    let suffix = &relative[mod_name.len()..];
+    safe_path(Path::new(mods_root), format!("{current}{suffix}"))
+        .map(|located| located.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| path.to_owned())
+}
+
 fn mod_is_updated(updated_mods: &[String], mod_name: &str) -> bool {
     updated_mods
         .iter()
@@ -2990,6 +3004,1258 @@ mod apply_tests {
         assert!(text.contains("keep"));
         assert!(!text.contains("modLooseOne"));
         assert!(!text.contains("drop"));
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+}
+
+/// `UpdateFile`: one desired file change with its backup copy name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct UpdateFile {
+    pub path: String,
+    #[serde(default)]
+    pub before: Option<String>,
+    #[serde(default)]
+    pub after: Option<String>,
+    pub backup: String,
+}
+
+/// `UpdateJournal`: recovery needs both merge records and every file changed
+/// between them, including renamed source folders.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct UpdateJournal {
+    pub id: String,
+    pub previous: AppliedBlobMerge,
+    pub next: AppliedBlobMerge,
+    pub files: Vec<UpdateFile>,
+    #[serde(default)]
+    pub source_folders: HashMap<String, String>,
+}
+
+/// `WorkspacePath`: working copies live under `workspace-<id>` in storage.
+pub fn workspace_path(state_file: &str, id: &str) -> PathBuf {
+    safe_path(storage_directory(state_file), format!("workspace-{id}"))
+        .unwrap_or_else(|_| storage_directory(state_file).join(format!("workspace-{id}")))
+}
+
+/// Ordered case-insensitive key/value map mirroring a C#
+/// `Dictionary<string, byte?>` with `StringComparer.OrdinalIgnoreCase`.
+#[derive(Debug, Default)]
+struct DesiredChanges {
+    entries: Vec<(String, Option<Vec<u8>>)>,
+}
+
+impl DesiredChanges {
+    fn upsert(&mut self, key: impl Into<String>, value: Option<Vec<u8>>) {
+        let key = key.into();
+        match self
+            .entries
+            .iter_mut()
+            .find(|(existing, _)| existing.eq_ignore_ascii_case(&key))
+        {
+            Some((existing, value_slot)) => {
+                *existing = key;
+                *value_slot = value;
+            }
+            None => self.entries.push((key, value)),
+        }
+    }
+
+    fn get(&self, key: &str) -> Option<&Option<Vec<u8>>> {
+        self.entries
+            .iter()
+            .find(|(existing, _)| existing.eq_ignore_ascii_case(key))
+            .map(|(_, value)| value)
+    }
+}
+
+/// `ReadExpected`.
+fn read_expected(path: &str, expected: &str) -> Result<Vec<u8>, TransactionError> {
+    let bytes = std::fs::read(path).map_err(|error| io_error(error.to_string()))?;
+    if !hash_bytes(&bytes).eq_ignore_ascii_case(expected) {
+        return Err(io_error(format!("A merge file changed: {path}")));
+    }
+    Ok(bytes)
+}
+
+/// Carry forward settings from before the merge while preserving later user
+/// edits.
+fn settings_baseline(previous: &AppliedBlobMerge, current: Option<&[u8]>) -> Option<Vec<u8>> {
+    if current.map(|bytes| hash_bytes(bytes)).as_deref()
+        == previous.applied_settings_hash.as_deref()
+    {
+        return previous.previous_settings.clone();
+    }
+
+    if current.is_none()
+        || previous.previous_settings.as_ref().is_some_and(|bytes| {
+            previous.applied_settings_hash.as_deref() == Some(hash_bytes(bytes).as_str())
+        })
+    {
+        return current.map(|bytes| bytes.to_vec());
+    }
+
+    let text = wscompiler_core::text_decoding::decode(current.unwrap());
+    let stripped = strip_settings_sections(&text, &owned_settings(previous));
+    Some(text_bytes(&stripped))
+}
+
+/// `CleanupUpdateBackups`.
+fn cleanup_update_backups(state_file: &str, id: &str, files: &[UpdateFile]) {
+    let root = match safe_path(storage_directory(state_file), format!("update-{id}")) {
+        Ok(root) => root,
+        Err(_) => return,
+    };
+    let recorded: Vec<(String, String)> = files
+        .iter()
+        .filter(|file| file.before.is_some())
+        .map(|file| (file.backup.clone(), file.before.clone().unwrap()))
+        .collect();
+    cleanup_recorded(&root, &recorded, true);
+}
+
+/// `Replace`: back up affected files and save the update journal before
+/// changing the installed merge. Keep that journal until the replacement or
+/// its rollback finishes. An initial ordinary merge and adopted outputs need
+/// saved copies so removing the blob merge can restore them.
+#[allow(clippy::too_many_arguments)]
+pub fn replace(
+    candidate: &str,
+    mods_root: &str,
+    state_file: &str,
+    settings_path: Option<&str>,
+    updated_settings: Option<&str>,
+    inventory: &MergeInventoryChange,
+    expected_state_hash: &str,
+    previous_outputs: &HashMap<String, String>,
+    reconcile_inventory: ReconcileInventory<'_>,
+    workspace_directory: Option<&str>,
+    removed_mods: Option<&[String]>,
+    checkpoint: Option<&dyn Fn(&str)>,
+    initial: Option<&AppliedBlobMerge>,
+    adopted_outputs: Option<&[MergeOutputFile]>,
+) -> Result<AppliedBlobMerge, TransactionError> {
+    if uses_inventory(state_file) && !paths_equal_ignore_case(state_file, &inventory.path) {
+        return Err(invalid_data(
+            "Embedded recovery state must use the same merge inventory.",
+        ));
+    }
+
+    let expected = if expected_state_hash.is_empty() {
+        None
+    } else {
+        Some(expected_state_hash.to_owned())
+    };
+    if current_hash(state_file).as_deref() != expected.as_deref() {
+        return Err(io_error(
+            "The saved merge changed; refresh before merging.".to_owned(),
+        ));
+    }
+
+    if Path::new(&format!("{state_file}.pending")).exists()
+        || Path::new(&format!("{state_file}.update")).exists()
+    {
+        return Err(io_error("An interrupted merge needs recovery.".to_owned()));
+    }
+
+    let mut previous = match initial {
+        None => read(state_file)?,
+        Some(initial) => {
+            if has_state(state_file) {
+                return Err(io_error("The saved merge already exists.".to_owned()));
+            }
+            initial.clone()
+        }
+    };
+    validate(&previous.manifest)?;
+    let source_folders = MergeSourceLocations::find(&previous.manifest)
+        .map_err(|error| io_error(error.to_string()))?;
+    let locate = |path: &str| -> Result<String, TransactionError> {
+        Ok(source_folders
+            .path_for(Path::new(mods_root), Path::new(path))
+            .map_err(|error| io_error(error.to_string()))?
+            .to_string_lossy()
+            .into_owned())
+    };
+    check_root(&previous.manifest, Some(mods_root))?;
+    check_inventory(&previous, Some(&inventory.path))?;
+
+    if let Some(applied_settings) = &previous.settings_path {
+        let settings_full = settings_path.map(full_path_text);
+        let matches_settings = settings_full
+            .as_deref()
+            .is_some_and(|full| paths_equal_ignore_case(applied_settings, full));
+        if !matches_settings {
+            return Err(io_error(
+                "The saved merge belongs to a different game Documents folder.".to_owned(),
+            ));
+        }
+    }
+
+    let manifest_bytes = std::fs::read(Path::new(candidate).join("merge.json"))
+        .map_err(|error| invalid_data(format!("Missing merge manifest: {error}")))?;
+    let manifest: BlobMergeManifest = serde_json::from_slice(&manifest_bytes)
+        .map_err(|error| invalid_data(format!("Missing merge manifest: {error}")))?;
+    validate(&manifest)?;
+    check_root(&manifest, Some(mods_root))?;
+
+    if let Some(adopted) = adopted_outputs {
+        if adopted.iter().any(|output| {
+            !manifest
+                .outputs
+                .iter()
+                .any(|next| next.path.eq_ignore_ascii_case(&output.path))
+                || previous
+                    .manifest
+                    .outputs
+                    .iter()
+                    .any(|old| old.path.eq_ignore_ascii_case(&output.path))
+        }) {
+            return Err(invalid_data("Invalid adopted output ownership."));
+        }
+
+        previous.manifest.outputs.extend(adopted.iter().cloned());
+        for output in adopted {
+            if let Some(mods) = &output.mods {
+                for mod_name in mods {
+                    if !previous
+                        .manifest
+                        .mods
+                        .iter()
+                        .any(|existing| existing.eq_ignore_ascii_case(mod_name))
+                    {
+                        previous.manifest.mods.push(mod_name.clone());
+                    }
+                }
+            }
+        }
+        validate(&previous.manifest)?;
+    }
+
+    if manifest.id == previous.manifest.id {
+        return Err(invalid_data("A replacement needs a new merge identity."));
+    }
+
+    crate::merge_build::verify_inputs(&manifest.inputs)
+        .map_err(|error| io_error(error.to_string()))?;
+    let settings = settings_path
+        .filter(|path| Path::new(path).is_file())
+        .map(|path| std::fs::read(path).map_err(|error| io_error(error.to_string())))
+        .transpose()?;
+
+    if settings.as_ref().map(|bytes| hash_bytes(bytes)).as_deref()
+        != manifest.settings_sha256.as_deref()
+    {
+        return Err(io_error(
+            "Load order changed; refresh before merging.".to_owned(),
+        ));
+    }
+
+    let current_inventory = if Path::new(&inventory.path).is_file() {
+        Some(std::fs::read(&inventory.path).map_err(|error| io_error(error.to_string()))?)
+    } else {
+        None
+    };
+
+    if current_inventory
+        .as_ref()
+        .map(|bytes| hash_bytes(bytes))
+        .as_deref()
+        != inventory.expected_hash.as_deref()
+    {
+        return Err(io_error("The merge inventory changed.".to_owned()));
+    }
+
+    let inventory_input = manifest
+        .inputs
+        .iter()
+        .filter(|input| input.path.eq_ignore_ascii_case(&inventory.path))
+        .cloned()
+        .collect::<Vec<_>>();
+
+    if inventory_input.len() != 1
+        || inventory_input[0].sha256 != inventory.expected_hash.as_deref().unwrap_or("")
+    {
+        return Err(invalid_data("The merge inventory is not a planned input."));
+    }
+
+    for input in manifest
+        .inputs
+        .iter()
+        .filter(|input| input.read_path.is_some())
+    {
+        let read_path = input.read_path.as_deref().unwrap_or_default();
+        let covered = suppressed(&previous.manifest).iter().any(|old| {
+            locate(&old.path).is_ok_and(|located| paths_equal_ignore_case(&located, &input.path))
+                && locate(old.suppressed_path.as_deref().unwrap_or_default())
+                    .is_ok_and(|located| paths_equal_ignore_case(&located, read_path))
+                && old.sha256 == input.sha256
+        });
+
+        if !covered {
+            return Err(invalid_data(
+                "Only a previously managed source can use its suppressed copy.",
+            ));
+        }
+    }
+
+    let old_outputs: HashMap<String, &MergeOutputFile> = previous
+        .manifest
+        .outputs
+        .iter()
+        .map(|output| (output.path.clone(), output))
+        .collect();
+
+    if manifest
+        .outputs
+        .iter()
+        .any(|output| output.path.to_ascii_lowercase().ends_with(".rsblob"))
+    {
+        let compiled_folder = safe_path(Path::new(mods_root), &manifest.compiled_mod)
+            .map_err(|error| io_error(error.to_string()))?;
+        if compiled_folder.exists()
+            && !previous.manifest.outputs.iter().any(|output| {
+                output
+                    .path
+                    .replace('\\', "/")
+                    .eq_ignore_ascii_case(&format!(
+                        "{}/content/precompiled.rsblob",
+                        manifest.compiled_mod
+                    ))
+            })
+        {
+            return Err(io_error(
+                "The compiled output folder belongs to another mod.".to_owned(),
+            ));
+        }
+    }
+
+    if previous_outputs.len() != old_outputs.len()
+        || previous_outputs
+            .keys()
+            .any(|path| !old_outputs.contains_key(path))
+    {
+        return Err(invalid_data(
+            "The replacement does not identify every previous output.",
+        ));
+    }
+
+    for output in old_outputs.values() {
+        let path = safe_path(Path::new(mods_root), &output.path)
+            .map_err(|error| io_error(error.to_string()))?;
+        let path_text = path.to_string_lossy().into_owned();
+        let current = current_hash(&path_text).unwrap_or_default();
+
+        if current
+            != previous_outputs
+                .get(&output.path)
+                .map(String::as_str)
+                .unwrap_or("")
+        {
+            return Err(io_error(format!(
+                "Merged output changed during the merge: {path_text}"
+            )));
+        }
+    }
+
+    let mut desired = DesiredChanges::default();
+
+    // An updated mod must not receive its previous version's backup.
+    let mut updated_mods: Vec<String> = suppressed(&manifest)
+        .iter()
+        .filter(|input| {
+            input.read_path.is_none()
+                && suppressed(&previous.manifest)
+                    .iter()
+                    .any(|old| old.path.eq_ignore_ascii_case(&input.path))
+        })
+        .filter_map(|input| relative_to_root(mods_root, &input.path))
+        .map(|relative| relative.split('/').next().unwrap_or_default().to_owned())
+        .collect();
+
+    for old in suppressed(&previous.manifest) {
+        let source = locate(&old.path)?;
+        if Path::new(&source).exists() {
+            if let Some(relative) = relative_to_root(mods_root, &old.path) {
+                let mod_name = relative.split('/').next().unwrap_or_default().to_owned();
+                if !mod_is_updated(&updated_mods, &mod_name) {
+                    updated_mods.push(mod_name);
+                }
+            }
+        }
+    }
+
+    let mut restored: Vec<MergeRestoredOutput> = previous
+        .restored_outputs
+        .iter()
+        .flatten()
+        .cloned()
+        .collect();
+
+    // Keep the ordinary merge's file so removing this blob merge can restore it.
+    let adoption_outputs: Vec<MergeOutputFile> = if initial.is_some() {
+        previous.manifest.outputs.clone()
+    } else {
+        adopted_outputs.unwrap_or(&[]).to_vec()
+    };
+    for output in &adoption_outputs {
+        let source = safe_path(Path::new(mods_root), &output.path)
+            .map_err(|error| io_error(error.to_string()))?;
+        let source_text = source.to_string_lossy().into_owned();
+
+        if !matches(&source_text, &output.sha256) {
+            return Err(io_error(format!(
+                "An existing merge changed before adoption: {source_text}"
+            )));
+        }
+
+        let relative = format!(
+            "original-outputs-{}/{}",
+            manifest.id,
+            output.path.replace('\\', "/")
+        );
+        let storage = safe_path(storage_directory(state_file), &relative)
+            .map_err(|error| io_error(error.to_string()))?;
+        if let Some(parent) = storage.parent() {
+            std::fs::create_dir_all(parent).map_err(|error| io_error(error.to_string()))?;
+        }
+        if storage.exists() {
+            return Err(io_error(format!(
+                "File exists: {}",
+                storage.to_string_lossy()
+            )));
+        }
+        std::fs::copy(&source, &storage).map_err(|error| io_error(error.to_string()))?;
+        restored.push(MergeRestoredOutput {
+            path: output.path.clone(),
+            storage_path: relative,
+            sha256: output.sha256.clone(),
+        });
+    }
+
+    for output in &previous.manifest.outputs {
+        let path = safe_path(Path::new(mods_root), &output.path)
+            .map_err(|error| io_error(error.to_string()))?;
+        let original = restored
+            .iter()
+            .find(|candidate| candidate.path.eq_ignore_ascii_case(&output.path));
+
+        desired.upsert(
+            path.to_string_lossy().into_owned(),
+            match original {
+                None => None,
+                Some(original) => {
+                    let storage = safe_path(storage_directory(state_file), &original.storage_path)
+                        .map_err(|error| io_error(error.to_string()))?;
+                    Some(read_expected(&storage.to_string_lossy(), &original.sha256)?)
+                }
+            },
+        );
+    }
+
+    for output in &manifest.outputs {
+        let path = safe_path(Path::new(mods_root), &output.path)
+            .map_err(|error| io_error(error.to_string()))?;
+        let source = safe_path(Path::new(candidate), &output.path)
+            .map_err(|error| io_error(error.to_string()))?;
+
+        if !old_outputs.contains_key(&output.path) && path.exists() {
+            return Err(io_error(format!(
+                "An unrelated merge owns {}",
+                path.to_string_lossy()
+            )));
+        }
+
+        desired.upsert(
+            path.to_string_lossy().into_owned(),
+            Some(read_expected(&source.to_string_lossy(), &output.sha256)?),
+        );
+    }
+
+    // Restore sources no longer needed by the new merge, unless that would
+    // reintroduce an old or removed mod.
+    for old in suppressed(&previous.manifest) {
+        if suppressed(&manifest)
+            .iter()
+            .any(|input| input.path.eq_ignore_ascii_case(&old.path))
+        {
+            continue;
+        }
+
+        let source = locate(old.suppressed_path.as_deref().unwrap_or_default())?;
+        let target = locate(&old.path)?;
+
+        if !Path::new(&source).is_file() {
+            continue;
+        }
+
+        if !matches(&source, &old.sha256) {
+            return Err(io_error(format!(
+                "A source recovery copy changed: {source}"
+            )));
+        }
+
+        let mod_name = relative_to_root(mods_root, &old.path)
+            .unwrap_or_default()
+            .split('/')
+            .next()
+            .unwrap_or_default()
+            .to_owned();
+
+        if !Path::new(&target).exists()
+            && Path::new(&target)
+                .parent()
+                .is_some_and(|parent| parent.is_dir())
+            && removed_mods
+                .map(|removed| {
+                    !removed
+                        .iter()
+                        .any(|name| name.eq_ignore_ascii_case(&mod_name))
+                })
+                .unwrap_or(true)
+            && !mod_is_updated(&updated_mods, &mod_name)
+        {
+            let bytes = std::fs::read(&source).map_err(|error| io_error(error.to_string()))?;
+            desired.upsert(target, Some(bytes));
+        }
+
+        desired.upsert(source, None);
+    }
+
+    for input in suppressed(&manifest) {
+        let suppressed_path = input.suppressed_path.as_deref().unwrap_or_default();
+        if Path::new(suppressed_path).exists()
+            && !suppressed(&previous.manifest)
+                .iter()
+                .any(|old| old.path.eq_ignore_ascii_case(&input.path))
+        {
+            return Err(io_error(format!(
+                "An unrelated source backup already exists: {suppressed_path}"
+            )));
+        }
+
+        let bytes = std::fs::read(input.read_path.as_deref().unwrap_or(&input.path))
+            .map_err(|error| io_error(error.to_string()))?;
+        desired.upsert(suppressed_path.to_owned(), Some(bytes));
+        desired.upsert(input.path.clone(), None);
+    }
+
+    let next_settings = updated_settings.map(text_bytes);
+
+    if let Some(settings_path) = settings_path {
+        desired.upsert(full_path_text(settings_path), next_settings.clone());
+    }
+
+    desired.upsert(
+        full_path_text(&inventory.path),
+        Some(inventory.content.clone()),
+    );
+
+    let mut stored_manifest = manifest.clone();
+    for input in stored_manifest.inputs.iter_mut() {
+        if input.suppressed_path.is_none() {
+            input.read_path = None;
+        }
+    }
+
+    let inventory_previous: Option<Vec<u8>> = {
+        let matches_previous = current_inventory
+            .as_ref()
+            .map(|bytes| {
+                if uses_inventory(state_file) {
+                    inventory_digest(bytes).ok()
+                } else {
+                    Some(hash_bytes(bytes))
+                }
+            })
+            .flatten()
+            .as_deref()
+            == previous
+                .inventory
+                .as_ref()
+                .map(|sidecar| sidecar.applied_hash.as_str());
+        if matches_previous {
+            previous
+                .inventory
+                .as_ref()
+                .and_then(|sidecar| sidecar.previous.clone())
+        } else {
+            reconcile_inventory(current_inventory.as_deref(), &previous.manifest.id)
+        }
+    };
+
+    let mut created_directories: Vec<String> = previous
+        .created_directories
+        .iter()
+        .flatten()
+        .cloned()
+        .chain(missing_output_directories(&manifest))
+        .collect();
+    created_directories.sort_by_key(|path| std::cmp::Reverse(path.len()));
+    created_directories.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
+    created_directories.retain(|relative| {
+        let prefix = format!("{}/", relative.replace('\\', "/").trim_end_matches('/'));
+        manifest.outputs.iter().any(|output| {
+            output
+                .path
+                .replace('\\', "/")
+                .to_ascii_lowercase()
+                .starts_with(&prefix.to_ascii_lowercase())
+        })
+    });
+
+    let next = AppliedBlobMerge {
+        inventory_embedded: uses_inventory(state_file),
+        manifest: stored_manifest,
+        previous_settings: settings_baseline(&previous, settings.as_deref()),
+        applied_settings_hash: next_settings.as_ref().map(|bytes| hash_bytes(bytes)),
+        settings_path: previous.settings_path.clone(),
+        inventory: Some(MergeSidecarState {
+            path: full_path_text(&inventory.path),
+            previous: inventory_previous,
+            applied_hash: if uses_inventory(state_file) {
+                inventory_digest(&inventory.content)?
+            } else {
+                hash_bytes(&inventory.content)
+            },
+        }),
+        created_directories: Some(created_directories),
+        workspace: preserve_workspace(workspace_directory, state_file, &manifest.id)?,
+        restored_outputs: Some(
+            restored
+                .into_iter()
+                .filter(|original| {
+                    manifest
+                        .outputs
+                        .iter()
+                        .any(|output| output.path.eq_ignore_ascii_case(&original.path))
+                })
+                .collect(),
+        ),
+    };
+
+    desired.upsert(
+        full_path_text(state_file),
+        if uses_inventory(state_file) {
+            Some(set_inventory_state(&inventory.content, Some(&next))?)
+        } else {
+            Some(
+                serde_json::to_vec_pretty(&next)
+                    .map_err(|error| invalid_data(error.to_string()))?,
+            )
+        },
+    );
+
+    // Save the update backups and journal before changing installed files.
+    let id = crate::blob_merge_store::slug();
+    let backup_root = safe_path(storage_directory(state_file), format!("update-{id}"))
+        .map_err(|error| io_error(error.to_string()))?;
+    std::fs::create_dir_all(&backup_root).map_err(|error| io_error(error.to_string()))?;
+    let mut files: Vec<UpdateFile> = Vec::new();
+
+    let preparation = (|| -> Result<(), TransactionError> {
+        for (path, value) in &desired.entries {
+            let before = if Path::new(path).is_file() {
+                Some(std::fs::read(path).map_err(|error| io_error(error.to_string()))?)
+            } else {
+                None
+            };
+            let backup = format!("{:06}", files.len());
+
+            if let Some(bytes) = &before {
+                write_new(&backup_root.join(&backup), bytes)?;
+            }
+
+            files.push(UpdateFile {
+                path: path.clone(),
+                before: before.as_ref().map(|bytes| hash_bytes(bytes)),
+                after: value.as_ref().map(|bytes| hash_bytes(bytes)),
+                backup,
+            });
+        }
+
+        crate::merge_build::verify_inputs(&manifest.inputs)
+            .map_err(|error| io_error(error.to_string()))?;
+
+        if current_hash(state_file).as_deref() != expected.as_deref() {
+            return Err(io_error(
+                "The saved merge changed during preparation.".to_owned(),
+            ));
+        }
+
+        for output in old_outputs.values() {
+            let path = safe_path(Path::new(mods_root), &output.path)
+                .map_err(|error| io_error(error.to_string()))?;
+            let current = current_hash(&path.to_string_lossy()).unwrap_or_default();
+
+            if current
+                != previous_outputs
+                    .get(&output.path)
+                    .map(String::as_str)
+                    .unwrap_or("")
+            {
+                return Err(io_error(format!(
+                    "Merged output changed during preparation: {}",
+                    path.to_string_lossy()
+                )));
+            }
+        }
+
+        let journal_path = format!("{state_file}.update");
+        let journal_bytes = serde_json::to_vec(&UpdateJournal {
+            id: id.clone(),
+            previous: previous.clone(),
+            next: next.clone(),
+            files: files.clone(),
+            source_folders: source_folders.as_map().clone(),
+        })
+        .map_err(|error| invalid_data(error.to_string()))?;
+        write_atomic(&journal_path, &journal_bytes, false)
+    })();
+
+    if let Err(error) = preparation {
+        // Without a journal, this attempt has only created temporary files.
+        if !Path::new(&format!("{state_file}.update")).exists() {
+            cleanup_update_backups(state_file, &id, &files);
+            cleanup_workspace(&next, state_file);
+            let keep: Vec<MergeRestoredOutput> = previous
+                .restored_outputs
+                .iter()
+                .flatten()
+                .cloned()
+                .collect();
+            cleanup_adopted_outputs(&next, state_file, &keep);
+        }
+
+        return Err(error);
+    }
+
+    let application = (|| -> Result<(), TransactionError> {
+        // Check for changes made after preparation before modifying each file.
+        if let Some(checkpoint) = checkpoint {
+            checkpoint("prepared");
+        }
+
+        for file in &files {
+            if current_hash(&file.path).as_deref() != file.before.as_deref() {
+                return Err(io_error(format!(
+                    "A merge input changed during replacement: {}",
+                    file.path
+                )));
+            }
+
+            if file.before == file.after {
+                continue;
+            }
+
+            match desired.get(&file.path).and_then(|value| value.clone()) {
+                Some(bytes) => {
+                    if let Some(parent) = Path::new(&file.path).parent() {
+                        std::fs::create_dir_all(parent)
+                            .map_err(|error| io_error(error.to_string()))?;
+                    }
+                    write_atomic(&file.path, &bytes, true)?;
+                }
+                None => {
+                    if Path::new(&file.path).is_file() {
+                        std::fs::remove_file(&file.path)
+                            .map_err(|error| io_error(error.to_string()))?;
+                    }
+                }
+            }
+
+            if let Some(checkpoint) = checkpoint {
+                checkpoint(&file.path);
+            }
+        }
+
+        Ok(())
+    })();
+
+    if let Err(error) = application {
+        recover_update(
+            state_file,
+            settings_path,
+            Some(mods_root),
+            Some(&inventory.path),
+            true,
+        )?;
+        return Err(error);
+    }
+
+    // The replacement is complete. Recovery can finish cleanup if the journal
+    // cannot be removed now.
+    let _ = std::fs::remove_file(format!("{state_file}.update"));
+
+    if !Path::new(&format!("{state_file}.update")).exists() {
+        cleanup_update_backups(state_file, &id, &files);
+        cleanup_workspace(&previous, state_file);
+        let keep: Vec<MergeRestoredOutput> =
+            next.restored_outputs.iter().flatten().cloned().collect();
+        cleanup_adopted_outputs(&previous, state_file, &keep);
+    }
+
+    let _ = remove_empty_outputs(&previous.manifest, previous.created_directories.as_deref());
+
+    Ok(next)
+}
+
+/// `RecoverUpdate`: all new hashes matching means the replacement finished.
+/// Otherwise roll back only files that still match the recorded before or
+/// after contents; unrelated edits must survive recovery.
+pub fn recover_update(
+    state_file: &str,
+    settings_path: Option<&str>,
+    expected_mods_root: Option<&str>,
+    inventory_path: Option<&str>,
+    force_rollback: bool,
+) -> Result<(), TransactionError> {
+    let journal_path = format!("{state_file}.update");
+
+    let size = std::fs::metadata(&journal_path)
+        .map_err(|error| io_error(error.to_string()))?
+        .len();
+    if size > 32 * 1024 * 1024 {
+        return Err(invalid_data("The merge replacement journal is too large."));
+    }
+
+    let journal_bytes =
+        std::fs::read(&journal_path).map_err(|error| io_error(error.to_string()))?;
+    let journal: UpdateJournal = serde_json::from_slice(&journal_bytes)
+        .map_err(|error| invalid_data(format!("Invalid merge replacement journal: {error}")))?;
+
+    MergeSourceLocations::validate(&journal.previous.manifest, &journal.source_folders)
+        .map_err(|error| invalid_data(error.to_string()))?;
+    validate_applied(&journal.previous, state_file)?;
+    validate_applied(&journal.next, state_file)?;
+    check_root(&journal.previous.manifest, expected_mods_root)?;
+    check_root(&journal.next.manifest, expected_mods_root)?;
+    check_inventory(&journal.previous, inventory_path)?;
+    check_inventory(&journal.next, inventory_path)?;
+
+    let settings_match = match (&journal.next.settings_path, settings_path) {
+        (None, None) => true,
+        (Some(saved), Some(provided)) => paths_equal_ignore_case(saved, &full_path_text(provided)),
+        _ => false,
+    };
+    if !is_guid_n(&journal.id)
+        || journal.previous.settings_path != journal.next.settings_path
+        || !settings_match
+    {
+        return Err(invalid_data("Invalid merge replacement identity."));
+    }
+
+    let backup_root = safe_path(
+        storage_directory(state_file),
+        format!("update-{}", journal.id),
+    )
+    .map_err(|error| io_error(error.to_string()))?;
+
+    let mut allowed: Vec<String> = Vec::new();
+    for output in journal
+        .previous
+        .manifest
+        .outputs
+        .iter()
+        .chain(journal.next.manifest.outputs.iter())
+    {
+        allowed.push(
+            safe_path(Path::new(&journal.next.manifest.mods_root), &output.path)
+                .map_err(|error| io_error(error.to_string()))?
+                .to_string_lossy()
+                .into_owned(),
+        );
+    }
+    for manifest in [&journal.previous.manifest, &journal.next.manifest] {
+        for input in suppressed(manifest) {
+            allowed.push(input.path.clone());
+            allowed.push(input.suppressed_path.clone().unwrap_or_default());
+        }
+    }
+    for input in suppressed(&journal.previous.manifest) {
+        allowed.push(locate_with_folders(
+            &journal.previous.manifest.mods_root,
+            &input.path,
+            &journal.source_folders,
+        ));
+        allowed.push(locate_with_folders(
+            &journal.previous.manifest.mods_root,
+            input.suppressed_path.as_deref().unwrap_or_default(),
+            &journal.source_folders,
+        ));
+    }
+    allowed.push(full_path_text(state_file));
+    if let Some(settings_path) = settings_path {
+        allowed.push(full_path_text(settings_path));
+    }
+    if let Some(inventory_path) = inventory_path {
+        allowed.push(full_path_text(inventory_path));
+    }
+
+    let mut distinct_paths: Vec<&str> = journal
+        .files
+        .iter()
+        .map(|file| file.path.as_str())
+        .collect();
+    distinct_paths.sort_by_key(|path| path.to_ascii_lowercase());
+    distinct_paths.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
+    if distinct_paths.len() != journal.files.len()
+        || journal.files.iter().any(|file| {
+            !allowed
+                .iter()
+                .any(|candidate| paths_equal_ignore_case(candidate, &file.path))
+                || file.backup.len() != 6
+                || !file.backup.bytes().all(|byte| byte.is_ascii_digit())
+        })
+    {
+        return Err(invalid_data("Invalid merge replacement file."));
+    }
+
+    let committed = !force_rollback
+        && journal
+            .files
+            .iter()
+            .all(|file| current_hash(&file.path).as_deref() == file.after.as_deref());
+
+    if !committed {
+        for file in &journal.files {
+            let current = current_hash(&file.path);
+
+            if current.as_deref() != file.before.as_deref()
+                && current.as_deref() != file.after.as_deref()
+            {
+                return Err(io_error(format!(
+                    "A changed file prevents automatic replacement recovery: {}",
+                    file.path
+                )));
+            }
+
+            if file.before.is_some() {
+                let backup = safe_path(&backup_root, &file.backup)
+                    .map_err(|error| io_error(error.to_string()))?;
+                if !matches(
+                    &backup.to_string_lossy(),
+                    file.before.as_deref().unwrap_or_default(),
+                ) {
+                    return Err(io_error(
+                        "A replacement recovery copy is missing or changed.".to_owned(),
+                    ));
+                }
+            }
+        }
+
+        for file in journal.files.iter().rev() {
+            if current_hash(&file.path).as_deref() == file.before.as_deref() {
+                continue;
+            }
+
+            match &file.before {
+                None => {
+                    if Path::new(&file.path).is_file() {
+                        std::fs::remove_file(&file.path)
+                            .map_err(|error| io_error(error.to_string()))?;
+                    }
+                }
+                Some(_) => {
+                    if let Some(parent) = Path::new(&file.path).parent() {
+                        std::fs::create_dir_all(parent)
+                            .map_err(|error| io_error(error.to_string()))?;
+                    }
+                    let backup = safe_path(&backup_root, &file.backup)
+                        .map_err(|error| io_error(error.to_string()))?;
+                    let bytes =
+                        std::fs::read(&backup).map_err(|error| io_error(error.to_string()))?;
+                    write_atomic(&file.path, &bytes, true)?;
+                }
+            }
+        }
+
+        remove_empty_outputs(
+            &journal.next.manifest,
+            journal.next.created_directories.as_deref(),
+        )?;
+    }
+
+    let _ = std::fs::remove_file(&journal_path);
+    cleanup_update_backups(state_file, &journal.id, &journal.files);
+    cleanup_workspace(
+        if committed {
+            &journal.previous
+        } else {
+            &journal.next
+        },
+        state_file,
+    );
+    let keep: Vec<MergeRestoredOutput> = (if committed {
+        &journal.next
+    } else {
+        &journal.previous
+    })
+    .restored_outputs
+    .iter()
+    .flatten()
+    .cloned()
+    .collect();
+    cleanup_adopted_outputs(
+        if committed {
+            &journal.previous
+        } else {
+            &journal.next
+        },
+        state_file,
+        &keep,
+    );
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod update_tests {
+    use super::tests::unique_root;
+    use super::*;
+    use crate::merge_build::MergeOutputFile;
+
+    fn prepared_manifest(mods_root: &str) -> BlobMergeManifest {
+        let mut manifest = super::tests::valid_manifest(mods_root);
+        for (index, input) in manifest.inputs.iter_mut().enumerate() {
+            let bytes = format!("source-{index}").into_bytes();
+            input.sha256 = hash_bytes(&bytes);
+            let path = Path::new(&input.path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, &bytes).unwrap();
+        }
+        for (index, output) in manifest.outputs.iter_mut().enumerate() {
+            output.sha256 = hash_bytes(format!("merged-output-{index}").as_bytes());
+        }
+        manifest
+    }
+
+    fn write_candidate(base: &Path, manifest: &BlobMergeManifest) -> PathBuf {
+        let candidate = base.join("candidate2");
+        std::fs::create_dir_all(&candidate).unwrap();
+        for (index, output) in manifest.outputs.iter().enumerate() {
+            let path = candidate.join(output.path.replace('\\', "/"));
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, format!("replaced-output-{index}").as_bytes()).unwrap();
+        }
+        let manifest_json = serde_json::to_string_pretty(manifest).unwrap();
+        std::fs::write(candidate.join("merge.json"), manifest_json).unwrap();
+        candidate
+    }
+
+    fn apply_initial(base: &Path, mods_root: &str) -> (AppliedBlobMerge, PathBuf) {
+        let manifest = prepared_manifest(mods_root);
+        let candidate = base.join("candidate");
+        std::fs::create_dir_all(&candidate).unwrap();
+        for (index, output) in manifest.outputs.iter().enumerate() {
+            let path = candidate.join(output.path.replace('\\', "/"));
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, format!("merged-output-{index}").as_bytes()).unwrap();
+        }
+        std::fs::write(
+            candidate.join("merge.json"),
+            serde_json::to_string_pretty(&manifest).unwrap(),
+        )
+        .unwrap();
+        let state = base.join("state.json");
+        let applied = apply(
+            candidate.to_str().unwrap(),
+            mods_root,
+            state.to_str().unwrap(),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        (applied, state)
+    }
+
+    #[test]
+    fn replace_updates_outputs_and_state_through_the_journal() {
+        let base = unique_root("replace");
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        let mods_root = base.to_string_lossy().into_owned();
+
+        let (previous, state) = apply_initial(&base, &mods_root);
+        let state_hash = hash_file(&state).unwrap();
+
+        // The new merge keeps the same outputs with new content and lists the
+        // merge inventory as a planned input.
+        let mut manifest = prepared_manifest(&mods_root);
+        manifest.id = "fedcba9876543210fedcba9876543210".to_owned();
+        for (index, output) in manifest.outputs.iter_mut().enumerate() {
+            output.sha256 = hash_bytes(format!("replaced-output-{index}").as_bytes());
+        }
+        let inventory_path = base.join("MergeInventory.xml");
+        std::fs::write(&inventory_path, b"<MergeInventory />").unwrap();
+        let inventory_hash = hash_file(&inventory_path).unwrap();
+        manifest.inputs.push(MergeInputFile {
+            path: inventory_path.to_string_lossy().into_owned(),
+            sha256: inventory_hash.clone(),
+            suppressed_path: None,
+            read_path: None,
+        });
+        // The inputs must still exist with their recorded hashes.
+        for (index, input) in manifest
+            .inputs
+            .iter()
+            .enumerate()
+            .take(manifest.inputs.len() - 1)
+        {
+            let _ = index;
+            assert!(Path::new(&input.path).is_file());
+        }
+        // Restore the sources suppressed by the first merge so VerifyInputs passes.
+        for input in &manifest.inputs {
+            if input.suppressed_path.is_none() && !Path::new(&input.path).is_file() {
+                std::fs::write(&input.path, input.sha256.to_ascii_lowercase().as_bytes()).unwrap();
+            }
+        }
+        // Suppressed sources were moved by apply; restore their content at the
+        // original paths for the new manifest's VerifyInputs, then remove the
+        // stale backups so the backup-collision check passes.
+        for old in previous.manifest.inputs.iter() {
+            if let Some(suppressed_path) = &old.suppressed_path {
+                let bytes = std::fs::read(suppressed_path).unwrap();
+                std::fs::write(&old.path, bytes).unwrap();
+                std::fs::remove_file(suppressed_path).unwrap();
+            }
+        }
+        let inventory_entry = manifest.inputs.len() - 1;
+        for (index, input) in manifest.inputs.iter_mut().enumerate() {
+            if index == inventory_entry {
+                continue;
+            }
+            let bytes = format!("source-{index}").into_bytes();
+            input.sha256 = hash_bytes(&bytes);
+            std::fs::write(&input.path, &bytes).unwrap();
+            input.suppressed_path = Some(format!("{}.smr-disabled", input.path));
+        }
+
+        let candidate = write_candidate(&base, &manifest);
+        let mut previous_outputs = HashMap::new();
+        for output in &previous.manifest.outputs {
+            let path = base.join(output.path.replace('\\', "/"));
+            previous_outputs.insert(output.path.clone(), hash_file(&path).unwrap());
+        }
+
+        let inventory_change = MergeInventoryChange {
+            path: inventory_path.to_string_lossy().into_owned(),
+            expected_hash: Some(inventory_hash),
+            content: b"<MergeInventory><Merge Id=\"new\" /></MergeInventory>".to_vec(),
+        };
+
+        let next = replace(
+            candidate.to_str().unwrap(),
+            &mods_root,
+            state.to_str().unwrap(),
+            None,
+            None,
+            &inventory_change,
+            &state_hash,
+            &previous_outputs,
+            &|current: Option<&[u8]>, _id: &str| current.map(|bytes| bytes.to_vec()),
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+
+        assert_eq!(next.manifest.id, manifest.id);
+        // Outputs now hold the replacement content.
+        for (index, output) in manifest.outputs.iter().enumerate() {
+            let path = base.join(output.path.replace('\\', "/"));
+            assert_eq!(
+                std::fs::read(&path).unwrap(),
+                format!("replaced-output-{index}").into_bytes()
+            );
+        }
+        // The state file was rewritten and the journal plus backups are gone.
+        let updated_state = read(state.to_str().unwrap()).unwrap();
+        assert_eq!(updated_state.manifest.id, manifest.id);
+        assert!(!Path::new(&format!("{}.update", state.to_string_lossy())).exists());
+        let storage = storage_directory(state.to_str().unwrap());
+        let leftovers: Vec<String> = std::fs::read_dir(&storage)
+            .map(|entries| {
+                entries
+                    .flatten()
+                    .map(|entry| entry.file_name().to_string_lossy().into_owned())
+                    .filter(|name| name.starts_with("update-"))
+                    .collect()
+            })
+            .unwrap_or_default();
+        assert!(leftovers.is_empty(), "update backups remain: {leftovers:?}");
+        // The inventory received the planned content.
+        assert_eq!(
+            std::fs::read(&inventory_path).unwrap(),
+            inventory_change.content
+        );
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn recover_update_rolls_back_recorded_files() {
+        let base = unique_root("recover-update");
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        let mods_root = base.to_string_lossy().into_owned();
+
+        let (previous, state) = apply_initial(&base, &mods_root);
+
+        // The replacement output content plus a recorded backup of the old one.
+        let output_path = base
+            .join(previous.manifest.outputs[0].path.replace('\\', "/"))
+            .to_string_lossy()
+            .into_owned();
+        let old_content = b"merged-output-0".to_vec();
+        let new_content = b"replaced-output-0".to_vec();
+        std::fs::write(&output_path, &new_content).unwrap();
+
+        let backup_root = storage_directory(state.to_str().unwrap())
+            .join("update-aaaabbbbccccddddeeeeffff00001111");
+        std::fs::create_dir_all(&backup_root).unwrap();
+        std::fs::write(backup_root.join("000000"), &old_content).unwrap();
+
+        let manifest = prepared_manifest(&mods_root);
+        let journal = UpdateJournal {
+            id: "aaaabbbbccccddddeeeeffff00001111".to_owned(),
+            previous: previous.clone(),
+            next: AppliedBlobMerge {
+                manifest: manifest.clone(),
+                previous_settings: None,
+                applied_settings_hash: None,
+                settings_path: None,
+                inventory: None,
+                created_directories: None,
+                workspace: None,
+                restored_outputs: None,
+                inventory_embedded: false,
+            },
+            files: vec![UpdateFile {
+                path: output_path.clone(),
+                before: Some(hash_bytes(&old_content)),
+                after: Some(hash_bytes(&new_content)),
+                backup: "000000".to_owned(),
+            }],
+            source_folders: HashMap::new(),
+        };
+        let journal_path = format!("{}.update", state.to_string_lossy());
+        std::fs::write(&journal_path, serde_json::to_vec(&journal).unwrap()).unwrap();
+
+        recover_update(state.to_str().unwrap(), None, Some(&mods_root), None, true).unwrap();
+
+        // The recorded file was restored from its backup.
+        assert_eq!(std::fs::read(&output_path).unwrap(), old_content);
+        // The journal and its backup copies are gone.
+        assert!(!Path::new(&journal_path).exists());
+        assert!(!backup_root.exists());
 
         let _ = std::fs::remove_dir_all(&base);
     }

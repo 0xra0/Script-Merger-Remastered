@@ -74,6 +74,7 @@ as the behavior and output reference. See:
 - [`porting/batches/064.md`](porting/batches/064.md) — blob merge storage, recovered-script exports and blob source discovery.
 - [`porting/batches/065.md`](porting/batches/065.md) — transaction state plumbing: inventory-embedded state, validation and inspection.
 - [`porting/batches/066.md`](porting/batches/066.md) — transaction apply, restore and interrupted-merge recovery.
+- [`porting/batches/067.md`](porting/batches/067.md) — merge replacement journal, `Replace` and `RecoverUpdate`.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli
