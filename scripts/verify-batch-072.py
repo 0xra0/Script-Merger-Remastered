@@ -59,7 +59,7 @@ if not porting_range or int(porting_range.group(1)) < 72:
 if "scripts/verify-batch-072.py" not in installer:
     raise SystemExit("FAIL: installer does not run the Batch 072 verifier")
 
-for required in ("runtime groups", "Vortex", "13 tests", "997 tests"):
+for required in ("runtime groups", "Vortex", "Thirteen tests", "997 tests"):
     if required.lower() not in batch.lower():
         raise SystemExit(f"FAIL: Batch 072 note is missing {required!r}")
 
