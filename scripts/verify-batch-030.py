@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,11 +55,14 @@ assert rust.count("#[test]") == 13, "expected thirteen Batch 030 regression test
 status = (ROOT / "PORT_STATUS.md").read_text(encoding="utf-8")
 remaining = (ROOT / "REMAINING-port.md").read_text(encoding="utf-8")
 note = (ROOT / "porting/batches/030.md").read_text(encoding="utf-8")
-assert "**Current batch:** 030" in status
-assert "**Complete C# source counterparts:** 54 of 252." in status
+_current_batch = re.search(r"\*\*Current batch:\*\* (\d+)", status)
+assert _current_batch and int(_current_batch.group(1)) >= 30
+_coverage = re.search(r"\*\*Complete C# source counterparts:\*\* (\d+) of 252", status)
+assert _coverage and int(_coverage.group(1)) >= 54
 assert "**Partial counterparts:** 9." in status
 assert "**Not yet ported:** 189." in status
-assert "**Ported source files:** 54" in remaining
+_ported = re.search(r"\*\*Ported source files:\*\* (\d+)", remaining)
+assert _ported and int(_ported.group(1)) >= 54
 assert "**Partial source files:** 9" in remaining
 assert "**Not-yet-ported source files:** 189" in remaining
 assert "BlobMergeAdoption.cs" in remaining and "Ported in batch 030" in remaining

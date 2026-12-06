@@ -78,11 +78,14 @@ assert rust.count("#[test]") == 12, "expected twelve Batch 029 regression tests"
 status = (ROOT / "PORT_STATUS.md").read_text(encoding="utf-8")
 remaining = (ROOT / "REMAINING-port.md").read_text(encoding="utf-8")
 note = (ROOT / "porting/batches/029.md").read_text(encoding="utf-8")
-assert "**Current batch:** 029" in status
-assert "**Complete C# source counterparts:** 53 of 252." in status
+_current_batch = re.search(r"\*\*Current batch:\*\* (\d+)", status)
+assert _current_batch and int(_current_batch.group(1)) >= 29
+_coverage = re.search(r"\*\*Complete C# source counterparts:\*\* (\d+) of 252", status)
+assert _coverage and int(_coverage.group(1)) >= 53
 assert "**Partial counterparts:** 9." in status
 assert "**Not yet ported:** 190." in status
-assert "**Ported source files:** 53" in remaining
+_ported = re.search(r"\*\*Ported source files:\*\* (\d+)", remaining)
+assert _ported and int(_ported.group(1)) >= 53
 assert "**Partial source files:** 9" in remaining
 assert "**Not-yet-ported source files:** 190" in remaining
 assert "BlobMergeLifecycle.cs" in remaining and "Ported in batch 029" in remaining

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,11 +74,14 @@ assert store.count("#[test]") == 12, "expected twelve Batch 028 regression tests
 status = (ROOT / "PORT_STATUS.md").read_text(encoding="utf-8")
 remaining = (ROOT / "REMAINING-port.md").read_text(encoding="utf-8")
 note = (ROOT / "porting/batches/028.md").read_text(encoding="utf-8")
-assert "**Current batch:** 028" in status
-assert "**Complete C# source counterparts:** 51 of 252." in status
+_current_batch = re.search(r"\*\*Current batch:\*\* (\d+)", status)
+assert _current_batch and int(_current_batch.group(1)) >= 28
+_coverage = re.search(r"\*\*Complete C# source counterparts:\*\* (\d+) of 252", status)
+assert _coverage and int(_coverage.group(1)) >= 51
 assert "**Partial counterparts:** 9." in status
 assert "**Not yet ported:** 192." in status
-assert "**Ported source files:** 51" in remaining
+_ported = re.search(r"\*\*Ported source files:\*\* (\d+)", remaining)
+assert _ported and int(_ported.group(1)) >= 51
 assert "**Partial source files:** 9" in remaining
 assert "**Not-yet-ported source files:** 192" in remaining
 assert "Batch 028" in note

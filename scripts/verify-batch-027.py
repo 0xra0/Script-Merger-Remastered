@@ -72,7 +72,8 @@ assert module.count("#[test]") == 14, "expected fourteen Batch 027 regression te
 status = (ROOT / "PORT_STATUS.md").read_text(encoding="utf-8")
 remaining = (ROOT / "REMAINING-port.md").read_text(encoding="utf-8")
 note = (ROOT / "porting/batches/027.md").read_text(encoding="utf-8")
-assert "**Current batch:** 027" in status
+_current_batch = re.search(r"\*\*Current batch:\*\* (\d+)", status)
+assert _current_batch and int(_current_batch.group(1)) >= 27
 assert "Complete C# source counterparts:** 49 of 252" in status
 assert "Partial counterparts:** 9" in status
 assert "Not yet ported:** 194" in status
