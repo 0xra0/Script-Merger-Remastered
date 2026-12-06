@@ -285,12 +285,77 @@ fn normalized_full(path: impl AsRef<Path>) -> PathBuf {
     normalized
 }
 
+/// Comparison helper exposed to workspace verification.
+pub fn paths_equal_ignore_case_public(left: impl AsRef<Path>, right: impl AsRef<Path>) -> bool {
+    paths_equal_ignore_case(
+        left.as_ref().to_string_lossy().as_ref(),
+        right.as_ref().to_string_lossy().as_ref(),
+    )
+}
+
+/// Recursive file enumeration with link refusal, exposed to verification.
+pub fn collect_files_recursive_public(root: &Path) -> Result<Vec<String>, std::io::Error> {
+    fn walk(root: &Path, directory: &Path, out: &mut Vec<String>) -> Result<(), std::io::Error> {
+        for entry in std::fs::read_dir(directory)? {
+            let entry = entry?;
+            let path = entry.path();
+            let metadata = std::fs::symlink_metadata(&path)?;
+            if metadata.file_type().is_symlink() {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::Other,
+                    format!(
+                        "Managed paths cannot traverse links: {}",
+                        path.to_string_lossy()
+                    ),
+                ));
+            }
+            if metadata.is_dir() {
+                walk(root, &path, out)?;
+            } else if metadata.is_file() {
+                out.push(path.to_string_lossy().into_owned());
+            }
+        }
+        Ok(())
+    }
+
+    let mut out = Vec::new();
+    walk(root, root, &mut out)?;
+    Ok(out)
+}
+
 fn full_path_text(path: impl AsRef<Path>) -> String {
     normalized_full(path).to_string_lossy().replace('\\', "/")
 }
 
 fn paths_equal_ignore_case(left: &str, right: &str) -> bool {
     full_path_text(left).eq_ignore_ascii_case(&full_path_text(right))
+}
+
+/// Section-stripping exposed to the inventory updater.
+pub fn strip_sections_public(text: &str, owned: &[String]) -> String {
+    strip_settings_sections(text, owned)
+}
+
+/// A lowercase 32-hex-digit identifier, matching `Guid.NewGuid().ToString("N")`.
+pub fn new_guid() -> String {
+    crate::blob_merge_store::slug()
+}
+
+/// The applied state stored inside an inventory document, if any.
+pub fn read_state_element(state: &[u8]) -> Result<AppliedBlobMerge, TransactionError> {
+    read_inventory_state(state)
+}
+
+/// The previous-inventory bytes recorded in the applied state element, if any.
+pub fn read_state_sidecar_previous(state: &[u8]) -> Result<Vec<u8>, String> {
+    let applied = read_inventory_state(state).map_err(|error| error.to_string())?;
+    let Some(sidecar) = applied.inventory else {
+        return Err("The applied state has no merge inventory sidecar.".to_owned());
+    };
+    let Some(previous) = sidecar.previous else {
+        return Err("The applied state has no previous merge inventory.".to_owned());
+    };
+    Ok(previous)
 }
 
 /// `StorageDirectory`: keep recovery files beside their state file, including
