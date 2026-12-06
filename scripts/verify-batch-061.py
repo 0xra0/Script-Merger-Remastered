@@ -60,15 +60,16 @@ for contract in (
 if "pub mod mod_file_index;" not in lib:
     raise SystemExit("FAIL: lib.rs does not export the Batch 061 module")
 
-if not re.search(r"\*\*Current batch:\*\* 061", status):
+current_batch = re.search(r"\*\*Current batch:\*\* (\d+)", status)
+if not current_batch or int(current_batch.group(1)) < 61:
     raise SystemExit("FAIL: PORT_STATUS does not include Batch 061")
 
 if "**Partial source files:** 17" not in remaining:
     raise SystemExit("FAIL: REMAINING-port partial counts were not advanced")
 
-if (
-    "ModFileIndex.cs` | 1,200 | Partial in batch 061" not in remaining
-):
+mod_file_row = re.search(
+    r"ModFileIndex\.cs` \| 1,200 \| Partial in batches? 06[12]", remaining)
+if mod_file_row is None:
     raise SystemExit("FAIL: ModFileIndex source inventory row was not updated")
 
 if "porting/batches/061.md" not in readme:

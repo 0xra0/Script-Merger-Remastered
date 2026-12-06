@@ -60,6 +60,11 @@ fn main() {
     println!("rsblob files: {}", index.blob_count);
     println!("bundles: {}", index.bundle_count);
     println!("bundled xml resources: {}", index.xml_count);
+    println!("parsed xml definitions: {}", index.xml_definition_count);
+    println!(
+        "xml override warnings: {}",
+        index.xml_override_warnings.len()
+    );
     println!("indexed records: {}", index.files.len());
     println!("conflicting records: {}", index.conflicts().len());
     println!(

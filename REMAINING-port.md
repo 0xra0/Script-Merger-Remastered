@@ -1,11 +1,11 @@
 # Remaining C# to Rust port inventory
 
-This inventory is generated from the uploaded source archive. Eighty-three C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 152 C# files have not yet been ported.
+This inventory is generated from the uploaded source archive. Eighty-four C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 152 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 83
+**Ported source files:** 84
 **Partial source files:** 17
-**Not-yet-ported source files:** 152
+**Not-yet-ported source files:** 151
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -179,7 +179,7 @@ This inventory is generated from the uploaded source archive. Eighty-three C# fi
 | `src/WitcherScriptMerger.Engine/FileIndex/ModFileCategory.cs` | 35 | Ported in batch 044; category metadata, custom category construction, dynamic localization callback accessors and display formatting |
 | `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.ScopedMembers.cs` | 66 | Ported in batch 037; same-mod, indexed, unique and inherited field-type resolution with ambiguity rejection; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.ScriptSources.cs` | 67 | Ported in batch 041; case-insensitive `.ws`/`.rsblob` classification, `content/precompiled.rsblob` suppression, nearest-content fallback and lexical Windows/Unix path handling; differential validation pending |
-| `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.cs` | 1,200 | Partial in batch 061; conventional and Mod.io source discovery, scan planning, bundle coordination, file registration, opaque rsblob conflicts and DLC resource indexing; semantic symbol reading, XML definition comparison and merge-check preparation pending |
+| `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.cs` | 1,200 | Partial in batches 061–062; conventional and Mod.io source discovery, scan planning, bundle coordination, file registration, opaque rsblob conflicts, DLC resource indexing, DLC-bundle XML reading, vanilla item catalog lookup, definition declarations/conflict registration with tooltip context; semantic symbol reading and merge-check preparation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/ModIoDiscovery.cs` | 398 | Ported in batch 060; state.json package discovery, repeated `mod` configuration entries, priority reordering with atomic rewrite; differential mode pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/PotatoBundleIndexReader.cs` | 201 | Ported in batch 056; POTATO70 signature/header validation, 304/320-byte layout detection, strict UTF-8 paths, duplicate detection and bounded payload-range validation; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/PrecompiledConflictAnalysis.cs` | 148 | Ported in batch 042; source de-duplication, enablement/unknown-state rules, Mod.io-aware execution order, winning compiled body, blocked/compatible wrappers, bypassed loose changes and conflict descriptions; differential validation pending |
@@ -191,7 +191,7 @@ This inventory is generated from the uploaded source archive. Eighty-three C# fi
 | `src/WitcherScriptMerger.Engine/FileIndex/ScriptSymbolCache.cs` | 374 | Ported in batch 038; schema-5 SHA-256 cache, parser/source invalidation, normalized symbol/dependency integrity, atomic persistence and concurrent parse de-duplication; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/ScriptSymbolKey.cs` | 38 | Ported in batch 035; canonical component validation and percent/backslash/slash escaping; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/ScriptSymbolKind.cs` | 44 | Ported in batch 035; exact flag values, priority-definition and function-implementation masks; differential validation pending |
-| `src/WitcherScriptMerger.Engine/FileIndex/VanillaXmlItemDefinitions.cs` | 175 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/VanillaXmlItemDefinitions.cs` | 175 | Ported in batch 062; token-scanned item tags, BOM/zero-pattern encoding detection, entity-decoded identities, category/equip-slot rules and bundle catalog aggregation; differential mode pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/WitcherScriptSymbolReader.cs` | 689 | Ported in batch 040; strict UTF-8/UTF-16 decoding, token-based class/state/function discovery, annotations, scoped field/default extraction, fingerprints and vanilla-equivalence checks; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/XmlDefinitionOrderDiagnostics.cs` | 98 | Ported in batch 050; exact two-source default/extend input detection, XML policy resolution for definition-order cases, disabled-default and extension-before-default diagnostics, grouped localized reports; runtime differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/XmlEquipmentVariantAnalysis.cs` | 93 | Ported in batch 049; item-category certainty and three-state equipment-rule competition analysis |

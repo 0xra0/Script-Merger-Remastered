@@ -27,6 +27,18 @@ use crate::mod_file_paths::is_bundle as is_bundle_path;
 use crate::mod_io_discovery::{ModIoDiscovery, ModIoInstalledMod};
 use crate::official_game_content::is_official_dlc_directory_name;
 use crate::script_source_selection::select_loose_script_inputs;
+use crate::vanilla_xml_item_definitions::{
+    is_item_xml as is_item_xml_path, read_catalog_from_directory,
+};
+use crate::xml_definition_order_diagnostics::XmlDefinitionOrderInput;
+use crate::xml_equipment_variant_analysis::{
+    XmlItemCategories, XmlOverrideDefinition, XmlOverrideSource,
+};
+use crate::xml_override_analysis::{
+    analyze_xml_override_definitions, XmlOverrideConflict, XmlOverrideConflictSource,
+};
+use crate::xml_override_reader::{read_bundle_best_effort, XmlOverrideReadError};
+use crate::xml_override_tooltips::XmlOverrideTooltipInfo;
 
 /// Settings captured for one scan, mirroring the `IEngineHost` queries the
 /// C# implementation performs while building the index.
@@ -82,6 +94,7 @@ pub struct ModFileIndex {
     pub mod_count: usize,
     pub script_count: usize,
     pub xml_count: usize,
+    pub xml_definition_count: usize,
     pub bundle_count: usize,
     pub blob_count: usize,
     pub bundle_cache_hit_count: usize,
@@ -94,6 +107,12 @@ pub struct ModFileIndex {
     current_load_order: Option<LoadOrderSnapshot>,
 
     pub blob_warnings: Vec<String>,
+    pub xml_override_warnings: Vec<String>,
+    pub invalid_xml_warnings: Vec<String>,
+    vanilla_xml_item_keys: HashSet<String>,
+    vanilla_xml_items_known: bool,
+    xml_definition_source_counts: HashMap<String, usize>,
+    xml_definition_order_inputs: Vec<XmlDefinitionOrderInput>,
 }
 
 impl ModFileIndex {
@@ -116,6 +135,7 @@ impl ModFileIndex {
         self.files_by_relative_path.clear();
         self.script_count = 0;
         self.xml_count = 0;
+        self.xml_definition_count = 0;
         self.scan_completed = false;
         self.counted_bundles.clear();
         self.bundle_count = 0;
@@ -123,6 +143,12 @@ impl ModFileIndex {
         self.bundle_cache_hit_count = 0;
         self.bundle_cache_miss_count = 0;
         self.blob_warnings.clear();
+        self.xml_override_warnings.clear();
+        self.invalid_xml_warnings.clear();
+        self.vanilla_xml_item_keys.clear();
+        self.vanilla_xml_items_known = true;
+        self.xml_definition_source_counts.clear();
+        self.xml_definition_order_inputs.clear();
     }
 
     /// `DiscoverConventionalDlcDirectories`: custom DLC folders only, ordered
@@ -260,7 +286,17 @@ impl ModFileIndex {
         let plans =
             self.plan_mod_scans(game, settings, &mod_sources, &mut bundle_requests, &report);
         let bundle_results = self.scan_bundles(settings, &bundle_requests, &report);
-        self.read_mod_content(settings, &plans, &bundle_results, &report);
+        let mut xml_definitions: Vec<XmlOverrideDefinition> = Vec::new();
+        self.read_mod_content(
+            settings,
+            &plans,
+            &bundle_results,
+            &mut xml_definitions,
+            &report,
+        );
+
+        self.xml_definition_count = xml_definitions.len();
+        self.compare_xml_definitions(game, &xml_definitions);
 
         self.scan_completed = true;
         report(90, "Preparing conflict results", None);
@@ -570,6 +606,7 @@ impl ModFileIndex {
         settings: &ScanSettings,
         mod_plans: &[ModScanPlan],
         bundle_results: &[BundleScanResult],
+        xml_definitions: &mut Vec<XmlOverrideDefinition>,
         report: &(dyn Fn(i32, &str, Option<String>) + Sync),
     ) {
         let start_progress = if bundle_results.is_empty() { 10 } else { 40 };
@@ -603,8 +640,7 @@ impl ModFileIndex {
                     &plan.source,
                     &result.request.bundle_path,
                 );
-                // XML override definitions from DLC bundles are read by a
-                // later porting task together with ReadVanillaItems.
+                self.read_dlc_bundle_definitions(result, &plan.source, xml_definitions);
             }
         }
     }
@@ -689,6 +725,246 @@ impl ModFileIndex {
                 runtime_order_name: Some(source.name.clone()),
                 ..FileHash::default()
             });
+        }
+    }
+
+    /// `ReadDlcBundle`: keep the resource list when XML analysis fails; other
+    /// bundle conflicts can still be found.
+    fn read_dlc_bundle_definitions(
+        &mut self,
+        result: &BundleScanResult,
+        source: &ModSource,
+        xml_definitions: &mut Vec<XmlOverrideDefinition>,
+    ) {
+        let bundle_path = &result.request.bundle_path;
+        let template = XmlOverrideSource {
+            mod_name: source.name.clone(),
+            bundle_path: bundle_path.clone(),
+            resource_path: String::new(),
+            dlc_name: String::new(),
+            source_directory: source
+                .origin
+                .is_none()
+                .then(|| source.source_directory.clone()),
+            origin: source.origin.clone(),
+            mod_io_id: source.mod_io_id,
+        };
+
+        let batch = match read_bundle_best_effort(bundle_path, result.paths.iter(), &template) {
+            Ok(batch) => batch,
+            Err(error) => {
+                self.xml_override_warnings.push(format!(
+                    "{}: {} XML overrides were skipped ({error})",
+                    source.name,
+                    path_file_name(bundle_path)
+                ));
+                return;
+            }
+        };
+
+        for issue in &batch.issues {
+            let formatted = format_resource_issue(&issue.source, &issue.error);
+            self.xml_override_warnings.push(formatted.clone());
+            self.invalid_xml_warnings.push(formatted);
+        }
+
+        xml_definitions.extend(batch.definitions);
+    }
+
+    /// `CompareXmlDefinitions`.
+    fn compare_xml_definitions(&mut self, game: &GamePaths, definitions: &[XmlOverrideDefinition]) {
+        let vanilla = self.read_vanilla_items(game, definitions);
+
+        let (vanilla_keys, categories) = match &vanilla {
+            Some(catalog) => (
+                Some(catalog.folded_keys().cloned().collect::<Vec<_>>()),
+                Some(XmlItemCategories::from(catalog)),
+            ),
+            None => (None, None),
+        };
+        let vanilla_known = vanilla.is_some();
+        self.set_xml_definition_declarations(definitions, vanilla_keys.as_deref(), vanilla_known);
+        let conflicts = analyze_xml_override_definitions(definitions, categories.as_ref());
+        self.add_xml_override_conflicts(&conflicts);
+    }
+
+    /// `ReadVanillaItems`.
+    fn read_vanilla_items(
+        &mut self,
+        game: &GamePaths,
+        definitions: &[XmlOverrideDefinition],
+    ) -> Option<crate::vanilla_xml_item_definitions::XmlItemCatalog> {
+        let needs_catalog = definitions.iter().any(|definition| {
+            definition.key.definition_type.eq_ignore_ascii_case("item")
+                || definition.equipment_variants.is_some()
+        });
+        if !needs_catalog {
+            return None;
+        }
+
+        let game_directory = game.game_directory()?;
+        match read_catalog_from_directory(game_directory) {
+            Ok(catalog) => catalog,
+            Err(error) => {
+                self.xml_override_warnings
+                    .push(format!("XML item definition lookup was skipped: {error}"));
+                None
+            }
+        }
+    }
+
+    /// `SetXmlDefinitionDeclarations`.
+    pub fn set_xml_definition_declarations(
+        &mut self,
+        definitions: &[XmlOverrideDefinition],
+        vanilla_keys: Option<&[String]>,
+        vanilla_known: bool,
+    ) {
+        self.vanilla_xml_item_keys = vanilla_keys
+            .map(|keys| keys.iter().map(|key| fold_key(key)).collect())
+            .unwrap_or_default();
+        self.vanilla_xml_items_known = vanilla_known;
+
+        let mut source_counts: HashMap<String, HashSet<String>> = HashMap::new();
+        for definition in definitions {
+            let folded = fold_key(&definition.key.comparison_key());
+            source_counts
+                .entry(folded)
+                .or_default()
+                .insert(definition.source.mod_name.to_ascii_lowercase());
+        }
+        self.xml_definition_source_counts = source_counts
+            .into_iter()
+            .map(|(key, mods)| (key, mods.len()))
+            .collect();
+
+        self.xml_definition_order_inputs =
+            crate::xml_definition_order_diagnostics::create_xml_definition_order_inputs(
+                definitions,
+            );
+
+        let context_updates: Vec<(Option<bool>, usize)> = self
+            .xml_definition_order_inputs
+            .iter()
+            .flat_map(|input| {
+                input.mods.iter().map(|source| {
+                    let key = source.xml_override_info.key.comparison_key();
+                    (
+                        self.add_xml_definition_context_known(&key),
+                        self.xml_definition_source_count(&key),
+                    )
+                })
+            })
+            .collect();
+
+        for (input, updates) in self
+            .xml_definition_order_inputs
+            .iter_mut()
+            .zip(context_updates)
+        {
+            for source in &mut input.mods {
+                source.xml_override_info.has_vanilla_definition = updates.0;
+                source.xml_override_info.definition_source_count = updates.1;
+            }
+        }
+    }
+
+    /// `AddXmlDefinitionContext.HasVanillaDefinition`.
+    fn add_xml_definition_context_known(&self, comparison_key: &str) -> Option<bool> {
+        if !self.vanilla_xml_items_known {
+            return None;
+        }
+        Some(
+            self.vanilla_xml_item_keys
+                .contains(&fold_key(comparison_key)),
+        )
+    }
+
+    fn xml_definition_source_count(&self, comparison_key: &str) -> usize {
+        self.xml_definition_source_counts
+            .get(&fold_key(comparison_key))
+            .copied()
+            .unwrap_or_default()
+    }
+
+    /// `AddXmlOverrideConflicts`.
+    pub fn add_xml_override_conflicts(&mut self, conflicts: &[XmlOverrideConflict]) {
+        for conflict in conflicts {
+            let Some(first_source) = conflict.sources.first() else {
+                continue;
+            };
+
+            let mut file = crate::mod_file::ModFile::new(
+                conflict.display_path(),
+                Some(&first_source.source.bundle_path),
+            );
+            file.set_indexed_category_override(Some(CategoryId::XmlDefinitionOverride));
+            file.load_order = self.current_load_order.clone();
+
+            for source in &conflict.sources {
+                let value_description = if conflict.is_whole_definition_replacement {
+                    format!(
+                        "on_conflict={}; whole definition participates",
+                        source.conflict_mode
+                    )
+                } else {
+                    format!(
+                        "{} = {}",
+                        conflict.parameter.trim_start_matches('@'),
+                        source.value
+                    )
+                };
+
+                let runtime_order_name = if source.source.origin.is_none()
+                    && !source.source.dlc_name.trim().is_empty()
+                {
+                    source.source.dlc_name.clone()
+                } else {
+                    source.source.mod_name.clone()
+                };
+
+                let info = XmlOverrideTooltipInfo {
+                    key: conflict.key.clone(),
+                    parameter: conflict.parameter.clone(),
+                    value: source.value.clone(),
+                    is_whole_definition_conflict: conflict.is_whole_definition_replacement,
+                    policies: if source.conflict_modes.is_empty() {
+                        vec![source.conflict_mode.clone()]
+                    } else {
+                        source.conflict_modes.clone()
+                    },
+                    equipment_variants: source.equipment_variants.clone(),
+                    declaration_count: source.declaration_count,
+                    has_vanilla_definition: self
+                        .add_xml_definition_context_known(&conflict.key.comparison_key()),
+                    definition_source_count: self
+                        .xml_definition_source_count(&conflict.key.comparison_key()),
+                    variant_competitions: conflict.variant_competitions.clone(),
+                    variant_definition_type: source.variant_definition_type.clone(),
+                };
+
+                file.mods.push(FileHash {
+                    name: source.source.mod_name.clone(),
+                    bundle_name: Some(path_file_name(&source.source.bundle_path)),
+                    source_directory: source.source.source_directory.clone(),
+                    source_file_path: Some(source.source.bundle_path.clone()),
+                    origin: source.source.origin.clone(),
+                    mod_io_id: source.source.mod_io_id,
+                    runtime_order_name: Some(runtime_order_name),
+                    conflict_detail: Some(format!(
+                        "{}\n{}",
+                        value_description,
+                        source.resource_paths.join("\n")
+                    )),
+                    xml_override_info: Some(info),
+                    ..FileHash::default()
+                });
+            }
+
+            let folded = file.relative_path.to_ascii_lowercase();
+            self.files.push(file);
+            let index = self.files.len() - 1;
+            self.files_by_relative_path.insert(folded, index);
         }
     }
 
@@ -802,12 +1078,12 @@ mod tests {
         std::env::temp_dir().join(format!("smr-index-{tag}-{}-{id}", std::process::id()))
     }
 
-    struct GameFixture {
+    pub struct GameFixture {
         base: PathBuf,
     }
 
     impl GameFixture {
-        fn new(tag: &str) -> Self {
+        pub fn new(tag: &str) -> Self {
             let base = unique_root(tag);
             let _ = std::fs::remove_dir_all(&base);
             std::fs::create_dir_all(base.join("game/Mods")).unwrap();
@@ -815,7 +1091,7 @@ mod tests {
             Self { base }
         }
 
-        fn game(&self) -> GamePaths {
+        pub fn game(&self) -> GamePaths {
             GamePaths::for_folders(
                 Some(self.base.join("game").to_str().unwrap()),
                 self.base.join("game/Mods").to_str().unwrap(),
@@ -1101,5 +1377,180 @@ mod tests {
         assert_eq!(index.files.len(), 1);
         assert_eq!(index.files[0].mods[0].name, "payload [Mod.io #77]");
         assert_eq!(index.files[0].mods[0].origin.as_deref(), Some("Mod.io"));
+    }
+}
+
+fn fold_key(value: &str) -> String {
+    value
+        .chars()
+        .map(|character| {
+            let mut uppercase = character.to_uppercase();
+            let first = uppercase.next().unwrap_or(character);
+            if uppercase.next().is_none() {
+                first
+            } else {
+                character
+            }
+        })
+        .collect()
+}
+
+/// `XmlOverrideConflictAnalyzer.FormatResourceIssue` counterpart.
+///
+/// The mismatched-tag explanation parsing of the original reads .NET XML
+/// exception text; quick-xml errors carry their own message, which is used
+/// verbatim here.
+pub fn format_resource_issue(source: &XmlOverrideSource, error: &XmlOverrideReadError) -> String {
+    match error {
+        XmlOverrideReadError::InvalidXml {
+            message,
+            line,
+            column,
+        } => format!(
+            "Invalid XML — {}\n{}\nline {}, column {}\n{}",
+            source.mod_name, source.resource_path, line, column, message
+        ),
+        other => format!(
+            "Invalid XML — {}\n{}\n{}",
+            source.mod_name, source.resource_path, other
+        ),
+    }
+}
+
+#[cfg(test)]
+mod xml_compare_tests {
+    use super::*;
+    use crate::xml_equipment_variant_analysis::XmlOverrideDefinitionKey;
+    use tests::GameFixture;
+
+    fn item_definition(mod_name: &str, identity: &str, policy: &str) -> XmlOverrideDefinition {
+        let mut definition = XmlOverrideDefinition::new(
+            XmlOverrideDefinitionKey {
+                context: "Normal".to_owned(),
+                container: "items".to_owned(),
+                definition_type: "item".to_owned(),
+                identity: identity.to_owned(),
+            },
+            policy,
+            crate::xml_equipment_variant_analysis::XmlParameterMap::default(),
+        );
+        definition.source = XmlOverrideSource {
+            mod_name: mod_name.to_owned(),
+            bundle_path: r"modX\content\bundles\base.bundle".to_owned(),
+            resource_path: r"content\xml\items.xml".to_owned(),
+            dlc_name: String::new(),
+            source_directory: None,
+            origin: None,
+            mod_io_id: 0,
+        };
+        definition
+    }
+
+    #[test]
+    fn conflicts_register_xml_override_records_with_context() {
+        let mut index = ModFileIndex::default();
+        index.set_xml_definition_declarations(
+            &[
+                item_definition("modA", "sword", "default"),
+                item_definition("modB", "sword", "extend"),
+            ],
+            Some(&["Normal\u{1f}items\u{1f}item\u{1f}sword".to_owned()]),
+            true,
+        );
+        assert_eq!(
+            index.xml_definition_source_count("Normal\u{1f}items\u{1f}item\u{1f}sword"),
+            2
+        );
+        assert_eq!(
+            index.add_xml_definition_context_known("Normal\u{1f}items\u{1f}item\u{1f}sword"),
+            Some(true)
+        );
+        assert_eq!(
+            index.add_xml_definition_context_known("Normal\u{1f}items\u{1f}item\u{1f}other"),
+            Some(false)
+        );
+
+        // A whole-definition replacement conflicts without shared parameters.
+        let conflicts = analyze_xml_override_definitions(
+            &[
+                item_definition("modA", "sword", "replace"),
+                item_definition("modB", "sword", "default"),
+            ],
+            None,
+        );
+        assert!(!conflicts.is_empty());
+        assert!(conflicts[0].is_whole_definition_replacement);
+
+        index.add_xml_override_conflicts(&conflicts);
+        assert_eq!(index.files.len(), conflicts.len());
+
+        let record = &index.files[0];
+        assert_eq!(record.category(), CategoryId::XmlDefinitionOverride);
+        assert!(record.mods.len() >= 2);
+        assert!(record.mods[0]
+            .conflict_detail
+            .as_deref()
+            .is_some_and(|detail| detail.contains('\n')));
+        assert_eq!(
+            record.mods[0]
+                .xml_override_info
+                .as_ref()
+                .unwrap()
+                .has_vanilla_definition,
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn unknown_vanilla_state_leaves_the_context_unknown() {
+        let mut index = ModFileIndex::default();
+        index.set_xml_definition_declarations(
+            &[item_definition("modA", "sword", "default")],
+            None,
+            false,
+        );
+        assert_eq!(
+            index.add_xml_definition_context_known("Normal\u{1f}items\u{1f}item\u{1f}sword"),
+            None
+        );
+        assert_eq!(
+            index.xml_definition_source_count("Normal\u{1f}items\u{1f}item\u{1f}sword"),
+            1
+        );
+    }
+
+    #[test]
+    fn vanilla_catalog_is_only_read_for_item_or_variant_definitions() {
+        let fixture = GameFixture::new("vanilla-gate");
+        let game = fixture.game();
+        let mut index = ModFileIndex::default();
+
+        // A non-item definition never triggers the vanilla lookup.
+        let ability = item_definition("modA", "sword", "default");
+        let mut ability = ability;
+        ability.key.definition_type = "ability".to_owned();
+        assert!(index.read_vanilla_items(&game, &[ability]).is_none());
+
+        // With no bundles in the game directory the lookup yields nothing.
+        assert!(index
+            .read_vanilla_items(&game, &[item_definition("modA", "sword", "default")])
+            .is_none());
+        assert!(index.xml_override_warnings.is_empty());
+    }
+
+    #[test]
+    fn resource_issues_are_formatted_like_the_csharp_shape() {
+        let source = XmlOverrideSource {
+            mod_name: "modA".to_owned(),
+            resource_path: r"content\items.xml".to_owned(),
+            ..XmlOverrideSource::default()
+        };
+        let error = XmlOverrideReadError::InvalidXml {
+            message: "mismatched tag".to_owned(),
+            line: 3,
+            column: 7,
+        };
+        let formatted = format_resource_issue(&source, &error);
+        assert!(formatted.starts_with("Invalid XML — modA\ncontent\\items.xml\nline 3, column 7\n"));
     }
 }

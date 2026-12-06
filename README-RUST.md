@@ -69,6 +69,7 @@ as the behavior and output reference. See:
 - [`porting/batches/059.md`](porting/batches/059.md) — native process execution, concurrent output streams, progress, timeout/cancellation and process-tree termination.
 - [`porting/batches/060.md`](porting/batches/060.md) — Mod.io installed-package discovery, repeated configuration entries and atomic priority reordering.
 - [`porting/batches/061.md`](porting/batches/061.md) — ModFileIndex scan core: source discovery, scan planning, bundle coordination and indexed file registration.
+- [`porting/batches/062.md`](porting/batches/062.md) — vanilla item XML catalog and the index XML comparison phases.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli
