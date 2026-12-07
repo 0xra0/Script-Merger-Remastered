@@ -3,9 +3,9 @@
 This inventory is generated from the uploaded source archive. One hundred and twenty-one C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 111 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 136
+**Ported source files:** 137
 **Partial source files:** 18
-**Not-yet-ported source files:** 98
+**Not-yet-ported source files:** 97
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -239,7 +239,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/Properties/AssemblyInfo.cs` | 46 | Not ported |
 | `src/WitcherScriptMerger.Engine/SimLink.cs` | 54 | Ported in batch 081; symbolic-link target resolution through the filesystem (the Windows handle API is a documented platform difference) |
 | `src/WitcherScriptMerger.Engine/Tools/BundleResourceContracts.cs` | 32 | Ported in batch 058; native bundle-resource and vanilla-locator traits plus cancellation contract; locator implemented in batch 096 |
-| `src/WitcherScriptMerger.Engine/Tools/CsvMergeInputs.cs` | 461 | Not ported |
+| `src/WitcherScriptMerger.Engine/Tools/CsvMergeInputs.cs` | 461 | Ported in batch 097; strict decoding, table alignment with effect-slot move carrying, conflict row recording, staging and padding restore |
 | `src/WitcherScriptMerger.Engine/Tools/GameXmlReader.cs` | 102 | Partial in batch 052; UTF-8/UTF-16 decoding, `UTF8-BOM` alias, DTD prohibition and document-size guard; exact .NET encoding breadth, repeated-stackable recovery orchestration and diagnostic formatting pending |
 | `src/WitcherScriptMerger.Engine/Tools/Hasher.cs` | 17 | Ported in batch 028 as `inventory_source_hash_file`; legacy source-file hash contract preserved |
 | `src/WitcherScriptMerger.Engine/Tools/ProcessContracts.cs` | 119 | Ported in batch 058; process output/request/result contracts, case-insensitive environment updates and timeout/cancellation result wrappers; runtime differential validation pending |
