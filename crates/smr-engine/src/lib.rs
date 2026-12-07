@@ -44,6 +44,7 @@ pub mod merge_build;
 pub mod merge_dependency_scope;
 pub mod merge_inventory;
 pub mod merge_inventory_store;
+pub mod merge_output_folder;
 pub mod merge_plan;
 pub mod merge_plan_cache;
 pub mod merge_plan_persistence;

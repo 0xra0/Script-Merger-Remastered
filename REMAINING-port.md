@@ -1,11 +1,11 @@
 # Remaining C# to Rust port inventory
 
-This inventory is generated from the uploaded source archive. One hundred and four C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 128 C# files have not yet been ported.
+This inventory is generated from the uploaded source archive. One hundred and six C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 126 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 104
+**Ported source files:** 106
 **Partial source files:** 20
-**Not-yet-ported source files:** 128
+**Not-yet-ported source files:** 126
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -207,10 +207,10 @@ This inventory is generated from the uploaded source archive. One hundred and fo
 | `src/WitcherScriptMerger.Engine/Inventory/FileHash.cs` | 86 | Ported in batch 074 (completed from the earlier WIP data-model commit); the IncludedMod record with scan-time scan state |
 | `src/WitcherScriptMerger.Engine/Inventory/FileMerger.cs` | 643 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inventory/IMergePrompts.cs` | 21 | Not ported |
-| `src/WitcherScriptMerger.Engine/Inventory/Merge.cs` | 100 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/Merge.cs` | 100 | Ported in batch 079; output-path resolution across script/XML/bundle/precompiled categories, staged-text checks and winning-load-order resolution with folder-rename detection |
 | `src/WitcherScriptMerger.Engine/Inventory/MergeInventory.cs` | 224 | Partial in batches 027–028; XML projection/writer, opaque BlobMergeState preservation, source-reference lookup/rename and collection-category change tracking; conflict resolution and bundle staging pending |
 | `src/WitcherScriptMerger.Engine/Inventory/MergeInventoryStore.cs` | 142 | Partial in batch 027–028; read-error preservation, recoverable temporary/backup XML save and xxHash32 missing-hash backfill; transaction-aware vanilla-baseline compaction pending |
-| `src/WitcherScriptMerger.Engine/Inventory/MergeOutputFolder.cs` | 112 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/MergeOutputFolder.cs` | 112 | Ported in batch 079; prefixed-folder rename detection with path-absence confirmation, disabled-output lookup and safe output resolution |
 | `src/WitcherScriptMerger.Engine/Inventory/MergeProgressInfo.cs` | 132 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inventory/MergeSelection.cs` | 100 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inventory/PathAbsence.cs` | 23 | Ported in batch 027; only definite not-found errors confirm absence |
