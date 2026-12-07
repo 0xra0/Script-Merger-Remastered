@@ -3,9 +3,9 @@
 This inventory is generated from the uploaded source archive. One hundred and twenty-one C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 111 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 142
+**Ported source files:** 144
 **Partial source files:** 18
-**Not-yet-ported source files:** 92
+**Not-yet-ported source files:** 90
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -130,8 +130,8 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger/Theming/UiTypography.cs` | 49 | Not ported |
 | `src/WitcherScriptMerger/Tools/GameLauncher.cs` | 94 | Ported in batch 101; Steam URI detection through the launcher configuration and direct launch fallback |
 | `src/WitcherScriptMerger/Tools/KDiff3.cs` | 139 | Ported in batch 101; run with equivalent-code shortcut, CSV staging, argument layout and padding restore |
-| `src/WitcherScriptMerger/Tools/WccLite.cs` | 232 | Not ported |
-| `src/WitcherScriptMerger/Tools/WccTermsConsent.cs` | 220 | Not ported |
+| `src/WitcherScriptMerger/Tools/WccLite.cs` | 232 | Ported in batch 102; bundled-tool resolution, pack/metadata runs with nonempty-output checks and installation validation |
+| `src/WitcherScriptMerger/Tools/WccTermsConsent.cs` | 220 | Ported in batch 102; hash-bound consent records with atomic save; the terms form becomes a confirm callback |
 | `src/WitcherScriptMerger/Updates/ApplicationRelease.cs` | 112 | Not ported |
 | `src/WitcherScriptMerger/Updates/ApplicationUpdateChecker.cs` | 124 | Not ported |
 | `src/WitcherScriptMerger/Updates/ApplicationUpdateStore.cs` | 85 | Not ported |
