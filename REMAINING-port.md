@@ -208,7 +208,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/Inventory/FileMerger.cs` | 643 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inventory/IMergePrompts.cs` | 21 | Ported in batch 081; FileMerger prompt trait with overwrite/continue confirmations and reports |
 | `src/WitcherScriptMerger.Engine/Inventory/Merge.cs` | 100 | Ported in batch 079; output-path resolution across script/XML/bundle/precompiled categories, staged-text checks and winning-load-order resolution with folder-rename detection |
-| `src/WitcherScriptMerger.Engine/Inventory/MergeInventory.cs` | 224 | Partial in batches 027–028; XML projection/writer, opaque BlobMergeState preservation, source-reference lookup/rename and collection-category change tracking; conflict resolution and bundle staging pending |
+| `src/WitcherScriptMerger.Engine/Inventory/MergeInventory.cs` | 224 | Ported in batches 027–028, 079 and 087; XML projection/writer, source-reference lookup/rename, change tracking, output resolution and blocked-bundle-removal checks |
 | `src/WitcherScriptMerger.Engine/Inventory/MergeInventoryStore.cs` | 142 | Partial in batch 027–028; read-error preservation, recoverable temporary/backup XML save and xxHash32 missing-hash backfill; transaction-aware vanilla-baseline compaction pending |
 | `src/WitcherScriptMerger.Engine/Inventory/MergeOutputFolder.cs` | 112 | Ported in batch 079; prefixed-folder rename detection with path-absence confirmation, disabled-output lookup and safe output resolution |
 | `src/WitcherScriptMerger.Engine/Inventory/MergeProgressInfo.cs` | 132 | Ported in batch 082; merge progress state with change updates and the phase message rendering |
@@ -251,7 +251,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/Workflows/EditedMergeOutputChoice.cs` | 8 | Ported in batch 081; cancel/backup-and-delete/delete prompt choice |
 | `src/WitcherScriptMerger.Engine/Workflows/IMergeReconcileHost.cs` | 46 | Ported in batch 081; reconcile-host trait with deletion confirmations, cleanup prompts and reload hooks |
 | `src/WitcherScriptMerger.Engine/Workflows/IMergeWorkflowHost.cs` | 33 | Ported in batch 081; workflow-host trait with prompts, progress reporting and blob removal |
-| `src/WitcherScriptMerger.Engine/Workflows/MergeDeletionService.cs` | 257 | Not ported |
+| `src/WitcherScriptMerger.Engine/Workflows/MergeDeletionService.cs` | 257 | Ported in batch 087; blob-first deletion with restored-merge pickup, blocked-bundle handling, repack requests and edited-output backups |
 | `src/WitcherScriptMerger.Engine/Workflows/MergeReconcileResult.cs` | 13 | Ported in batch 081; kept/linked/deleted/pruned merge collections with the inventory-changed flag |
 | `src/WitcherScriptMerger.Engine/Workflows/MergeReconciler.cs` | 833 | Not ported |
 | `src/WitcherScriptMerger.Engine/Workflows/MergeSession.cs` | 68 | Ported in batch 081; session state with inventory load/save, scan currency and managed-blob-state detection |

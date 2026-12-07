@@ -252,9 +252,7 @@ pub trait MergeReconcileHost {
 
 /// `IMergeWorkflowHost`.
 pub trait MergeWorkflowHost {
-    type Settings: EngineSettings;
-
-    fn settings(&self) -> &Self::Settings;
+    fn settings(&self) -> &dyn EngineSettings;
 
     fn show_message(&self, message: &str);
 

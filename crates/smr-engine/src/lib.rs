@@ -44,6 +44,7 @@ pub mod ignored_conflict_store;
 pub mod load_order;
 pub mod loaded_blob_merge;
 pub mod merge_build;
+pub mod merge_deletion_service;
 pub mod merge_dependency_scope;
 pub mod merge_inventory;
 pub mod merge_inventory_store;

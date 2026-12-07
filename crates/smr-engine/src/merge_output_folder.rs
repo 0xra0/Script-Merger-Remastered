@@ -42,10 +42,25 @@ pub fn get_merged_file(merge: &InventoryMerge, mods_directory: &str) -> Result<P
             .join(&merge.merged_mod_name)
             .join(&merge.relative_path)),
         InventoryMergeKind::Bundle => {
-            Ok(Path::new(MERGED_BUNDLE_CONTENT).join(&merge.relative_path))
+            Ok(merged_bundle_content_root(mods_directory).join(&merge.relative_path))
         }
         _ => Err("NotImplementedException".to_owned()),
     }
+}
+
+/// `GamePaths.MergedBundleContent`. The C# app resolves the staging folder
+/// against its process working directory; the Rust engine anchors it to the
+/// game root when that copy exists and falls back to the working directory
+/// (a documented platform difference that keeps the same staging layout).
+pub fn merged_bundle_content_root(mods_directory: &str) -> PathBuf {
+    let relative = Path::new(MERGED_BUNDLE_CONTENT);
+    if let Some(game_root) = Path::new(mods_directory).parent() {
+        let candidate = game_root.join(relative);
+        if candidate.is_dir() {
+            return candidate;
+        }
+    }
+    PathBuf::from(relative)
 }
 
 /// `Merge.GetMergedBundle`.
@@ -660,4 +675,96 @@ mod tests {
 
         std::fs::remove_dir_all(&root).unwrap();
     }
+}
+
+/// `MergeInventory.FindUnstagedMerges`: repacking reads the staging folder, so
+/// any retained merge with missing text would disappear from the bundle.
+pub fn find_unstaged_merges(
+    inventory: &MergeInventorySnapshot,
+    bundle: &str,
+    mods_directory: &str,
+    leaving: &[InventoryMerge],
+) -> Vec<InventoryMerge> {
+    inventory
+        .merges
+        .iter()
+        .filter(|merge| {
+            merge.is_bundle_content()
+                && !leaving.iter().any(|left| {
+                    left.relative_path
+                        .eq_ignore_ascii_case(&merge.relative_path)
+                        && left
+                            .merged_mod_name
+                            .eq_ignore_ascii_case(&merge.merged_mod_name)
+                })
+                && get_merged_bundle(merge, mods_directory)
+                    .map(|path| path.to_string_lossy().eq_ignore_ascii_case(bundle))
+                    .unwrap_or(false)
+                && !has_staged_text(merge, mods_directory)
+        })
+        .cloned()
+        .collect()
+}
+
+/// `MergeInventory.BlockedBundleRemovals`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct BlockedBundleRemovals {
+    pub kept: Vec<InventoryMerge>,
+    pub unstaged: Vec<InventoryMerge>,
+}
+
+/// `MergeInventory.FindBlockedBundleRemovals`: keep the records when a partial
+/// removal would require an unsafe repack. Removing the whole bundle needs no
+/// repack.
+pub fn find_blocked_bundle_removals(
+    inventory: &MergeInventorySnapshot,
+    deleting: &[InventoryMerge],
+    mods_directory: &str,
+) -> BlockedBundleRemovals {
+    let mut bundles: Vec<String> = Vec::new();
+    for merge in deleting.iter().filter(|merge| merge.is_bundle_content()) {
+        if let Ok(bundle) = get_merged_bundle(merge, mods_directory) {
+            let bundle = bundle.to_string_lossy().into_owned();
+            if !bundles
+                .iter()
+                .any(|value| value.eq_ignore_ascii_case(&bundle))
+            {
+                bundles.push(bundle);
+            }
+        }
+    }
+
+    let mut result = BlockedBundleRemovals::default();
+    for bundle in &bundles {
+        let group: Vec<InventoryMerge> = deleting
+            .iter()
+            .filter(|merge| {
+                merge.is_bundle_content()
+                    && get_merged_bundle(merge, mods_directory)
+                        .map(|path| path.to_string_lossy().eq_ignore_ascii_case(bundle))
+                        .unwrap_or(false)
+            })
+            .cloned()
+            .collect();
+        let lost = find_unstaged_merges(inventory, bundle, mods_directory, deleting);
+        if lost.is_empty() {
+            continue;
+        }
+        result.kept.extend(group);
+        result.unstaged.extend(lost);
+    }
+
+    result
+}
+
+/// `FileMerger.DescribeLostMerges`.
+pub fn describe_lost_merges(unstaged: &[InventoryMerge]) -> String {
+    format!(
+        "A merged bundle was left as it is, because packing it again would lose these merges, which have no staged text:\n\n{}\n\nDelete these merges and create them again, or delete every merge in the bundle together.",
+        unstaged
+            .iter()
+            .map(|merge| merge.relative_path.clone())
+            .collect::<Vec<_>>()
+            .join("\n")
+    )
 }
