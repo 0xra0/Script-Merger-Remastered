@@ -52,7 +52,7 @@ current_batch = re.search(r"\*\*Current batch:\*\* (\d+)", status)
 if not current_batch or int(current_batch.group(1)) < 76:
     raise SystemExit("FAIL: PORT_STATUS does not include Batch 078")
 
-if not re.search(r"BlobMergePlanning\.cs` \| 176 \| Ported in batches 020 and 078", remaining):
+if not re.search(r"BlobMergePlanning\.cs` \| 176 \| Ported in batches 020, 078 and 084", remaining):
     raise SystemExit("FAIL: BlobMergePlanning inventory row was not updated")
 
 if "porting/batches/078.md" not in readme:
