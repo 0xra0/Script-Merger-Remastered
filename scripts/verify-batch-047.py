@@ -67,7 +67,7 @@ if 'mod-file-conflicts' not in diff_script:
     raise SystemExit("FAIL: differential script does not compare ModFile conflict aggregation")
 if not re.search(r"\*\*Current batch:\*\* (?:0*47|0*48|0*49|0*[5-9][0-9]|[1-9][0-9]{2})", status):
     raise SystemExit("FAIL: PORT_STATUS does not identify Batch 047")
-if "ModFile.cs` | 463 | Partial in batches 045–048" not in remaining:
+if "ModFile.cs` | 463 | Partial in batches 045–048" not in remaining and "ModFile.cs` | 463 | Completed in batches 045–048" not in remaining:
     raise SystemExit("FAIL: remaining-port inventory does not identify the Batch 047 ModFile extension")
 range_match = re.search(r"porting/batches/001\.md` through `porting/batches/(\d+)\.md`", porting)
 if "porting/batches/047.md" not in readme or not range_match or int(range_match.group(1)) < 47:

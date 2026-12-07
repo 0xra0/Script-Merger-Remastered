@@ -126,13 +126,49 @@ impl MergeInventoryStore {
     /// Save the inventory using a flushed temporary file and a recoverable
     /// backup. An inventory that was read with an error is never overwritten.
     pub fn save(&self, inventory: &MergeInventorySnapshot) -> Result<(), MergeInventoryStoreError> {
+        let mut snapshot = inventory.clone();
+        self.save_with_vanilla(&mut snapshot, None)
+    }
+
+    /// `MergeInventoryStore.Save` with the selected vanilla scripts
+    /// directory: when the inventory carries a merge state, the vanilla
+    /// baseline is compacted into `Data` before writing, and the caller's
+    /// snapshot picks up the compacted state like the C# in-memory update.
+    pub fn save_with_vanilla(
+        &self,
+        inventory: &mut MergeInventorySnapshot,
+        vanilla: Option<&str>,
+    ) -> Result<(), MergeInventoryStoreError> {
         if let Some(error) = inventory.load_error.as_ref() {
             return Err(MergeInventoryStoreError::ExistingInventoryUnreadable(
                 error.clone(),
             ));
         }
 
-        let bytes = inventory.to_xml()?;
+        let mut bytes = inventory.to_xml()?;
+
+        if inventory.blob_merge_state_present {
+            if let Some(vanilla) = vanilla.filter(|vanilla| !vanilla.trim().is_empty()) {
+                bytes = crate::blob_merge_transaction::compact_vanilla_baseline(
+                    &bytes,
+                    vanilla,
+                    &self.file_path.to_string_lossy(),
+                )
+                .map_err(|error| {
+                    MergeInventoryStoreError::ExistingInventoryUnreadable(
+                        error.message().to_owned(),
+                    )
+                })?;
+
+                // Use the saved, compacted state in memory too.
+                let compacted = MergeInventorySnapshot::from_xml(&bytes).map_err(|error| {
+                    MergeInventoryStoreError::ExistingInventoryUnreadable(error.to_string())
+                })?;
+                inventory.blob_merge_state_present = compacted.blob_merge_state_present;
+                inventory.blob_merge_state_xml = compacted.blob_merge_state_xml;
+            }
+        }
+
         atomic_replace(&self.file_path, &bytes)?;
         Ok(())
     }
@@ -1021,5 +1057,155 @@ mod tests {
         let inventory = store.load_and_backfill_hashes(|_, _| Some(root.join("missing.ws")));
         assert!(inventory.merges[0].mods[0].hash.is_none());
         fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod vanilla_compaction_tests {
+    use super::*;
+    use crate::merge_inventory::{InventoryFileHash, InventoryMerge};
+
+    fn unique_root(tag: &str) -> PathBuf {
+        static COUNTER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "smr-inv-store-{}-{}-{}",
+            tag,
+            std::process::id(),
+            COUNTER.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    fn merge(relative: &str, merged_mod: &str) -> InventoryMerge {
+        InventoryMerge {
+            relative_path: relative.to_owned(),
+            bundle_name: None,
+            merged_mod_name: merged_mod.to_owned(),
+            blob_merge_id: None,
+            mods: vec![InventoryFileHash {
+                hash: Some("hash".to_owned()),
+                bundle_name: None,
+                source_directory: None,
+                source_file_path: None,
+                origin: None,
+                mod_io_id: 0,
+                name: "modA".to_owned(),
+                is_outdated: false,
+            }],
+        }
+    }
+
+    #[test]
+    fn save_without_vanilla_behaves_like_the_plain_save() {
+        let root = unique_root("plain");
+        let store = MergeInventoryStore::new(root.join("Data").join("MergeInventory.xml"));
+        let mut inventory = MergeInventorySnapshot::default();
+        inventory.merges.push(merge("a.ws", "modA"));
+
+        store.save(&inventory).unwrap();
+        assert_eq!(store.read().merges.len(), 1);
+
+        let mut mutable = inventory.clone();
+        store.save_with_vanilla(&mut mutable, None).unwrap();
+        assert_eq!(store.read().merges.len(), 1);
+        // No merge state means nothing was compacted.
+        assert!(!mutable.blob_merge_state_present);
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_state_bearing_inventory_compacts_against_the_vanilla_directory() {
+        let root = unique_root("compact");
+        let data = root.join("Data");
+        std::fs::create_dir_all(&data).unwrap();
+        let store = MergeInventoryStore::new(data.join("MergeInventory.xml"));
+
+        // A vanilla scripts tree with one script.
+        let vanilla = root.join("content").join("content0").join("scripts");
+        std::fs::create_dir_all(vanilla.join("community")).unwrap();
+        std::fs::write(vanilla.join("community").join("a.ws"), b"function A() {}").unwrap();
+
+        // A manifest whose input lives inside the vanilla tree.
+        let mut manifest = crate::blob_merge_transaction::tests::valid_manifest(
+            &root.join("Mods").to_string_lossy(),
+        );
+        manifest.inputs = vec![crate::merge_build::MergeInputFile {
+            path: vanilla
+                .join("community")
+                .join("a.ws")
+                .to_string_lossy()
+                .replace('\\', "/"),
+            sha256: crate::merge_build::hash_bytes(b"function A() {}"),
+            suppressed_path: None,
+            read_path: None,
+        }];
+        let applied = crate::blob_merge_transaction::AppliedBlobMerge {
+            manifest,
+            previous_settings: None,
+            applied_settings_hash: None,
+            settings_path: None,
+            inventory: Some(crate::blob_merge_transaction::MergeSidecarState {
+                path: data
+                    .join("MergeInventory.xml")
+                    .to_string_lossy()
+                    .into_owned(),
+                applied_hash: String::new(),
+                previous: None,
+            }),
+            created_directories: None,
+            workspace: None,
+            restored_outputs: None,
+            inventory_embedded: true,
+        };
+        let spliced = crate::blob_merge_transaction::set_inventory_state(
+            &MergeInventorySnapshot::from_xml(
+                b"<?xml version=\"1.0\"?><MergeInventory><Merges></Merges></MergeInventory>",
+            )
+            .unwrap()
+            .to_xml()
+            .unwrap(),
+            Some(&applied),
+        )
+        .unwrap();
+        let mut inventory = MergeInventorySnapshot::from_xml(&spliced).unwrap();
+        assert!(inventory.blob_merge_state_present);
+
+        // Saving with the vanilla directory compacts the baseline into the
+        // saved state and updates the in-memory snapshot.
+        store
+            .save_with_vanilla(
+                &mut inventory,
+                Some(
+                    &root
+                        .join("content")
+                        .join("content0")
+                        .join("scripts")
+                        .to_string_lossy(),
+                ),
+            )
+            .unwrap();
+
+        let saved = std::fs::read(data.join("MergeInventory.xml")).unwrap();
+        let applied = crate::blob_merge_transaction::read_inventory_state(&saved)
+            .expect("the saved state parses");
+        // The saved state carries a baseline with one vanilla entry.
+        let baseline = applied
+            .manifest
+            .vanilla_baseline
+            .expect("baseline compacted");
+        assert_eq!(baseline.count, 1);
+        // The in-memory snapshot kept the compacted state.
+        assert!(inventory.blob_merge_state_present);
+
+        // Saving without a vanilla directory leaves the state untouched.
+        let mut again = store.read();
+        let before = again.blob_merge_state_xml.clone();
+        store.save_with_vanilla(&mut again, None).unwrap();
+        assert_eq!(again.blob_merge_state_xml, before);
+
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }

@@ -557,7 +557,8 @@ pub fn inventory_digest(inventory: &[u8]) -> Result<String, TransactionError> {
 }
 
 /// Read the applied state from inside an inventory.
-fn read_inventory_state(bytes: &[u8]) -> Result<AppliedBlobMerge, TransactionError> {
+/// `BlobMergeInventoryState.ReadInventoryState`.
+pub fn read_inventory_state(bytes: &[u8]) -> Result<AppliedBlobMerge, TransactionError> {
     let (events, _root) = inventory_document_events(bytes)?;
     use quick_xml::events::Event;
 
@@ -599,6 +600,52 @@ fn read_inventory_state(bytes: &[u8]) -> Result<AppliedBlobMerge, TransactionErr
 
     serde_json::from_slice(&payload)
         .map_err(|error| invalid_data(format!("Invalid merge inventory state: {error}")))
+}
+
+/// `BlobMergeInventoryState.CompactVanillaBaseline`: keep the vanilla file
+/// list in Data and save only its reference in the inventory. Unchanged
+/// bytes when the inventory has no merge state or no baseline is available.
+pub fn compact_vanilla_baseline(
+    inventory: &[u8],
+    vanilla: &str,
+    inventory_path: &str,
+) -> Result<Vec<u8>, TransactionError> {
+    // No BlobMergeState element: nothing to compact.
+    let has_state = read_inventory_state(inventory).is_ok();
+    if !has_state {
+        return Ok(inventory.to_vec());
+    }
+
+    let applied = rebind_inventory(read_inventory_state(inventory)?, inventory_path);
+    validate(&applied.manifest)?;
+    let baseline = match applied.manifest.vanilla_baseline.clone() {
+        Some(baseline) => Some(baseline),
+        None => crate::merge_build::describe_vanilla_baseline(
+            vanilla,
+            &applied.manifest.inputs,
+            &applied.manifest.mods_root,
+        )
+        .map_err(|error| match error {
+            crate::merge_build::MergeBuildError::InvalidData(message) => invalid_data(message),
+            crate::merge_build::MergeBuildError::InvalidOperation(message) => {
+                TransactionError::InvalidOperation(message)
+            }
+            crate::merge_build::MergeBuildError::Io(error) => io_error(error.to_string()),
+            crate::merge_build::MergeBuildError::Compilation(message) => invalid_data(message),
+            crate::merge_build::MergeBuildError::Cancelled => {
+                TransactionError::InvalidOperation("The operation was canceled.".to_owned())
+            }
+        })?,
+    };
+
+    let Some(baseline) = baseline else {
+        return Ok(inventory.to_vec());
+    };
+
+    let mut updated = applied;
+    updated.manifest.vanilla_baseline = Some(baseline);
+
+    set_inventory_state(inventory, Some(&updated))
 }
 
 /// `RebindInventory`: use the inventory's current location after it has been
@@ -1515,7 +1562,7 @@ pub fn cleanup_recorded(root: &Path, files: &[(String, String)], remove_root: bo
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -1525,7 +1572,7 @@ mod tests {
         std::env::temp_dir().join(format!("smr-txn-{tag}-{}-{id}", std::process::id()))
     }
 
-    pub(super) fn valid_manifest(mods_root: &str) -> BlobMergeManifest {
+    pub(crate) fn valid_manifest(mods_root: &str) -> BlobMergeManifest {
         BlobMergeManifest {
             id: "0123456789abcdef0123456789abcdef".to_owned(),
             mods_root: mods_root.to_owned(),
@@ -4330,5 +4377,134 @@ mod update_tests {
         assert!(!backup_root.exists());
 
         let _ = std::fs::remove_dir_all(&base);
+    }
+}
+
+#[cfg(test)]
+mod compact_vanilla_baseline_tests {
+    use super::*;
+    use crate::merge_build::{MergeInputFile, MergeOutputFile};
+    use crate::merge_inventory::MergeInventorySnapshot;
+
+    fn applied_with_state(vanilla_baseline: Option<VanillaBaseline>) -> AppliedBlobMerge {
+        let mut manifest = super::tests::valid_manifest("/game/Mods");
+        manifest.vanilla_baseline = vanilla_baseline;
+
+        AppliedBlobMerge {
+            manifest,
+            previous_settings: None,
+            applied_settings_hash: None,
+            settings_path: None,
+            inventory: Some(MergeSidecarState {
+                path: "/data/MergeInventory.xml".to_owned(),
+                applied_hash: String::new(),
+                previous: None,
+            }),
+            created_directories: None,
+            workspace: None,
+            restored_outputs: None,
+            inventory_embedded: true,
+        }
+    }
+
+    fn inventory_with_state(applied: &AppliedBlobMerge) -> Vec<u8> {
+        let inventory = MergeInventorySnapshot::from_xml(
+            format!("<?xml version=\"1.0\"?><MergeInventory><Merges></Merges></MergeInventory>")
+                .as_bytes(),
+        )
+        .unwrap();
+        set_inventory_state(&inventory.to_xml().unwrap(), Some(applied)).unwrap()
+    }
+
+    #[test]
+    fn compaction_stores_the_baseline_reference_in_the_state() {
+        // A state without a baseline picks up the described baseline when the
+        // vanilla directory exists; otherwise the bytes are unchanged.
+        let applied = applied_with_state(None);
+        let inventory = inventory_with_state(&applied);
+        let compacted = compact_vanilla_baseline(
+            &inventory,
+            "/game/content/content0/scripts",
+            "/data/MergeInventory.xml",
+        )
+        .unwrap();
+
+        // Without an absolute vanilla directory the baseline stays unset.
+        let reloaded = MergeInventorySnapshot::from_xml(&compacted).unwrap();
+        assert!(reloaded.blob_merge_state_present);
+
+        // With an existing vanilla directory and a vanilla input the
+        // baseline is described and written into the state.
+        let vanilla =
+            std::env::temp_dir().join(format!("smr-compact-vanilla-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&vanilla);
+        std::fs::create_dir_all(vanilla.join("community")).unwrap();
+        std::fs::write(vanilla.join("community").join("a.ws"), b"function A() {}").unwrap();
+
+        let mut applied = applied_with_state(None);
+        applied.manifest.inputs = vec![MergeInputFile {
+            path: vanilla
+                .join("community")
+                .join("a.ws")
+                .to_string_lossy()
+                .replace('\\', "/"),
+            sha256: hash_bytes(b"function A() {}"),
+            suppressed_path: None,
+            read_path: None,
+        }];
+        let inventory = inventory_with_state(&applied);
+
+        let compacted = compact_vanilla_baseline(
+            &inventory,
+            &vanilla.to_string_lossy(),
+            "/data/MergeInventory.xml",
+        )
+        .unwrap();
+        let state = read_inventory_state(&compacted).unwrap();
+        let baseline = state.manifest.vanilla_baseline.expect("baseline compacted");
+        assert!(!baseline.fingerprint.is_empty());
+        assert_eq!(baseline.count, 1);
+
+        // An existing baseline is kept verbatim (the identity must look like
+        // a fingerprint, which the C# validation also enforces).
+        let with_baseline = applied_with_state(Some(VanillaBaseline {
+            root: "/data/Vanilla".to_owned(),
+            fingerprint: hash_bytes(b"existing"),
+            count: 3,
+            schema: 1,
+        }));
+        let inventory = inventory_with_state(&with_baseline);
+        let compacted =
+            compact_vanilla_baseline(&inventory, "/game/content", "/data/MergeInventory.xml")
+                .unwrap();
+        let state = read_inventory_state(&compacted).unwrap();
+        assert_eq!(
+            state
+                .manifest
+                .vanilla_baseline
+                .as_ref()
+                .unwrap()
+                .fingerprint,
+            hash_bytes(b"existing")
+        );
+
+        let _ = std::fs::remove_dir_all(&vanilla);
+    }
+
+    #[test]
+    fn inventories_without_a_state_are_returned_unchanged() {
+        let inventory = MergeInventorySnapshot::from_xml(
+            b"<?xml version=\"1.0\"?><MergeInventory><Merges></Merges></MergeInventory>",
+        )
+        .unwrap();
+        let bytes = inventory.to_xml().unwrap();
+
+        let compacted = compact_vanilla_baseline(
+            &bytes,
+            "/game/content/content0/scripts",
+            "/data/MergeInventory.xml",
+        )
+        .unwrap();
+        assert_eq!(compacted, bytes);
     }
 }

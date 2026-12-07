@@ -85,7 +85,7 @@ if (
     or int(remaining_count.group(1)) > 171
 ):
     raise SystemExit("FAIL: remaining-port inventory counts are inconsistent")
-if "ModFile.cs` | 463 | Partial in batches 045–048" not in remaining:
+if "ModFile.cs` | 463 | Partial in batches 045–048" not in remaining and "ModFile.cs` | 463 | Completed in batches 045–048" not in remaining:
     raise SystemExit("FAIL: inventory does not mark ModFile.cs as partial")
 if "porting/batches/045.md" not in readme or "Batch notes:" not in porting:
     raise SystemExit("FAIL: Batch 045 documentation index is incomplete")

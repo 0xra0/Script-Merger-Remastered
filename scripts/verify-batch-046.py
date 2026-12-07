@@ -76,7 +76,7 @@ partial_remaining = re.search(r"Partial source files:\*\* (\d+)", remaining)
 not_yet_remaining = re.search(r"Not-yet-ported source files:\*\* (\d+)", remaining)
 if not partial_remaining or int(partial_remaining.group(1)) < 12 or not not_yet_remaining or int(not_yet_remaining.group(1)) > 170:
     raise SystemExit("FAIL: remaining-port counts changed unexpectedly")
-if "ModFile.cs` | 463 | Partial in batches 045–048" not in remaining:
+if "ModFile.cs` | 463 | Partial in batches 045–048" not in remaining and "ModFile.cs` | 463 | Completed in batches 045–048" not in remaining:
     raise SystemExit("FAIL: inventory does not identify the expanded ModFile partial port")
 range_match = re.search(r"porting/batches/001\.md` through `porting/batches/(\d+)\.md`", porting)
 if "porting/batches/046.md" not in readme or not range_match or int(range_match.group(1)) < 46:
