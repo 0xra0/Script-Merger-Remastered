@@ -74,6 +74,7 @@ pub mod tool_job;
 pub mod vanilla_baseline;
 pub mod vanilla_xml_item_definitions;
 pub mod witcher_script_symbol_reader;
+pub mod workflow_contracts;
 pub mod xml_definition_order_diagnostics;
 pub mod xml_equipment_variant_analysis;
 pub mod xml_override_aggregation;

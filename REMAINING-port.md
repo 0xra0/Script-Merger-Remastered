@@ -1,11 +1,11 @@
 # Remaining C# to Rust port inventory
 
-This inventory is generated from the uploaded source archive. One hundred and nine C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 123 C# files have not yet been ported.
+This inventory is generated from the uploaded source archive. One hundred and nineteen C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 113 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 109
+**Ported source files:** 119
 **Partial source files:** 20
-**Not-yet-ported source files:** 123
+**Not-yet-ported source files:** 113
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -167,7 +167,7 @@ This inventory is generated from the uploaded source archive. One hundred and ni
 | `src/WitcherScriptMerger.Engine/Conflicts/ConflictPreparation.cs` | 56 | Ported in batch 080; resolved-merge filtering with a size/write-time keyed source-hash cache |
 | `src/WitcherScriptMerger.Engine/Conflicts/ConflictSearch.cs` | 104 | Ported in batch 080; mod-name and file-path search with the case-insensitive backtracking `*`/`?` matcher |
 | `src/WitcherScriptMerger.Engine/Conflicts/IgnoredConflictStore.cs` | 256 | Ported in batch 073; fingerprinted temporary ignores, permanent wildcard rules, per-game store files, evaluation with partial refreshes and a load-error guard |
-| `src/WitcherScriptMerger.Engine/Extensions.cs` | 43 | Not ported |
+| `src/WitcherScriptMerger.Engine/Extensions.cs` | 43 | Ported in batch 081; case-insensitive string helpers and target-file resolution |
 | `src/WitcherScriptMerger.Engine/FileIndex/BlobDependencyAnalyzer.cs` | 271 | Ported in batch 034; conservative unique-provider dependency analysis, loose-source availability, Mod.io/runtime load-order checks and provider-grouped diagnostics; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/BundleListingCache.cs` | 328 | Ported in batch 057; schema-4 cache, native POTATO70 header/table fingerprint, full-file fallback hash, tool fingerprint, path-list integrity and best-effort atomic persistence; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/BundleScanCoordinator.cs` | 83 | Ported in batch 057; bounded parallel listing, per-bundle cache reuse, request-order results, concurrent progress callbacks and missing-bundle failure; differential validation pending |
@@ -199,14 +199,14 @@ This inventory is generated from the uploaded source archive. One hundred and ni
 | `src/WitcherScriptMerger.Engine/GameContent/GamePaths.cs` | 72 | Ported in batch 074 (completed from the earlier WIP data-model commit); resolved installation folders with on-access resolution and Windows separator joins |
 | `src/WitcherScriptMerger.Engine/GameContent/GameSettingsLocation.cs` | 30 | Ported in batch 060; configured path, documents fallback and file-path resolution; differential test pending |
 | `src/WitcherScriptMerger.Engine/GameContent/OfficialGameContent.cs` | 213 | Ported in batch 074 (completed from the earlier WIP data-model commit); official content detection with natural content-folder ordering |
-| `src/WitcherScriptMerger.Engine/IEngineHost.cs` | 37 | Not ported |
-| `src/WitcherScriptMerger.Engine/IEngineSettings.cs` | 8 | Not ported |
+| `src/WitcherScriptMerger.Engine/IEngineHost.cs` | 37 | Ported in batch 081; engine-host trait with text merge, bundle packing and metadata generation |
+| `src/WitcherScriptMerger.Engine/IEngineSettings.cs` | 8 | Ported in batch 081; settings trait with typed value parsing |
 | `src/WitcherScriptMerger.Engine/Inspection/InspectorLaunchContext.cs` | 105 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inspection/InspectorLaunchSnapshot.cs` | 195 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inventory/BundledXmlMergeAdoptionService.cs` | 306 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inventory/FileHash.cs` | 86 | Ported in batch 074 (completed from the earlier WIP data-model commit); the IncludedMod record with scan-time scan state |
 | `src/WitcherScriptMerger.Engine/Inventory/FileMerger.cs` | 643 | Not ported |
-| `src/WitcherScriptMerger.Engine/Inventory/IMergePrompts.cs` | 21 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/IMergePrompts.cs` | 21 | Ported in batch 081; FileMerger prompt trait with overwrite/continue confirmations and reports |
 | `src/WitcherScriptMerger.Engine/Inventory/Merge.cs` | 100 | Ported in batch 079; output-path resolution across script/XML/bundle/precompiled categories, staged-text checks and winning-load-order resolution with folder-rename detection |
 | `src/WitcherScriptMerger.Engine/Inventory/MergeInventory.cs` | 224 | Partial in batches 027–028; XML projection/writer, opaque BlobMergeState preservation, source-reference lookup/rename and collection-category change tracking; conflict resolution and bundle staging pending |
 | `src/WitcherScriptMerger.Engine/Inventory/MergeInventoryStore.cs` | 142 | Partial in batch 027–028; read-error preservation, recoverable temporary/backup XML save and xxHash32 missing-hash backfill; transaction-aware vanilla-baseline compaction pending |
@@ -237,7 +237,7 @@ This inventory is generated from the uploaded source archive. One hundred and ni
 | `src/WitcherScriptMerger.Engine/Merging/RecoveredFileLayout.cs` | 42 | Ported in batch 022 as `combine_recovered_files`; owner/compile grouping, safe filenames and deterministic declaration order; differential validation pending |
 | `src/WitcherScriptMerger.Engine/Merging/VanillaBaselineStore.cs` | 172 | Ported in batch 024; canonical fingerprint, persisted bounded cache, recoverable cache rebuild, input compaction and installed-file revalidation; differential validation pending |
 | `src/WitcherScriptMerger.Engine/Properties/AssemblyInfo.cs` | 46 | Not ported |
-| `src/WitcherScriptMerger.Engine/SimLink.cs` | 54 | Not ported |
+| `src/WitcherScriptMerger.Engine/SimLink.cs` | 54 | Ported in batch 081; symbolic-link target resolution through the filesystem (the Windows handle API is a documented platform difference) |
 | `src/WitcherScriptMerger.Engine/Tools/BundleResourceContracts.cs` | 32 | Ported in batch 058; native bundle-resource and vanilla-locator traits plus cancellation contract; vanilla locator implementation pending |
 | `src/WitcherScriptMerger.Engine/Tools/CsvMergeInputs.cs` | 461 | Not ported |
 | `src/WitcherScriptMerger.Engine/Tools/GameXmlReader.cs` | 102 | Partial in batch 052; UTF-8/UTF-16 decoding, `UTF8-BOM` alias, DTD prohibition and document-size guard; exact .NET encoding breadth, repeated-stackable recovery orchestration and diagnostic formatting pending |
@@ -248,13 +248,13 @@ This inventory is generated from the uploaded source archive. One hundred and ni
 | `src/WitcherScriptMerger.Engine/Tools/ToolJobContext.cs` | 182 | Ported in batch 058; isolated job directories, process environment/Java isolation, case-insensitive output containment and safe output preparation; runtime differential validation pending |
 | `src/WitcherScriptMerger.Engine/Tools/VanillaBundleIndex.cs` | 436 | Not ported |
 | `src/WitcherScriptMerger.Engine/Tools/xxHash.cs` | 105 | Ported in batch 028; streaming seed-zero xxHash32 and uppercase unpadded hexadecimal formatting |
-| `src/WitcherScriptMerger.Engine/Workflows/EditedMergeOutputChoice.cs` | 8 | Not ported |
-| `src/WitcherScriptMerger.Engine/Workflows/IMergeReconcileHost.cs` | 46 | Not ported |
-| `src/WitcherScriptMerger.Engine/Workflows/IMergeWorkflowHost.cs` | 33 | Not ported |
+| `src/WitcherScriptMerger.Engine/Workflows/EditedMergeOutputChoice.cs` | 8 | Ported in batch 081; cancel/backup-and-delete/delete prompt choice |
+| `src/WitcherScriptMerger.Engine/Workflows/IMergeReconcileHost.cs` | 46 | Ported in batch 081; reconcile-host trait with deletion confirmations, cleanup prompts and reload hooks |
+| `src/WitcherScriptMerger.Engine/Workflows/IMergeWorkflowHost.cs` | 33 | Ported in batch 081; workflow-host trait with prompts, progress reporting and blob removal |
 | `src/WitcherScriptMerger.Engine/Workflows/MergeDeletionService.cs` | 257 | Not ported |
-| `src/WitcherScriptMerger.Engine/Workflows/MergeReconcileResult.cs` | 13 | Not ported |
+| `src/WitcherScriptMerger.Engine/Workflows/MergeReconcileResult.cs` | 13 | Ported in batch 081; kept/linked/deleted/pruned merge collections with the inventory-changed flag |
 | `src/WitcherScriptMerger.Engine/Workflows/MergeReconciler.cs` | 833 | Not ported |
-| `src/WitcherScriptMerger.Engine/Workflows/MergeSession.cs` | 68 | Not ported |
+| `src/WitcherScriptMerger.Engine/Workflows/MergeSession.cs` | 68 | Ported in batch 081; session state with inventory load/save, scan currency and managed-blob-state detection |
 | `src/WitcherScriptMerger.Engine/Workflows/ModFolderRenameService.cs` | 257 | Not ported |
 | `src/WitcherScriptMerger.Engine/Workflows/ScriptMergeService.cs` | 215 | Not ported |
 | `src/WitcherScriptMerger.Engine/XmlCoverage/BundledXmlMergeVerificationModels.cs` | 265 | Not ported |
