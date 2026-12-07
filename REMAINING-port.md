@@ -255,8 +255,8 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/Workflows/MergeReconcileResult.cs` | 13 | Ported in batch 081; kept/linked/deleted/pruned merge collections with the inventory-changed flag |
 | `src/WitcherScriptMerger.Engine/Workflows/MergeReconciler.cs` | 833 | Not ported |
 | `src/WitcherScriptMerger.Engine/Workflows/MergeSession.cs` | 68 | Ported in batch 081; session state with inventory load/save, scan currency and managed-blob-state detection |
-| `src/WitcherScriptMerger.Engine/Workflows/ModFolderRenameService.cs` | 257 | Not ported |
-| `src/WitcherScriptMerger.Engine/Workflows/ScriptMergeService.cs` | 215 | Not ported |
+| `src/WitcherScriptMerger.Engine/Workflows/ModFolderRenameService.cs` | 257 | Ported in batch 088; rename with validation, case-only temp rename and full rollback |
+| `src/WitcherScriptMerger.Engine/Workflows/ScriptMergeService.cs` | 215 | Ported in batch 088; plan, write refusals, prepare, apply and finish |
 | `src/WitcherScriptMerger.Engine/XmlCoverage/BundledXmlMergeVerificationModels.cs` | 265 | Not ported |
 | `src/WitcherScriptMerger.Engine/XmlCoverage/BundledXmlMergeVerificationService.cs` | 409 | Not ported |
 | `src/WitcherScriptMerger.Engine/XmlCoverage/XmlCoverageAnalyzer.cs` | 971 | Not ported |
