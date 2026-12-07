@@ -107,7 +107,7 @@ if (not complete_count or int(complete_count.group(1)) < 73
         or not partial_count or int(partial_count.group(1)) < 16
         or not not_yet_count or int(not_yet_count.group(1)) > 163):
     raise SystemExit("FAIL: PORT_STATUS source counts are stale")
-if "CustomLoadOrder.cs` | 1,243 | Partial in batch 051" not in remaining:
+if "CustomLoadOrder.cs` | 1,243 | Partial in batch 051" not in remaining and "CustomLoadOrder.cs` | 1,243 | Partial in batches 051" not in remaining:
     raise SystemExit("FAIL: CustomLoadOrder.cs partial scope is not recorded")
 if "XmlOverrideResolution.cs` | 29 | Ported in batch 051" not in remaining:
     raise SystemExit("FAIL: XmlOverrideResolution.cs port is not recorded")
