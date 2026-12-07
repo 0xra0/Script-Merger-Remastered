@@ -1352,10 +1352,18 @@ mod tests {
     }
 
     fn sample_entry() -> (String, TextEntry) {
+        // The round-trip test replaces an 'a' in the English text, so pick
+        // an entry that contains one (catalog iteration order is arbitrary).
         let entry = catalog()
             .values()
-            .find(|entry| !entry.formatted && entry.context == "BlobMerge")
-            .or_else(|| catalog().values().find(|entry| !entry.formatted))
+            .find(|entry| {
+                !entry.formatted && entry.context == "BlobMerge" && entry.english.contains('a')
+            })
+            .or_else(|| {
+                catalog()
+                    .values()
+                    .find(|entry| !entry.formatted && entry.english.contains('a'))
+            })
             .cloned()
             .expect("catalog has entries");
         (key(&entry.context, &entry.english), entry)

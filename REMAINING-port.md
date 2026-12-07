@@ -3,9 +3,9 @@
 This inventory is generated from the uploaded source archive. One hundred and twenty-one C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 111 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 121
-**Partial source files:** 20
-**Not-yet-ported source files:** 111
+**Ported source files:** 136
+**Partial source files:** 18
+**Not-yet-ported source files:** 98
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -238,7 +238,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/Merging/VanillaBaselineStore.cs` | 172 | Ported in batch 024; canonical fingerprint, persisted bounded cache, recoverable cache rebuild, input compaction and installed-file revalidation; differential validation pending |
 | `src/WitcherScriptMerger.Engine/Properties/AssemblyInfo.cs` | 46 | Not ported |
 | `src/WitcherScriptMerger.Engine/SimLink.cs` | 54 | Ported in batch 081; symbolic-link target resolution through the filesystem (the Windows handle API is a documented platform difference) |
-| `src/WitcherScriptMerger.Engine/Tools/BundleResourceContracts.cs` | 32 | Ported in batch 058; native bundle-resource and vanilla-locator traits plus cancellation contract; vanilla locator implementation pending |
+| `src/WitcherScriptMerger.Engine/Tools/BundleResourceContracts.cs` | 32 | Ported in batch 058; native bundle-resource and vanilla-locator traits plus cancellation contract; locator implemented in batch 096 |
 | `src/WitcherScriptMerger.Engine/Tools/CsvMergeInputs.cs` | 461 | Not ported |
 | `src/WitcherScriptMerger.Engine/Tools/GameXmlReader.cs` | 102 | Partial in batch 052; UTF-8/UTF-16 decoding, `UTF8-BOM` alias, DTD prohibition and document-size guard; exact .NET encoding breadth, repeated-stackable recovery orchestration and diagnostic formatting pending |
 | `src/WitcherScriptMerger.Engine/Tools/Hasher.cs` | 17 | Ported in batch 028 as `inventory_source_hash_file`; legacy source-file hash contract preserved |
@@ -246,7 +246,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/Tools/ProcessRunner.cs` | 288 | Ported in batch 059; native injectable process runner, concurrent output draining, progress, environment and working-directory handling, timeout/cancellation, process-group/tree termination attempts and partial-output results |
 | `src/WitcherScriptMerger.Engine/Tools/RemasteredBundleFile.cs` | 299 | Ported in batches 056 and 058; index/list/read/extract operations, raw/zlib/LZ4 codecs, 512 MiB bounds, output-root containment and native `RemasteredBundleResourceTool` adapter; runtime differential validation pending |
 | `src/WitcherScriptMerger.Engine/Tools/ToolJobContext.cs` | 182 | Ported in batch 058; isolated job directories, process environment/Java isolation, case-insensitive output containment and safe output preparation; runtime differential validation pending |
-| `src/WitcherScriptMerger.Engine/Tools/VanillaBundleIndex.cs` | 436 | Not ported |
+| `src/WitcherScriptMerger.Engine/Tools/VanillaBundleIndex.cs` | 436 | Ported in batch 096; sampled-content fingerprints, cached listing reuse, group discovery and the vanilla locator wiring |
 | `src/WitcherScriptMerger.Engine/Tools/xxHash.cs` | 105 | Ported in batch 028; streaming seed-zero xxHash32 and uppercase unpadded hexadecimal formatting |
 | `src/WitcherScriptMerger.Engine/Workflows/EditedMergeOutputChoice.cs` | 8 | Ported in batch 081; cancel/backup-and-delete/delete prompt choice |
 | `src/WitcherScriptMerger.Engine/Workflows/IMergeReconcileHost.cs` | 46 | Ported in batch 081; reconcile-host trait with deletion confirmations, cleanup prompts and reload hooks |

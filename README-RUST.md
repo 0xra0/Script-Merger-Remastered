@@ -103,6 +103,7 @@ as the behavior and output reference. See:
 - [`porting/batches/093.md`](porting/batches/093.md) — bundled XML existing-merge verification.
 - [`porting/batches/094.md`](porting/batches/094.md) — bundled XML merge adoption with saved-state checks.
 - [`porting/batches/095.md`](porting/batches/095.md) — localization core with language packs and CSV templates.
+- [`porting/batches/096.md`](porting/batches/096.md) — vanilla bundle index with sampled fingerprints and cached listings.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli
