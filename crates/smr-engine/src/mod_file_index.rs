@@ -70,6 +70,13 @@ pub struct ScanSettings {
     pub load_order: Option<LoadOrderSnapshot>,
 }
 
+/// `ConflictScanProgress` — the phase/action pair the C# worker reports.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ConflictScanProgress {
+    pub phase: String,
+    pub current_action: String,
+}
+
 /// One mod or DLC origin scanned for files.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModSource {

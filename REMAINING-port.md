@@ -3,9 +3,9 @@
 This inventory is generated from the uploaded source archive. One hundred and twenty-one C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 111 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 148
+**Ported source files:** 151
 **Partial source files:** 18
-**Not-yet-ported source files:** 86
+**Not-yet-ported source files:** 83
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -112,8 +112,8 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger/Forms/ScanIssuesForm.cs` | 206 | Not ported |
 | `src/WitcherScriptMerger/Forms/WindowPlacement.cs` | 26 | Not ported |
 | `src/WitcherScriptMerger/Inspection/InspectorLauncher.cs` | 76 | Not ported |
-| `src/WitcherScriptMerger/KeyboardShortcuts.cs` | 121 | Not ported |
-| `src/WitcherScriptMerger/Localization/LiveText.cs` | 186 | Not ported |
+| `src/WitcherScriptMerger/KeyboardShortcuts.cs` | 121 | Ported in batch 104; the operation table, validation, all-or-nothing save with rollback and matching (Keys modeled as WinForms values) |
+| `src/WitcherScriptMerger/Localization/LiveText.cs` | 186 | Ported in batch 104; the binding registry with the ownership rule, rebinding and refresh; WinForms targets become id+property bindings |
 | `src/WitcherScriptMerger/Paths.cs` | 171 | Not ported |
 | `src/WitcherScriptMerger/Program.cs` | 293 | Not ported |
 | `src/WitcherScriptMerger/Properties/AssemblyInfo.cs` | 44 | Not ported |
@@ -172,7 +172,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/FileIndex/BundleListingCache.cs` | 328 | Ported in batch 057; schema-4 cache, native POTATO70 header/table fingerprint, full-file fallback hash, tool fingerprint, path-list integrity and best-effort atomic persistence; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/BundleScanCoordinator.cs` | 83 | Ported in batch 057; bounded parallel listing, per-bundle cache reuse, request-order results, concurrent progress callbacks and missing-bundle failure; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/Categories.cs` | 74 | Ported in batch 044; semantic-build category instances, order indices, localization fallbacks, support/bundled flags and DLC runtime-order identity |
-| `src/WitcherScriptMerger.Engine/FileIndex/ConflictScanProgress.cs` | 3 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ConflictScanProgress.cs` | 3 | Ported in batch 104; the phase/action progress record |
 | `src/WitcherScriptMerger.Engine/FileIndex/EnumConflictAnalysis.cs` | 80 | Ported in batch 043; baseline-aware automatic enum values, compiled-source filtering, same-number/different-name collision detection, disabled-setting rules and sorted conflict reports; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/GameplayItemXml.cs` | 242 | Ported in batches 052 and 092; the repeated-`stackable` retention scan with encoding validation |
 | `src/WitcherScriptMerger.Engine/FileIndex/ModFile.cs` | 463 | Partial in batches 045–048; extension and precompiled-symbol path classification, mod-name extraction, category selection, source/vanilla file resolution, bundle ownership, load-order-aware conflict aggregation, non-XML semantic descriptions and precompiled conflict reports; XML override tooltips, ToString and live scanner integration pending |
