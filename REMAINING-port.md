@@ -3,9 +3,9 @@
 This inventory is generated from the uploaded source archive. One hundred and twenty-one C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 111 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 139
+**Ported source files:** 140
 **Partial source files:** 18
-**Not-yet-ported source files:** 95
+**Not-yet-ported source files:** 94
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -184,7 +184,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/FileIndex/PotatoBundleIndexReader.cs` | 201 | Ported in batch 056; POTATO70 signature/header validation, 304/320-byte layout detection, strict UTF-8 paths, duplicate detection and bounded payload-range validation; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/PrecompiledConflictAnalysis.cs` | 148 | Ported in batch 042; source de-duplication, enablement/unknown-state rules, Mod.io-aware execution order, winning compiled body, blocked/compatible wrappers, bypassed loose changes and conflict descriptions; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/PrecompiledConflictReport.cs` | 288 | Partial in batch 048; scoped-member, blocked-wrapper, bypassed-loose and competing-version reports; merge readiness and localization remain caller-supplied |
-| `src/WitcherScriptMerger.Engine/FileIndex/PriorityTradeoffToolTips.cs` | 206 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/PriorityTradeoffToolTips.cs` | 206 | Ported in batch 100; bundle-asset trade-off links and wrapper-symbol paragraphs with the C# message set |
 | `src/WitcherScriptMerger.Engine/FileIndex/RsBlobSymbolReader.cs` | 559 | Ported in batch 039; strict version-1 `.rsblob` declaration reader, bounded compressed/string parsing, symbol/member extraction, dependencies and schema-5 cache adapter; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/ScanCaches.cs` | 53 | Ported in batch 080; counted cache-folder clearing with symlink/refuse-point guards |
 | `src/WitcherScriptMerger.Engine/FileIndex/ScopedScriptMember.cs` | 154 | Ported in batch 036; field/default projection, canonical member keys, compiler flags, nested defaults, typed fingerprints and C#-compatible JSON escaping; differential validation pending |

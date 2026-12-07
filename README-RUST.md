@@ -107,6 +107,7 @@ as the behavior and output reference. See:
 - [`porting/batches/097.md`](porting/batches/097.md) — CSV merge inputs with table alignment and conflict rows.
 - [`porting/batches/098.md`](porting/batches/098.md) — ModFileIndex merge-check preparation with the semantic preflight scan.
 - [`porting/batches/099.md`](porting/batches/099.md) — Inspector launch snapshot and context with revision hashing.
+- [`porting/batches/100.md`](porting/batches/100.md) — priority trade-off tooltips over bundle assets and blob wrappers.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli

@@ -73,6 +73,7 @@ pub mod mod_io_discovery;
 pub mod official_game_content;
 pub mod precompiled_conflict_analysis;
 pub mod precompiled_conflict_report;
+pub mod priority_tradeoff_tooltips;
 pub mod process_contracts;
 pub mod process_runner;
 pub mod recovered_script_store;
