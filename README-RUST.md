@@ -105,6 +105,7 @@ as the behavior and output reference. See:
 - [`porting/batches/095.md`](porting/batches/095.md) — localization core with language packs and CSV templates.
 - [`porting/batches/096.md`](porting/batches/096.md) — vanilla bundle index with sampled fingerprints and cached listings.
 - [`porting/batches/097.md`](porting/batches/097.md) — CSV merge inputs with table alignment and conflict rows.
+- [`porting/batches/098.md`](porting/batches/098.md) — ModFileIndex merge-check preparation with the semantic preflight scan.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli

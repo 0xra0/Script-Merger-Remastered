@@ -155,6 +155,17 @@ pub struct ModFileIndex {
     scan_scripts_directory: Option<String>,
     current_settings: ScanSettings,
     current_game_directory: Option<String>,
+    current_mods_directory: Option<String>,
+
+    /// `MergePreflight`: the semantic merge-check scan produced after the
+    /// index scan. The C# also attaches the scan to each scanned `ModFile`;
+    /// the Rust port exposes it through `merge_preflight_for` instead
+    /// (documented difference).
+    pub merge_preflight: Option<Box<crate::blob_merge_preflight_scan::BlobMergePreflightScan>>,
+    /// The previous scan passed to the next build for reuse.
+    previous_preflight: Option<Box<crate::blob_merge_preflight_scan::BlobMergePreflightScan>>,
+    /// `preflightCacheDirectory`.
+    pub preflight_cache_directory: Option<String>,
 }
 
 impl ModFileIndex {
@@ -168,10 +179,42 @@ impl ModFileIndex {
         index
     }
 
-    /// `ForgetMergeChecks`: the semantic merge-check preparation is a later
-    /// porting task, so only the completion flag is cleared.
+    /// `ForgetMergeChecks`.
     pub fn forget_merge_checks(&mut self) {
+        if let Some(preflight) = &mut self.merge_preflight {
+            preflight.invalidate();
+        }
+        self.merge_preflight = None;
         self.scan_completed = false;
+    }
+
+    /// The merge-check scan results for one indexed file, mirroring the C#
+    /// `ModFile.MergePreflight` attachment for precompiled-script files.
+    pub fn merge_preflight_for(
+        &self,
+        file_index: usize,
+    ) -> Option<&crate::blob_merge_preflight_scan::BlobMergePreflightScan> {
+        let file = self.files.get(file_index)?;
+        if file.category() != CategoryId::PrecompiledScript {
+            return None;
+        }
+        if !file
+            .mods
+            .iter()
+            .any(|source| source.has_precompiled_script_definition())
+        {
+            return None;
+        }
+        let scan = self.merge_preflight.as_deref()?;
+        if scan.files.iter().any(|scanned| {
+            scanned
+                .relative_path
+                .eq_ignore_ascii_case(&file.relative_path)
+        }) {
+            Some(scan)
+        } else {
+            None
+        }
     }
 
     /// `ResetIndex`.
@@ -182,6 +225,7 @@ impl ModFileIndex {
         self.xml_count = 0;
         self.xml_definition_count = 0;
         self.scan_completed = false;
+        self.merge_preflight = None;
         self.counted_bundles.clear();
         self.bundle_count = 0;
         self.blob_count = 0;
@@ -319,6 +363,7 @@ impl ModFileIndex {
         self.current_settings = settings.clone();
         self.scan_scripts_directory = game.scripts_directory();
         self.current_game_directory = game.game_directory().map(str::to_owned);
+        self.current_mods_directory = game.mods_directory();
         let report = |percent: i32, phase: &str, detail: Option<String>| {
             if let Some(progress) = progress {
                 progress(ScanProgress {
@@ -371,8 +416,137 @@ impl ModFileIndex {
         self.xml_definition_count = xml_definitions.len();
         self.compare_xml_definitions(game, &xml_definitions);
 
+        if self.semantic_analysis {
+            report(85, "Planning precompiled script resolutions", None);
+            self.prepare_merge_checks(discovered_mod_io);
+        }
+
         self.scan_completed = true;
         report(90, "Preparing conflict results", None);
+    }
+
+    /// `PrepareMergeChecks`: run the semantic preflight scan when a
+    /// precompiled-script conflict exists, otherwise prune recovered scripts
+    /// against the applied inventory.
+    pub fn prepare_merge_checks(&mut self, discovered_mod_io: &[ModIoInstalledMod]) {
+        let has_compiled_conflict = self.files.iter().any(|file| {
+            file.category() == CategoryId::PrecompiledScript
+                && file.mods.len() > 1
+                && file
+                    .mods
+                    .iter()
+                    .any(|source| source.has_precompiled_script_definition())
+        });
+
+        let store = crate::blob_merge_store::BlobMergeStore::for_application();
+        let inventory_path = store.inventory_path().to_owned();
+
+        if !has_compiled_conflict {
+            crate::recovered_script_store::prune_for_inventory(&inventory_path, &HashMap::new());
+            return;
+        }
+
+        let order = self.current_load_order.clone();
+        let settings: Vec<crate::load_order::ModLoadSetting> = order
+            .as_ref()
+            .map(|snapshot| {
+                snapshot
+                    .mods
+                    .iter()
+                    .map(|setting| crate::load_order::ModLoadSetting {
+                        mod_name: setting.mod_name.clone(),
+                        vk: None,
+                        is_enabled: setting.is_enabled,
+                        priority: setting.priority,
+                        is_external: setting.is_external,
+                        state_known: setting.state_known,
+                        mod_io_id: 0,
+                        origin: None,
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let merged = self
+            .current_settings
+            .merged_mod_name
+            .clone()
+            .unwrap_or_default();
+
+        let active_mod_io: Vec<ModIoInstalledMod> =
+            Self::select_active_mod_io_mods(discovered_mod_io)
+                .into_iter()
+                .cloned()
+                .collect();
+        let sources = crate::blob_merge_workspace::discover(
+            self.current_mods_directory.as_deref().unwrap_or_default(),
+            &settings
+                .iter()
+                .map(crate::blob_dependency_analysis::BlobModLoadSetting::from_canonical)
+                .collect::<Vec<_>>(),
+            &active_mod_io,
+            Some(&merged),
+        )
+        .unwrap_or_default();
+
+        let scan_inputs = crate::blob_merge_preflight_scan::ScanInputs {
+            mods: self.current_mods_directory.as_deref().unwrap_or_default(),
+            vanilla: self.scan_scripts_directory.as_deref().unwrap_or_default(),
+            settings_path: "",
+            sources: &sources,
+            settings: &settings,
+            order_known: order.as_ref().is_some_and(|snapshot| snapshot.is_valid),
+            inventory_path: &inventory_path,
+            loose_mod: &merged,
+            cache_directory: self.preflight_cache_directory.as_deref(),
+        };
+        let files = self.conflict_files_for_preflight();
+        let previous = self.previous_preflight.take().map(|boxed| *boxed);
+
+        self.merge_preflight = Some(crate::blob_merge_preflight_scan::scan(
+            &files,
+            scan_inputs,
+            previous,
+            None,
+            None,
+        ));
+    }
+
+    /// The `BlobConflictFile` projection of the indexed precompiled-script
+    /// conflicts, matching the C# `ModFile` subset the preflight scan reads.
+    fn conflict_files_for_preflight(
+        &self,
+    ) -> Vec<crate::blob_conflict_selection::BlobConflictFile> {
+        self.files
+            .iter()
+            .filter(|file| file.category() == CategoryId::PrecompiledScript)
+            .map(|file| crate::blob_conflict_selection::BlobConflictFile {
+                relative_path: file.relative_path.clone(),
+                category: crate::blob_conflict_selection::BlobConflictCategory::PrecompiledScript,
+                has_conflict: file.has_conflict().unwrap_or_default(),
+                sources: file
+                    .mods
+                    .iter()
+                    .map(
+                        |source| crate::blob_conflict_selection::BlobConflictSource {
+                            name: source.name.clone(),
+                            is_external: source.is_external(),
+                            origin: source.origin.clone(),
+                            mod_io_id: source.mod_io_id,
+                            has_precompiled_script_definition: source
+                                .has_precompiled_script_definition(),
+                            has_precompiled_priority_conflict_definition: source
+                                .has_precompiled_priority_conflict_definition(),
+                            source_file_path: source.source_file_path.clone(),
+                        },
+                    )
+                    .collect(),
+                enabled_sources: file.mods.iter().map(|source| source.name.clone()).collect(),
+                scan_identity: None,
+                readiness: None,
+                vanilla_script_file: file.vanilla_script_file.clone(),
+                vanilla_directory: None,
+            })
+            .collect()
     }
 
     /// `Conflicts`: indexed files that currently have a conflict.
@@ -2260,6 +2434,10 @@ impl Default for ModFileIndex {
         // semantic phases run unless a caller opts out.
         Self {
             semantic_analysis: true,
+            merge_preflight: None,
+            previous_preflight: None,
+            preflight_cache_directory: None,
+            current_mods_directory: None,
             files: Vec::new(),
             files_by_relative_path: HashMap::new(),
             bundle_scanner: None,
@@ -2503,5 +2681,167 @@ mod semantic_tests {
                 .count(),
             0
         );
+    }
+}
+
+#[cfg(test)]
+mod merge_check_tests {
+    use super::*;
+    use crate::blob_conflict_selection::{BlobConflictCategory, BlobConflictFile};
+    use crate::file_hash::FileHash;
+    use crate::mod_file::ModFile;
+    use crate::script_symbols::ScriptSymbolKind;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    fn unique_root(tag: &str) -> PathBuf {
+        static COUNTER: AtomicUsize = AtomicUsize::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "smr-merge-checks-{}-{}-{}",
+            tag,
+            std::process::id(),
+            COUNTER.fetch_add(1, Ordering::SeqCst)
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    fn precompiled_file(path: &str, mods: &[&str]) -> ModFile {
+        let mut file = ModFile::new(path, None);
+        file.set_indexed_category_override(Some(CategoryId::PrecompiledScript));
+        file.mods = mods
+            .iter()
+            .map(|name| {
+                let mut source = FileHash::new(*name);
+                source.precompiled_script_kinds = ScriptSymbolKind::CLASS_FUNCTION;
+                source
+            })
+            .collect();
+        file
+    }
+
+    fn plain_file(path: &str) -> ModFile {
+        let mut file = ModFile::new(path, None);
+        file.mods = vec![FileHash::new("modA"), FileHash::new("modB")];
+        file
+    }
+
+    #[test]
+    fn index_without_compiled_conflict_skips_the_scan() {
+        let mut index = ModFileIndex::new(None);
+        index.files.push(plain_file("scripts\\thing.ws"));
+
+        index.prepare_merge_checks(&[]);
+
+        assert!(index.merge_preflight.is_none());
+        assert!(index.merge_preflight_for(0).is_none());
+    }
+
+    #[test]
+    fn compiled_conflict_runs_the_preflight_scan() {
+        let root = unique_root("scan");
+        let cache = root.join("cache");
+        std::fs::create_dir_all(&cache).unwrap();
+
+        let mut index = ModFileIndex::new(None);
+        index.preflight_cache_directory = Some(cache.to_string_lossy().into_owned());
+        index.current_mods_directory = Some(root.join("Mods").to_string_lossy().into_owned());
+        index.scan_scripts_directory = Some(
+            root.join("content\\content0\\scripts")
+                .to_string_lossy()
+                .into_owned(),
+        );
+        index.current_settings.merged_mod_name = Some("MergedMod".to_owned());
+        index.files.push(precompiled_file(
+            "content\\precompiled.rsblob",
+            &["modA", "modB"],
+        ));
+        index.files.push(plain_file("scripts\\other.ws"));
+        index.scan_completed = true;
+
+        index.prepare_merge_checks(&[]);
+
+        let scan = index.merge_preflight.as_ref().expect("preflight scan");
+        // Only the precompiled conflict file enters the scan.
+        assert_eq!(scan.files.len(), 1);
+        assert_eq!(scan.files[0].relative_path, "content\\precompiled.rsblob");
+        assert_eq!(
+            scan.files[0].category,
+            BlobConflictCategory::PrecompiledScript
+        );
+        assert_eq!(scan.files[0].sources.len(), 2);
+        assert!(scan.files[0]
+            .sources
+            .iter()
+            .all(|source| source.has_precompiled_script_definition));
+
+        // The per-file attachment resolves through the scan.
+        assert!(index.merge_preflight_for(0).is_some());
+        assert!(index.merge_preflight_for(1).is_none());
+        assert!(index.scan_completed);
+
+        // Forgetting the checks invalidates and clears the scan.
+        index.forget_merge_checks();
+        assert!(index.merge_preflight.is_none());
+        assert!(!index.scan_completed);
+        assert!(index.merge_preflight_for(0).is_none());
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn the_projection_carries_every_participating_source() {
+        let root = unique_root("enabled");
+        let cache = root.join("cache");
+        std::fs::create_dir_all(&cache).unwrap();
+
+        let mut index = ModFileIndex::new(None);
+        index.preflight_cache_directory = Some(cache.to_string_lossy().into_owned());
+        index.current_mods_directory = Some(root.join("Mods").to_string_lossy().into_owned());
+        index.scan_scripts_directory = Some(root.join("scripts").to_string_lossy().into_owned());
+        index.current_load_order = Some(LoadOrderSnapshot {
+            is_valid: true,
+            mods: vec![crate::blob_dependency_analysis::BlobModLoadSetting::new(
+                "modA",
+            )],
+        });
+        index.files.push(precompiled_file(
+            "content\\precompiled.rsblob",
+            &["modA", "modB"],
+        ));
+
+        index.prepare_merge_checks(&[]);
+
+        // The load-order snapshot feeds the scan settings; the projection
+        // itself carries every participating source.
+        let scan = index.merge_preflight.as_ref().expect("preflight scan");
+        let file = scan.files.first().expect("scan file");
+        assert_eq!(
+            file.enabled_sources,
+            vec!["modA".to_owned(), "modB".to_owned()]
+        );
+        // The load-order snapshot feeds the scan settings through the
+        // inputs identity, which the scan records internally.
+        assert_eq!(scan.files.len(), 1);
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn the_projection_matches_the_csharp_source_shape() {
+        // Direct check of the ModFile -> BlobConflictFile conversion.
+        let file = precompiled_file("content\\precompiled.rsblob", &["modA", "modB"]);
+        let projection: BlobConflictFile = {
+            let index = ModFileIndex::new(None);
+            let mut with_file = index;
+            with_file.files.push(file);
+            with_file.conflict_files_for_preflight().remove(0)
+        };
+        assert_eq!(projection.relative_path, "content\\precompiled.rsblob");
+        assert_eq!(projection.category, BlobConflictCategory::PrecompiledScript);
+        assert!(projection.has_conflict);
+        assert_eq!(projection.sources[0].name, "modA");
+        assert_eq!(projection.sources[1].name, "modB");
+        assert!(projection.vanilla_script_file.is_none());
     }
 }
