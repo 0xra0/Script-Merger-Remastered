@@ -60,7 +60,7 @@ if not current_batch or int(current_batch.group(1)) < 71:
 
 for row, marker in (
     (r"BlobMergeInventory\.cs` \| 234 \| Ported in batch 071", "BlobMergeInventory"),
-    (r"BlobMergeWorkspace\.cs` \| 993 \| Partial in batch 064", "BlobMergeWorkspace"),
+    (r"BlobMergeWorkspace\.cs` \| 993 \| (Partial in batch 064|Ported in batches 064 and 075)", "BlobMergeWorkspace"),
 ):
     if not re.search(row, remaining):
         raise SystemExit(f"FAIL: {marker} inventory row was not updated")

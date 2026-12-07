@@ -77,7 +77,7 @@ if not current_batch or int(current_batch.group(1)) < 64:
 
 for row, marker in (
     (r"BlobMergeStore\.cs` \| 70 \| Ported in batch 064", "BlobMergeStore"),
-    (r"BlobMergeWorkspace\.cs` \| 993 \| Partial in batch 064", "BlobMergeWorkspace"),
+    (r"BlobMergeWorkspace\.cs` \| 993 \| (Partial in batch 064|Ported in batches 064 and 075)", "BlobMergeWorkspace"),
     (r"RecoveredScriptStore\.cs` \| 173 \| Partial in batch 064", "RecoveredScriptStore"),
 ):
     if not re.search(row, remaining):

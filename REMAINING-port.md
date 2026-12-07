@@ -3,8 +3,8 @@
 This inventory is generated from the uploaded source archive. Eighty-four C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 152 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 101
-**Partial source files:** 21
+**Ported source files:** 102
+**Partial source files:** 20
 **Not-yet-ported source files:** 130
 
 | Original C# file | Lines | Status |
@@ -141,7 +141,7 @@ This inventory is generated from the uploaded source archive. Eighty-four C# fil
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobBodyComparisons.cs` | 156 | Ported in batches 018–019; round-trip body verification, all-sides publication and persistent artifact cache integration; full merge-plan orchestration pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobConflictSelection.cs` | 97 | Ported in batch 032; conventional-source eligibility, required blob selection, same-scan validation, pair/connected selection checks and unchanged-source subset filtering; differential validation pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeAdoption.cs` | 121 | Ported in batch 030; recorded ordinary-merge adoption, output guards and owner restoration; differential validation pending |
-| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeArtifacts.cs` | 242 | Partial in batch 019; SHA-256/GZip persistent body-comparison artifacts and bounded pruning; generic plan/recovery artifacts pending |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeArtifacts.cs` | 242 | Ported in batches 019 and 075; the batch 019 body-comparison artifact store plus the batch 075 process-lifetime generic cache with hit/build counters (memory tier; the C# gzip disk tier is a documented platform difference) |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeBuilder.cs` | 357 | Partial in batch 019; compiler-reference discovery for blobs, disabled sources and retained loose merges; full merge input/build orchestration pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeCheckCache.cs` | 426 | Partial in batch 026; persistent readiness records, source/settings/inventory/output fingerprints and per-selection changed-source filtering; live scanner integration and C# differential validation pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeComparison.cs` | 98 | Ported in batch 019; conflict labels, source-path mapping, short comparison files and UTF-16 path-limit fallback; external diff process integration pending |
@@ -157,7 +157,7 @@ This inventory is generated from the uploaded source archive. Eighty-four C# fil
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeValidation.cs` | 431 | Not ported |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeValidationLog.cs` | 42 | Ported in batch 068; rotation-safe diagnostic log with size caps and UTC timestamps (local-offset rendering is a documented platform difference) |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeWorkflow.cs` | 434 | Not ported |
-| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeWorkspace.cs` | 993 | Partial in batch 064; source discovery (conventional and Mod.io blob sources), the diagnostics journal prefix and inspection-failure classification; snapshot loading, planning and the transaction engine pending |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeWorkspace.cs` | 993 | Ported in batches 064 and 075; source discovery, the full load pipeline (previous-merge adoption, moved-source reads, load ordering, blob and loose-script reading with parse-failure retention, parallel recovery with the artifact cache, retained adoptions and snapshot verification); workspace `Load` now feeds removal, preflight scanning and merge checks |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobPlanningCache.cs` | 58 | Ported in batch 020; comparison/attempt snapshot, restore and deterministic snapshot helpers; differential validation pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/CompiledOutputPlacement.cs` | 212 | Ported in batch 070; dependency-ordered folder names, numeric priorities with Mod.io provider guards and shared-folder settings generation |
 | `src/WitcherScriptMerger.Engine/BlobMerging/DisabledScriptRecoveryScan.cs` | 89 | Ported in batch 068; owned-copy detection from inventory records and applied transaction state, external-root exclusion, active-copy issues and safe-path validation |

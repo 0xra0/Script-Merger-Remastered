@@ -127,6 +127,17 @@ pub struct BlobModLoadSetting {
 }
 
 impl BlobModLoadSetting {
+    /// Adapter from the canonical `LoadOrder.ModLoadSetting` record.
+    pub fn from_canonical(value: &crate::load_order::ModLoadSetting) -> Self {
+        Self {
+            mod_name: value.mod_name.clone(),
+            is_enabled: value.is_enabled,
+            priority: value.priority,
+            is_external: value.is_external,
+            state_known: value.state_known,
+        }
+    }
+
     pub fn new(mod_name: impl Into<String>) -> Self {
         Self {
             mod_name: mod_name.into(),
