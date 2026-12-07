@@ -54,7 +54,7 @@ for contract in (".save()", "draft.set(", "draft.get_bool(", "Discard changes"):
     if contract not in screen:
         raise SystemExit(f"FAIL: settings_screen.rs is missing {contract!r}")
 
-if "Page::Settings => self.settings_screen.show(ui" not in main:
+if not re.search(r"Page::Settings\s*=>\s*\{?\s*self\s*\n?\s*\.settings_screen\s*\n?\s*\.show\(ui", main):
     raise SystemExit("FAIL: main.rs does not route the Settings page to the screen")
 if 'Page::Settings => self.show_settings(ui)' in main:
     raise SystemExit("FAIL: the Settings page still shows the placeholder")

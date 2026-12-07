@@ -1,6 +1,7 @@
 mod blob_merges_screen;
 mod compiler_screen;
 mod conflicts_screen;
+mod localization;
 mod mods_screen;
 mod scan_state;
 mod settings_screen;
@@ -10,6 +11,7 @@ use blob_merges_screen::BlobMergesScreen;
 use compiler_screen::CompilerScreen;
 use conflicts_screen::ConflictsScreen;
 use eframe::egui;
+use localization::LocalizationState;
 use mods_screen::ModsScreen;
 use scan_state::ScanState;
 use settings_screen::SettingsScreen;
@@ -67,13 +69,21 @@ struct SmrApp {
     blob_merges: BlobMergesScreen,
     tools: ToolsScreen,
     settings_screen: SettingsScreen,
+    localization: LocalizationState,
     settings: Option<AppSettings>,
     scan: ScanState,
 }
 
 impl Default for SmrApp {
     fn default() -> Self {
-        Self {
+        let settings = AppSettings::new(
+            &std::env::current_exe()
+                .map(|path| path.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+        )
+        .ok();
+
+        let mut app = Self {
             page: Page::Overview,
             game_path: String::new(),
             mods_path: String::new(),
@@ -85,14 +95,14 @@ impl Default for SmrApp {
             blob_merges: BlobMergesScreen::default(),
             tools: ToolsScreen::default(),
             settings_screen: SettingsScreen::default(),
-            settings: AppSettings::new(
-                &std::env::current_exe()
-                    .map(|path| path.to_string_lossy().into_owned())
-                    .unwrap_or_default(),
-            )
-            .ok(),
+            localization: LocalizationState::default(),
+            settings,
             scan: ScanState::default(),
-        }
+        };
+        // `UiLanguage` selects the installed pack at startup, with the
+        // built-in English as the fallback.
+        app.localization.apply_setting(app.settings.as_ref());
+        app
     }
 }
 
@@ -126,7 +136,12 @@ impl eframe::App for SmrApp {
                 .show(ui, &mut self.scan, self.settings.as_ref()),
             Page::Compiler => self.compiler.show(ui, context),
             Page::Tools => self.tools.show(ui, self.settings.as_ref()),
-            Page::Settings => self.settings_screen.show(ui, &mut self.settings),
+            Page::Settings => {
+                self.localization.apply_setting(self.settings.as_ref());
+                self.settings_screen.show(ui, &mut self.settings);
+                ui.add_space(14.0);
+                self.localization.show(ui, &mut self.settings);
+            }
         });
     }
 }

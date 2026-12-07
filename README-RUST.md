@@ -124,6 +124,7 @@ as the behavior and output reference. See:
 - [`porting/batches/114.md`](porting/batches/114.md) — Settings screen wired to the portable AppSettings editor.
 - [`porting/batches/115.md`](porting/batches/115.md) — Blob merges readiness screen over the preflight scan.
 - [`porting/batches/116.md`](porting/batches/116.md) — Blob-merge execution flow with KDiff3 text merges wired into the shell.
+- [`porting/batches/117.md`](porting/batches/117.md) — Localization activation with the UiLanguage setting and live pack switching.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli
