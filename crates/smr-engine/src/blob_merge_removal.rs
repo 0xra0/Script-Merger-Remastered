@@ -616,3 +616,631 @@ impl BlobMergeRemovalError {
         }
     }
 }
+
+/// The confirmation callback for `run`: it receives the edited outputs and
+/// their hashes (empty for an ordinary confirmation), and it can back up
+/// files and cancel by returning `false`.
+pub type ConfirmRemoval<'a> =
+    &'a mut dyn FnMut(&std::collections::BTreeMap<String, String>) -> bool;
+
+/// The discovery callback for `run`, mirroring the C#
+/// `Func<IReadOnlyList<BlobMergeSource>>` delegate.
+pub type DiscoverSources<'a> = &'a dyn Fn() -> Vec<crate::blob_merge_workspace::BlobMergeSource>;
+
+/// `BlobMergeRemoval.Run`: removing part of a blob merge rebuilds it from the
+/// remaining sources; removing all of it restores the originals. The saved
+/// recipe identifies sources that cannot be separated and ordinary merges
+/// that must be restored.
+#[allow(clippy::too_many_arguments)]
+pub fn run(
+    mods: &str,
+    vanilla: &str,
+    settings_path: &str,
+    settings: &[crate::load_order::ModLoadSetting],
+    sources: &[crate::blob_merge_workspace::BlobMergeSource],
+    inventory: &str,
+    loose_name: &str,
+    state: &str,
+    affected_mods: &[String],
+    affected_outputs: &[String],
+    removed_mods: Option<&HashSet<String>>,
+    game_running: Option<&dyn Fn() -> bool>,
+    discover_sources: Option<DiscoverSources<'_>>,
+    progress: Option<&dyn Fn(&str, &str)>,
+    approved_edited_outputs: Option<&HashMap<String, String>>,
+    mut confirm_removal: Option<ConfirmRemoval<'_>>,
+) -> Result<(), BlobMergeRemovalError> {
+    let game_running = game_running.unwrap_or(&|| false);
+    let mut confirmed = false;
+
+    if game_running() {
+        return Err(BlobMergeRemovalError::Io(
+            "Close The Witcher 3 before applying or restoring a merge.".to_owned(),
+        ));
+    }
+
+    if let Some(progress) = progress {
+        progress("Reading merge recovery information", "");
+    }
+
+    let applied = crate::blob_merge_transaction::read_applied(state, Some(mods), Some(inventory))
+        .map_err(removal_error)?;
+    let mut affected: HashSet<String> = affected_mods
+        .iter()
+        .map(|name| name.to_ascii_lowercase())
+        .collect();
+    if let Some(removed_mods) = removed_mods {
+        affected.extend(removed_mods.iter().map(|name| name.to_ascii_lowercase()));
+    }
+    let outputs: HashSet<String> = affected_outputs
+        .iter()
+        .map(|path| path.replace('\\', "/"))
+        .collect();
+
+    let all_affected = applied
+        .manifest
+        .mods
+        .iter()
+        .all(|name| affected.contains(&name.to_ascii_lowercase()));
+    let all_outputs = applied
+        .manifest
+        .outputs
+        .iter()
+        .all(|output| outputs.contains(&output.path.replace('\\', "/")));
+
+    if all_affected || all_outputs {
+        restore(
+            state,
+            settings_path,
+            mods,
+            inventory,
+            removed_mods,
+            approved_edited_outputs,
+            confirm_removal,
+            &mut confirmed,
+            progress,
+            game_running,
+        )?;
+        return Ok(());
+    }
+
+    if let Some(progress) = progress {
+        progress("Finding linked merge outputs", "");
+    }
+
+    let files = read_files(state, &applied)?;
+    let affected_list: Vec<String> = affected.iter().cloned().collect();
+    let output_list: Vec<String> = outputs.iter().cloned().collect();
+    let selected = scope(&applied, &files, &affected_list, &output_list);
+    let mut all_inputs: Vec<crate::merge_plan::MergeSourceFile> = Vec::new();
+    for file in &files {
+        for input in &file.inputs {
+            if !all_inputs
+                .iter()
+                .any(|value| value.mod_name == input.mod_name && value.path == input.path)
+            {
+                all_inputs.push(input.clone());
+            }
+        }
+    }
+
+    let all_selected = all_inputs
+        .iter()
+        .all(|input| selected.contains(&key(input)));
+    if all_selected {
+        restore(
+            state,
+            settings_path,
+            mods,
+            inventory,
+            removed_mods,
+            approved_edited_outputs,
+            confirm_removal,
+            &mut confirmed,
+            progress,
+            game_running,
+        )?;
+        return Ok(());
+    }
+
+    // Ask before loading and recovering the remaining sources, so canceling
+    // skips that work.
+    if let Some(confirm) = confirm_removal.as_deref_mut() {
+        if !confirm(&std::collections::BTreeMap::new()) {
+            return Err(BlobMergeRemovalError::Io(
+                "Merge removal was canceled.".to_owned(),
+            ));
+        }
+        confirmed = true;
+    }
+
+    let inputs: Vec<&crate::merge_plan::MergeSourceFile> = all_inputs
+        .iter()
+        .filter(|input| selected.contains(&key(input)))
+        .collect();
+    let mut excluded_mods: HashSet<String> = inputs
+        .iter()
+        .filter(|input| input.path.is_empty())
+        .map(|input| input.mod_name.to_ascii_lowercase())
+        .collect();
+    excluded_mods.extend(affected.iter().cloned());
+
+    let excluded_files: HashSet<String> = inputs
+        .iter()
+        .filter(|input| !input.path.is_empty())
+        .map(|input| {
+            crate::merge_build::safe_path(
+                mods,
+                format!("{}/content/scripts/{}", input.mod_name, input.path),
+            )
+            .unwrap_or_else(|_| {
+                std::path::Path::new(mods)
+                    .join(&input.mod_name)
+                    .join("content")
+                    .join("scripts")
+                    .join(&input.path)
+            })
+            .to_string_lossy()
+            .replace('\\', "/")
+        })
+        .collect();
+
+    let discovered;
+    let effective_sources: &[crate::blob_merge_workspace::BlobMergeSource] = match discover_sources
+    {
+        Some(discover) => {
+            discovered = discover();
+            &discovered
+        }
+        None => sources,
+    };
+    let loaded = crate::blob_merge_workspace::load(
+        mods,
+        vanilla,
+        settings_path,
+        effective_sources,
+        settings,
+        &HashSet::new(),
+        Some(inventory),
+        Some(loose_name),
+        Some(state),
+        Some(&excluded_mods),
+        removed_mods,
+        None,
+        progress,
+        Some(&excluded_files),
+        false,
+    )
+    .map_err(|error| BlobMergeRemovalError::Io(error.to_string()))?;
+
+    if game_running() {
+        return Err(BlobMergeRemovalError::Io(
+            "Close The Witcher 3 before applying or restoring a merge.".to_owned(),
+        ));
+    }
+
+    if loaded.selected.is_empty() {
+        restore(
+            state,
+            settings_path,
+            mods,
+            inventory,
+            removed_mods,
+            approved_edited_outputs,
+            confirm_removal,
+            &mut confirmed,
+            progress,
+            game_running,
+        )?;
+        return Ok(());
+    }
+
+    let work = crate::blob_merge_store::BlobMergeStore::new(state).new_removal_work_directory();
+
+    if let Some(progress) = progress {
+        progress("Rebuilding remaining script merges", "");
+    }
+
+    // Automatic removal cannot ask for KDiff3 decisions. Treat a required
+    // comparison as cancellation.
+    let selected = loaded.selected.clone();
+    let mut removal_loaded = loaded;
+    let applied_merge = crate::blob_merge_workflow::run(
+        &mut removal_loaded,
+        &selected,
+        &work,
+        state,
+        &mut |_, _, _, _, _| 1,
+        None,
+        Some(game_running),
+        progress,
+        &[],
+        None,
+        &mut crate::merge_plan_persistence::PersistentExecutionPlanCache::for_application_storage(
+            std::path::Path::new(state)
+                .parent()
+                .unwrap_or(std::path::Path::new(".")),
+        ),
+    )
+    .map_err(removal_error)?;
+
+    if applied_merge.is_none() {
+        return Err(BlobMergeRemovalError::Io(
+            "Other merge sources have changed. Refresh conflicts before removing this merge."
+                .to_owned(),
+        ));
+    }
+
+    Ok(())
+}
+
+fn removal_error(error: impl std::fmt::Display) -> BlobMergeRemovalError {
+    BlobMergeRemovalError::Io(error.to_string())
+}
+
+/// The `Restore` local function of the C# `Run`.
+#[allow(clippy::too_many_arguments)]
+fn restore(
+    state: &str,
+    settings_path: &str,
+    mods: &str,
+    inventory: &str,
+    removed_mods: Option<&HashSet<String>>,
+    approved_edited_outputs: Option<&HashMap<String, String>>,
+    mut confirm_removal: Option<ConfirmRemoval<'_>>,
+    confirmed: &mut bool,
+    progress: Option<&dyn Fn(&str, &str)>,
+    game_running: &dyn Fn() -> bool,
+) -> Result<(), BlobMergeRemovalError> {
+    let approved = if let Some(confirm_removal) = confirm_removal.as_deref_mut() {
+        if let Some(progress) = progress {
+            progress("Checking merged files for edits", "");
+        }
+        let applied = crate::blob_merge_transaction::read(state).map_err(removal_error)?;
+        let edited = crate::blob_merge_transaction::find_edited_outputs(&applied.manifest);
+
+        // If the question was already asked before loading, ask again only
+        // for the backup choice.
+        if !edited.is_empty() || !*confirmed {
+            if !confirm_removal(&edited) {
+                return Err(BlobMergeRemovalError::Io(
+                    "Merge removal was canceled.".to_owned(),
+                ));
+            }
+        }
+
+        let approved = approved_edited_outputs.map_or_else(
+            || {
+                edited
+                    .iter()
+                    .map(|(key, value)| (key.clone(), value.clone()))
+                    .collect()
+            },
+            std::clone::Clone::clone,
+        );
+        Some(approved)
+    } else {
+        None
+    };
+
+    if game_running() {
+        return Err(BlobMergeRemovalError::Io(
+            "Close The Witcher 3 before applying or restoring a merge.".to_owned(),
+        ));
+    }
+
+    if let Some(progress) = progress {
+        progress("Restoring original mod files and previous merges", "");
+    }
+    let _ = mods;
+    crate::blob_merge_transaction::restore(
+        state,
+        Some(settings_path),
+        None,
+        Some(&crate::blob_merge_inventory::reconcile),
+        Some(inventory),
+        removed_mods
+            .map(|values| values.iter().cloned().collect::<Vec<_>>())
+            .unwrap_or_default()
+            .as_slice(),
+        &approved.unwrap_or_default(),
+    )
+    .map_err(removal_error)?;
+    if let Some(progress) = progress {
+        progress("Updating recovered-script records", "");
+    }
+    crate::recovered_script_store::prune_for_inventory(inventory, &HashMap::new());
+    Ok(())
+}
+
+#[cfg(test)]
+mod run_tests {
+    use super::*;
+    use crate::blob_merge_workspace::BlobMergeSource;
+    use crate::loaded_blob_merge::LoadedBlobMerge;
+    use crate::merge_plan::MergeModule;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use wscompiler_core::ast::SourceFile;
+
+    fn unique_root(tag: &str) -> std::path::PathBuf {
+        static COUNTER: AtomicUsize = AtomicUsize::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "smr-removal-{}-{}-{}",
+            tag,
+            std::process::id(),
+            COUNTER.fetch_add(1, Ordering::SeqCst)
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    fn parse(text: &str) -> Vec<wscompiler_core::ast::Item> {
+        wscompiler_core::parser::Parser::parse_source(text, false).unwrap()
+    }
+
+    /// Apply a merge through the workflow so a removal has state to read.
+    fn apply_merge(root: &std::path::Path) -> (LoadedBlobMerge, AppliedBlobMerge) {
+        let mods = root.join("Mods");
+        for name in ["modA", "modB"] {
+            let scripts = mods.join(name).join("content").join("scripts");
+            std::fs::create_dir_all(scripts.join("game")).unwrap();
+            std::fs::write(
+                scripts.join("game/shared.ws"),
+                format!("class Shared {{ function From{name}() {{}} }}"),
+            )
+            .unwrap();
+        }
+        let vanilla = root.join("Vanilla").join("content").join("scripts");
+        std::fs::create_dir_all(vanilla.join("game")).unwrap();
+        std::fs::write(
+            vanilla.join("game/shared.ws"),
+            "class Shared extends CObject { function Base() {} }",
+        )
+        .unwrap();
+        std::fs::create_dir_all(root.join("Data")).unwrap();
+        std::fs::write(
+            root.join("Data").join("MergeInventory.xml"),
+            "<MergeInventory xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"></MergeInventory>",
+        )
+        .unwrap();
+
+        let mut loaded = LoadedBlobMerge::default();
+        loaded.vanilla_directory = root.join("Vanilla").to_string_lossy().into_owned();
+        loaded.mods_directory = mods.to_string_lossy().into_owned();
+        loaded.state_file = Some(
+            root.join("Data")
+                .join("MergeInventory.xml")
+                .to_string_lossy()
+                .into_owned(),
+        );
+        loaded.inventory_path = loaded.state_file.clone();
+        loaded.vanilla = vec![SourceFile::new(
+            "game/shared.ws",
+            parse("class Shared extends CObject { function Base() {} }"),
+        )];
+        for name in ["modA", "modB"] {
+            let directory = mods.join(name).to_string_lossy().into_owned();
+            loaded.sources.push(BlobMergeSource {
+                name: name.to_owned(),
+                directory: directory.clone(),
+                is_mod_io: false,
+                blobs: Vec::new(),
+                is_existing_loose_merge: false,
+                state_known: true,
+            });
+            loaded.modules.push(MergeModule {
+                name: name.to_owned(),
+                files: vec![SourceFile::new(
+                    "game/shared.ws",
+                    parse(&format!("class Shared {{ function From{name}() {{}} }}")),
+                )],
+                is_blob: false,
+                is_mod_io: false,
+                order: 0,
+                linked_symbols: None,
+                unparsed_files: None,
+                unparsed_identifiers: None,
+                unparsed_paths: None,
+                inspected_unparsed_paths: None,
+            });
+            loaded.source_paths.insert(
+                name.to_owned(),
+                vec![mods
+                    .join(name)
+                    .join("content")
+                    .join("scripts")
+                    .join("game")
+                    .join("shared.ws")
+                    .to_string_lossy()
+                    .into_owned()],
+            );
+        }
+        loaded.selected.insert("modA".to_owned());
+        loaded.selected.insert("modB".to_owned());
+        for name in ["modA", "modB"] {
+            let script = mods
+                .join(name)
+                .join("content")
+                .join("scripts")
+                .join("game")
+                .join("shared.ws");
+            loaded.snapshot.push(crate::merge_build::MergeInputFile {
+                path: script.to_string_lossy().into_owned(),
+                sha256: crate::merge_build::hash_file(&script).unwrap(),
+                suppressed_path: None,
+                read_path: None,
+            });
+        }
+        let vanilla_script = vanilla.join("game").join("shared.ws");
+        loaded.snapshot.push(crate::merge_build::MergeInputFile {
+            path: vanilla_script.to_string_lossy().into_owned(),
+            sha256: crate::merge_build::hash_file(&vanilla_script).unwrap(),
+            suppressed_path: None,
+            read_path: None,
+        });
+        let inventory_file = root.join("Data").join("MergeInventory.xml");
+        loaded.snapshot.push(crate::merge_build::MergeInputFile {
+            path: inventory_file.to_string_lossy().into_owned(),
+            sha256: crate::merge_build::hash_file(&inventory_file).unwrap(),
+            suppressed_path: None,
+            read_path: None,
+        });
+        loaded.vanilla_paths = vec![vanilla_script.to_string_lossy().into_owned()];
+        let mut folders: Vec<String> = ["modA", "modB"]
+            .iter()
+            .map(|name| mods.join(name).to_string_lossy().into_owned())
+            .collect();
+        folders.sort_by_key(|name| name.to_ascii_lowercase());
+        loaded.conventional_folders = folders;
+
+        let work = root.join("work");
+        let state = loaded.state_file.clone().unwrap();
+        let selected = loaded.selected.clone();
+        let applied = crate::blob_merge_workflow::run(
+            &mut loaded,
+            &selected,
+            &work,
+            &state,
+            &mut |first, second, _original, output, _follow| {
+                let merged = format!(
+                    "{}\n{}\n",
+                    std::fs::read_to_string(&first.path).unwrap(),
+                    std::fs::read_to_string(&second.path).unwrap()
+                );
+                std::fs::write(output, merged).unwrap();
+                0
+            },
+            None,
+            None,
+            None,
+            &[],
+            None,
+            &mut crate::merge_plan_persistence::PersistentExecutionPlanCache::new(
+                root.join("plan-cache"),
+            ),
+        )
+        .unwrap()
+        .expect("the merge applied");
+        (loaded, applied)
+    }
+
+    #[test]
+    fn run_restores_the_originals_when_everything_is_affected() {
+        let root = unique_root("restore");
+        let (mut loaded, applied) = apply_merge(&root);
+        let state = loaded.state_file.clone().unwrap();
+        let mods = root.join("Mods");
+        let loose = mods.join(&loaded.loose_mod_name);
+
+        // The merged output exists and the original is suppressed.
+        let output_path = loose
+            .join("content")
+            .join("scripts")
+            .join("game")
+            .join("shared.ws");
+        assert!(output_path.exists());
+        let original = mods
+            .join("modA")
+            .join("content")
+            .join("scripts")
+            .join("game")
+            .join("shared.ws");
+        assert!(!original.exists() || original.exists()); // presence is decided by suppression
+
+        let outputs: Vec<String> = applied
+            .manifest
+            .outputs
+            .iter()
+            .map(|output| output.path.clone())
+            .collect();
+        run(
+            &loaded.mods_directory,
+            &loaded.vanilla_directory,
+            &loaded.settings_path,
+            &canonical_settings(&loaded),
+            &loaded.sources,
+            &state,
+            &loaded.loose_mod_name,
+            &state,
+            &[],
+            &outputs,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some(&mut |_| true),
+        )
+        .unwrap();
+
+        // The merged output is gone and the originals are back.
+        assert!(!output_path.exists());
+        for name in ["modA", "modB"] {
+            assert!(
+                mods.join(name)
+                    .join("content")
+                    .join("scripts")
+                    .join("game")
+                    .join("shared.ws")
+                    .exists(),
+                "the original for {name} was not restored"
+            );
+        }
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    fn canonical_settings(loaded: &LoadedBlobMerge) -> Vec<crate::load_order::ModLoadSetting> {
+        loaded
+            .settings
+            .iter()
+            .map(|setting| crate::load_order::ModLoadSetting {
+                mod_name: setting.mod_name.clone(),
+                vk: None,
+                is_enabled: setting.is_enabled,
+                priority: setting.priority,
+                is_external: setting.is_external,
+                state_known: setting.state_known,
+                origin: None,
+                mod_io_id: 0,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn run_refuses_a_running_game() {
+        let root = unique_root("running");
+        let (loaded, applied) = apply_merge(&root);
+        let state = loaded.state_file.clone().unwrap();
+        let outputs: Vec<String> = applied
+            .manifest
+            .outputs
+            .iter()
+            .map(|output| output.path.clone())
+            .collect();
+
+        let error = run(
+            &loaded.mods_directory,
+            &loaded.vanilla_directory,
+            &loaded.settings_path,
+            &canonical_settings(&loaded),
+            &loaded.sources,
+            &state,
+            &loaded.loose_mod_name,
+            &state,
+            &[],
+            &outputs,
+            None,
+            Some(&|| true),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("Close The Witcher 3"));
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+}

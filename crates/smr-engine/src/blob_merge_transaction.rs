@@ -655,7 +655,9 @@ fn compact_applied(applied: &AppliedBlobMerge) -> Result<AppliedBlobMerge, Trans
 }
 
 /// `BlobMergeTransaction.Read`.
-fn read(path: &str) -> Result<AppliedBlobMerge, TransactionError> {
+/// `BlobMergeTransaction.Read`: the raw state reader without the
+/// inventory/root expectations.
+pub fn read(path: &str) -> Result<AppliedBlobMerge, TransactionError> {
     let file = Path::new(path);
     let size = std::fs::metadata(file)
         .map_err(|error| io_error(error.to_string()))?

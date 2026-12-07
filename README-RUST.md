@@ -93,6 +93,7 @@ as the behavior and output reference. See:
 - [`porting/batches/083.md`](porting/batches/083.md) — blob-merge build orchestration with the compilation key.
 - [`porting/batches/084.md`](porting/batches/084.md) — saved-plan reuse, component composition and body-comparison re-planning.
 - [`porting/batches/085.md`](porting/batches/085.md) — the blob-merge workflow run from decisions through installation.
+- [`porting/batches/086.md`](porting/batches/086.md) — blob-merge removal with restore and partial rebuild orchestration.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli
