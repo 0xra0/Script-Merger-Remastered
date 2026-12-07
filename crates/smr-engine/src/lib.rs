@@ -31,6 +31,7 @@ pub mod bundle_resource_tool;
 pub mod bundle_scan;
 pub mod compiled_output_placement;
 pub mod compiler_references;
+pub mod conflict_search;
 pub mod declaration_catalog;
 pub mod disabled_script_recovery_scan;
 pub mod enum_conflict_analysis;

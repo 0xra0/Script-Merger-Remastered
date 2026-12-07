@@ -87,6 +87,7 @@ as the behavior and output reference. See:
 - [`porting/batches/077.md`](porting/batches/077.md) — check-cache helper fingerprints and plan dependencies.
 - [`porting/batches/078.md`](porting/batches/078.md) — loaded-state minimal selection planning with wrapper recovery.
 - [`porting/batches/079.md`](porting/batches/079.md) — inventory merge outputs, rename detection and conflict resolution.
+- [`porting/batches/080.md`](porting/batches/080.md) — conflict search, prepared-conflict filtering and scan-cache clearing.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli

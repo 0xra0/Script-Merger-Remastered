@@ -386,6 +386,25 @@ impl MergeInventorySnapshot {
         settings: &[ModLoadSetting],
         mods_directory: &str,
     ) -> bool {
+        self.has_resolved_conflict_with_hasher(
+            conflict_relative_path,
+            participating_source_names,
+            settings,
+            mods_directory,
+            None,
+        )
+    }
+
+    /// `MergeInventory.HasResolvedConflict` with a caller-supplied hash
+    /// function, mirroring the C# `computeHash` parameter.
+    pub fn has_resolved_conflict_with_hasher(
+        &self,
+        conflict_relative_path: &str,
+        participating_source_names: &[String],
+        settings: &[ModLoadSetting],
+        mods_directory: &str,
+        hash: Option<&dyn Fn(&Path) -> String>,
+    ) -> bool {
         let merge = self.merges.iter().find(|merge| {
             merge
                 .relative_path

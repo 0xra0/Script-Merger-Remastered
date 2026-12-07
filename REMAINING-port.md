@@ -1,11 +1,11 @@
 # Remaining C# to Rust port inventory
 
-This inventory is generated from the uploaded source archive. One hundred and six C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 126 C# files have not yet been ported.
+This inventory is generated from the uploaded source archive. One hundred and nine C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 123 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 106
+**Ported source files:** 109
 **Partial source files:** 20
-**Not-yet-ported source files:** 126
+**Not-yet-ported source files:** 123
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -164,8 +164,8 @@ This inventory is generated from the uploaded source archive. One hundred and si
 | `src/WitcherScriptMerger.Engine/BlobMerging/LinkedBlobMergeGroup.cs` | 128 | Ported in batch 032; fixed-point linked groups over shared blobs/source files/outputs, stable selection/layout keys, symbol output mapping and vanilla/DLC display paths; differential validation pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/LoadedBlobMerge.cs` | 43 | Ported in batch 068; the loaded merge record with read-path redirection, retained adoptions, guards and planning cache |
 | `src/WitcherScriptMerger.Engine/BlobMerging/RecoveredScriptStore.cs` | 173 | Partial in batch 064; readable exports with ownership metadata, unchanged-export reuse, edited-file preservation and ownership-cache pruning; applied-transaction active-blob resolution pending |
-| `src/WitcherScriptMerger.Engine/Conflicts/ConflictPreparation.cs` | 56 | Not ported |
-| `src/WitcherScriptMerger.Engine/Conflicts/ConflictSearch.cs` | 104 | Not ported |
+| `src/WitcherScriptMerger.Engine/Conflicts/ConflictPreparation.cs` | 56 | Ported in batch 080; resolved-merge filtering with a size/write-time keyed source-hash cache |
+| `src/WitcherScriptMerger.Engine/Conflicts/ConflictSearch.cs` | 104 | Ported in batch 080; mod-name and file-path search with the case-insensitive backtracking `*`/`?` matcher |
 | `src/WitcherScriptMerger.Engine/Conflicts/IgnoredConflictStore.cs` | 256 | Ported in batch 073; fingerprinted temporary ignores, permanent wildcard rules, per-game store files, evaluation with partial refreshes and a load-error guard |
 | `src/WitcherScriptMerger.Engine/Extensions.cs` | 43 | Not ported |
 | `src/WitcherScriptMerger.Engine/FileIndex/BlobDependencyAnalyzer.cs` | 271 | Ported in batch 034; conservative unique-provider dependency analysis, loose-source availability, Mod.io/runtime load-order checks and provider-grouped diagnostics; differential validation pending |
@@ -186,7 +186,7 @@ This inventory is generated from the uploaded source archive. One hundred and si
 | `src/WitcherScriptMerger.Engine/FileIndex/PrecompiledConflictReport.cs` | 288 | Partial in batch 048; scoped-member, blocked-wrapper, bypassed-loose and competing-version reports; merge readiness and localization remain caller-supplied |
 | `src/WitcherScriptMerger.Engine/FileIndex/PriorityTradeoffToolTips.cs` | 206 | Not ported |
 | `src/WitcherScriptMerger.Engine/FileIndex/RsBlobSymbolReader.cs` | 559 | Ported in batch 039; strict version-1 `.rsblob` declaration reader, bounded compressed/string parsing, symbol/member extraction, dependencies and schema-5 cache adapter; differential validation pending |
-| `src/WitcherScriptMerger.Engine/FileIndex/ScanCaches.cs` | 53 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ScanCaches.cs` | 53 | Ported in batch 080; counted cache-folder clearing with symlink/refuse-point guards |
 | `src/WitcherScriptMerger.Engine/FileIndex/ScopedScriptMember.cs` | 154 | Ported in batch 036; field/default projection, canonical member keys, compiler flags, nested defaults, typed fingerprints and C#-compatible JSON escaping; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/ScriptSymbolCache.cs` | 374 | Ported in batch 038; schema-5 SHA-256 cache, parser/source invalidation, normalized symbol/dependency integrity, atomic persistence and concurrent parse de-duplication; differential validation pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/ScriptSymbolKey.cs` | 38 | Ported in batch 035; canonical component validation and percent/backslash/slash escaping; differential validation pending |
