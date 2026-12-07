@@ -219,10 +219,10 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/LoadOrder/LoadOrderComparer.cs` | 85 | Ported in batch 072; runtime groups, priority and alphabetical comparison with the Mod.io marker |
 | `src/WitcherScriptMerger.Engine/LoadOrder/ModLoadSetting.cs` | 37 | Ported in batch 072; the canonical setting record with the Vortex VK value, unknown-state handling and localized summary |
 | `src/WitcherScriptMerger.Engine/LoadOrder/XmlOverrideResolution.cs` | 29 | Ported in batch 051; XML override outcomes, winner/source result and pairwise variant-resolution contracts |
-| `src/WitcherScriptMerger.Engine/Localization/UiText.BlobMerging.cs` | 168 | Not ported |
-| `src/WitcherScriptMerger.Engine/Localization/UiText.Csv.cs` | 211 | Not ported |
-| `src/WitcherScriptMerger.Engine/Localization/UiText.Review.cs` | 63 | Not ported |
-| `src/WitcherScriptMerger.Engine/Localization/UiText.cs` | 467 | Not ported |
+| `src/WitcherScriptMerger.Engine/Localization/UiText.BlobMerging.cs` | 168 | Ported in batch 095; the code-declared BlobMerge entries |
+| `src/WitcherScriptMerger.Engine/Localization/UiText.Csv.cs` | 211 | Ported in batch 095; CSV template export, inspection and the quoting state machine |
+| `src/WitcherScriptMerger.Engine/Localization/UiText.Review.cs` | 63 | Ported in batch 095; the code-declared review entries |
+| `src/WitcherScriptMerger.Engine/Localization/UiText.cs` | 467 | Ported in batch 095; keys, packs, capture, templates and the embedded catalog |
 | `src/WitcherScriptMerger.Engine/Merging/BlobMergeInventoryState.cs` | 151 | Ported in batch 065; inventory-state parsing with document rules, JSON-text state elements, digests excluding state and inventory rebinding (JSON text inside the element instead of the DataContract XML mapping is a documented platform difference) |
 | `src/WitcherScriptMerger.Engine/Merging/BlobMergeStorage.cs` | 90 | Ported in batch 065; hash-guarded workspace, adopted-output and recorded cleanup with empty-parent pruning |
 | `src/WitcherScriptMerger.Engine/Merging/BlobMergeTransaction.cs` | 880 | Ported in batches 065–066; applied-state records, journal detection, state reading with validation, manifest validation, storage-directory rules, atomic writes, link refusal, output-directory accounting, inspection, edited-output detection, `Apply` with journal-first ordering and full rollback, `Restore`/`RestoreState` with updated-mod detection and approved edited outputs, `RecoverInterrupted` for pending journals, settings section removal and inventory reconciliation; `.update` recovery defers to `BlobMergeUpdate` |
