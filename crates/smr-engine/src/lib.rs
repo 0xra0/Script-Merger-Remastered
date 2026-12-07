@@ -32,6 +32,7 @@ pub mod blob_merging;
 pub mod bundle_file;
 pub mod bundle_resource_tool;
 pub mod bundle_scan;
+pub mod bundled_xml_adoption;
 pub mod bundled_xml_verification;
 pub mod compiled_output_placement;
 pub mod compiler_references;

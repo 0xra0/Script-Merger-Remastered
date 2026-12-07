@@ -203,7 +203,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/IEngineSettings.cs` | 8 | Ported in batch 081; settings trait with typed value parsing |
 | `src/WitcherScriptMerger.Engine/Inspection/InspectorLaunchContext.cs` | 105 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inspection/InspectorLaunchSnapshot.cs` | 195 | Not ported |
-| `src/WitcherScriptMerger.Engine/Inventory/BundledXmlMergeAdoptionService.cs` | 306 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/BundledXmlMergeAdoptionService.cs` | 306 | Ported in batch 094; verified adoption with saved-state comparison and record replacement |
 | `src/WitcherScriptMerger.Engine/Inventory/FileHash.cs` | 86 | Ported in batch 074 (completed from the earlier WIP data-model commit); the IncludedMod record with scan-time scan state |
 | `src/WitcherScriptMerger.Engine/Inventory/FileMerger.cs` | 643 | Ported in batch 091; flat text merges, bundle unpack/merge/pack pipeline and cleanup pruning |
 | `src/WitcherScriptMerger.Engine/Inventory/IMergePrompts.cs` | 21 | Ported in batch 081; FileMerger prompt trait with overwrite/continue confirmations and reports |
