@@ -117,6 +117,7 @@ as the behavior and output reference. See:
 - [`porting/batches/107.md`](porting/batches/107.md) — CustomLoadOrder conflict queries, Mod.io appending and mods.settings persistence.
 - [`porting/batches/108.md`](porting/batches/108.md) — transaction-aware vanilla-baseline compaction on inventory saves.
 - [`porting/batches/109.md`](porting/batches/109.md) — GameXmlReader repeated-`stackable` recovery orchestration.
+- [`porting/batches/110.md`](porting/batches/110.md) — PrecompiledConflictReport UiText catalog localization.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli

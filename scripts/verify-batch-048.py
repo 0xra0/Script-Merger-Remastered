@@ -69,7 +69,7 @@ for export in (
         raise SystemExit(f"FAIL: lib.rs is missing {export}")
 if not re.search(r"\*\*Current batch:\*\* (?:0*48|0*49|0*[5-9][0-9]|[1-9][0-9]{2})", status):
     raise SystemExit("FAIL: PORT_STATUS does not identify Batch 048 or a later batch")
-if "PrecompiledConflictReport.cs` | 288 | Partial in batch 048" not in remaining:
+if "PrecompiledConflictReport.cs` | 288 | Partial in batch 048" not in remaining and "PrecompiledConflictReport.cs` | 288 | Completed in batches 048 and 110" not in remaining:
     raise SystemExit("FAIL: remaining-port inventory does not identify the partial report port")
 if "porting/batches/048.md" not in readme:
     raise SystemExit("FAIL: README-RUST does not index Batch 048")

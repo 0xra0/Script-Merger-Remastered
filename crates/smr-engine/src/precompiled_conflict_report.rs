@@ -196,7 +196,11 @@ fn blocked_group_report(group: &BlockedGroup, files: &[PrecompiledConflictReport
     let first = &files[group.files[0]];
     let body = body_name(first);
     let mixed = !compiled.is_empty() && !loose.is_empty();
-    let mut sections = vec![format!("Compiled script conflict — {body}")];
+    let mut sections = vec![crate::ui_text::format_text(
+        "PrecompiledConflicts",
+        "Compiled script conflict — {0}",
+        &[body.clone()],
+    )];
 
     if group.key.merge_available && mixed {
         sections.push(first.merge_guidance.clone().unwrap_or_default());
@@ -259,7 +263,6 @@ fn add_compiled_sections(
     );
 
     if !movable.is_empty() {
-        let function_list = function_list(&movable, files);
         let remedy = movable_remedy(
             &movable,
             mod_io_body,
@@ -270,14 +273,31 @@ fn add_compiled_sections(
             files,
         );
         sections.push(format!(
-            "{body} prevents the following mods' compiled additions from running:{NEWLINE}{function_list}{PARAGRAPH_BREAK}{remedy}"
+            "{}{NEWLINE}{}{PARAGRAPH_BREAK}{}",
+            crate::ui_text::format_text(
+                "PrecompiledConflicts",
+                "{0} prevents the following mods' compiled additions from running:",
+                &[body.to_owned()],
+            ),
+            function_list(&movable, files),
+            remedy,
         ));
     }
 
     if !fixed.is_empty() {
         sections.push(format!(
-            "The mod.io implementation from {body} skips these conventional mods' compiled additions:{NEWLINE}{}{PARAGRAPH_BREAK}Use a conventional installation of {body} to put these additions ahead of it.",
-            function_list(&fixed, files)
+            "{}{NEWLINE}{}{PARAGRAPH_BREAK}{}",
+            crate::ui_text::format_text(
+                "PrecompiledConflicts",
+                "The mod.io implementation from {0} skips these conventional mods' compiled additions:",
+                &[body.to_owned()],
+            ),
+            function_list(&fixed, files),
+            crate::ui_text::format_text(
+                "PrecompiledConflicts",
+                "Use a conventional installation of {0} to put these additions ahead of it.",
+                &[body.to_owned()],
+            ),
         ));
     }
 }
@@ -326,23 +346,34 @@ fn movable_remedy(
             }
         }
         let names = ordered_names(source_names);
-        format!(
-            "Alternatively, restore only the compiled additions from {} by giving those mods higher priority than {body}: smaller Priority numbers, or earlier alphabetical folder names when neither has an assigned priority.",
-            names.join(", ")
+        crate::ui_text::format_text(
+            "PrecompiledConflicts",
+            "Alternatively, restore only the compiled additions from {0} by giving those mods higher priority than {1}: smaller Priority numbers, or earlier alphabetical folder names when neither has an assigned priority.",
+            &[names.join(", "), body.to_owned()],
         )
     } else if mod_io_body {
-        format!(
-            "To include these additions, move the listed mods ahead of {body} in the mod.io load order (smaller priority numbers)."
+        crate::ui_text::format_text(
+            "PrecompiledConflicts",
+            "To include these additions, move the listed mods ahead of {0} in the mod.io load order (smaller priority numbers).",
+            &[body.to_owned()],
         )
     } else {
-        format!(
-            "To include these additions, give the listed mods higher priority than {body}: smaller Priority numbers, or folder names that sort earlier alphabetically when neither has an assigned priority."
+        crate::ui_text::format_text(
+            "PrecompiledConflicts",
+            "To include these additions, give the listed mods higher priority than {0}: smaller Priority numbers, or folder names that sort earlier alphabetically when neither has an assigned priority.",
+            &[body.to_owned()],
         )
     };
 
     let mut result = remedy;
     if mixed {
-        result.push_str(" This priority change does not restore loose-script changes.");
+        result.push_str(&format!(
+            " {}",
+            crate::ui_text::t(
+                "PrecompiledConflicts",
+                "This priority change does not restore loose-script changes."
+            )
+        ));
     }
     if merge_available && !mixed {
         result = prepend_guidance(first.merge_guidance.as_deref(), &result);
@@ -358,7 +389,10 @@ fn loose_section(
     first: &PrecompiledConflictReportFile,
     files: &[PrecompiledConflictReportFile],
 ) -> String {
-    let mut remedy = "Changing priority cannot restore these loose-script changes.".to_owned();
+    let mut remedy = crate::ui_text::t(
+        "PrecompiledConflicts",
+        "Changing priority cannot restore these loose-script changes.",
+    );
     if !merge_available
         && loose.iter().any(|index| {
             files[*index]
@@ -368,14 +402,25 @@ fn loose_section(
                 .any(|source| is_mod_io(&files[*index], *source))
         })
     {
-        remedy.push_str(" Use a compatible mod.io version, or switch to conventional copies before combining these changes.");
+        remedy.push_str(&format!(
+            " {}",
+            crate::ui_text::t(
+                "PrecompiledConflicts",
+                "Use a compatible mod.io version, or switch to conventional copies before combining these changes."
+            )
+        ));
     }
     if merge_available && !mixed {
         remedy = prepend_guidance(first.merge_guidance.as_deref(), &remedy);
     }
 
     format!(
-        "{body}'s compiled version prevents these loose-script changes from running:{NEWLINE}{}{PARAGRAPH_BREAK}{remedy}",
+        "{}{NEWLINE}{}{PARAGRAPH_BREAK}{}",
+        crate::ui_text::format_text(
+            "PrecompiledConflicts",
+            "{0}'s compiled version prevents these loose-script changes from running:",
+            &[body.to_owned()],
+        ),
         function_list(
             &loose
                 .iter()
@@ -383,7 +428,8 @@ fn loose_section(
                 .map(|index| (index, files[index].analysis.bypassed_loose_sources.clone()))
                 .collect::<Vec<_>>(),
             files
-        )
+        ),
+        remedy
     )
 }
 
@@ -396,17 +442,29 @@ fn competing_versions_report(
     let has_conventional = definitions.iter().any(|source| !is_mod_io(file, *source));
 
     let mut guidance = if has_mod_io && has_conventional {
-        "An enabled mod.io version has priority over conventional versions. To select a conventional version, disable the competing mod.io versions. Combining the versions requires a compatibility patch.".to_owned()
+        crate::ui_text::t(
+            "PrecompiledConflicts",
+            "An enabled mod.io version has priority over conventional versions. To select a conventional version, disable the competing mod.io versions. Combining the versions requires a compatibility patch.",
+        )
     } else if has_mod_io {
-        "Priority selects one version. Move your preferred mod ahead of the others in the mod.io load order (a smaller priority number). Combining the versions requires a compatibility patch.".to_owned()
+        crate::ui_text::t(
+            "PrecompiledConflicts",
+            "Priority selects one version. Move your preferred mod ahead of the others in the mod.io load order (a smaller priority number). Combining the versions requires a compatibility patch.",
+        )
     } else {
-        "Priority selects one version. Give your preferred mod higher priority: a smaller Priority number, or an earlier alphabetical folder name when neither has an assigned priority.".to_owned()
+        crate::ui_text::t(
+            "PrecompiledConflicts",
+            "Priority selects one version. Give your preferred mod higher priority: a smaller Priority number, or an earlier alphabetical folder name when neither has an assigned priority.",
+        )
     };
 
     if file.merge_available {
         guidance = prepend_guidance(
             file.merge_guidance.as_deref(),
-            "Alternatively, choose one version by giving its mod higher priority: a smaller Priority number, or an earlier alphabetical folder name when neither has an assigned priority.",
+            &crate::ui_text::t(
+                "PrecompiledConflicts",
+                "Alternatively, choose one version by giving its mod higher priority: a smaller Priority number, or an earlier alphabetical folder name when neither has an assigned priority.",
+            ),
         );
     } else {
         let unavailable = unavailable_guidance(file, visible);
@@ -416,9 +474,23 @@ fn competing_versions_report(
     }
 
     format!(
-        "Competing compiled versions — {}{PARAGRAPH_BREAK}These mods supply competing compiled definitions:{NEWLINE}{}{PARAGRAPH_BREAK}{guidance}",
-        file.input.relative_path,
-        name_list(definitions.iter().filter_map(|index| file.input.mods.get(*index).map(|source| source.name.as_str())))
+        "{}{PARAGRAPH_BREAK}{}{NEWLINE}{}{PARAGRAPH_BREAK}{}",
+        crate::ui_text::format_text(
+            "PrecompiledConflicts",
+            "Competing compiled versions — {0}",
+            &[file.input.relative_path.clone()],
+        ),
+        crate::ui_text::t(
+            "PrecompiledConflicts",
+            "These mods supply competing compiled definitions:"
+        ),
+        name_list(definitions.iter().filter_map(|index| {
+            file.input
+                .mods
+                .get(*index)
+                .map(|source| source.name.as_str())
+        })),
+        guidance
     )
 }
 
@@ -437,17 +509,28 @@ fn scoped_member_report(
         unavailable_guidance(file, visible)
     };
     let title = if defaults {
-        format!(
-            "Competing script starting values — {}",
-            file.input.relative_path
+        crate::ui_text::format_text(
+            "ScopedMembers",
+            "Competing script starting values — {0}",
+            &[file.input.relative_path.clone()],
         )
     } else {
-        format!("Competing script fields — {}", file.input.relative_path)
+        crate::ui_text::format_text(
+            "ScopedMembers",
+            "Competing script fields — {0}",
+            &[file.input.relative_path.clone()],
+        )
     };
     let explanation = if defaults {
-        "These mods set different starting values for the same field. Both values cannot be used together."
+        crate::ui_text::t(
+            "ScopedMembers",
+            "These mods set different starting values for the same field. Both values cannot be used together.",
+        )
     } else {
-        "These mods define the same field differently, or add it more than once. Independent fields can coexist; these definitions need resolving."
+        crate::ui_text::t(
+            "ScopedMembers",
+            "These mods define the same field differently, or add it more than once. Independent fields can coexist; these definitions need resolving.",
+        )
     };
     let names = name_list(
         file.analysis
@@ -476,7 +559,11 @@ fn unavailable_guidance(
                 && has_enum_conflict_report_from_analysis(other)
         });
         if enum_conflict_shown {
-            return format!("Merge unavailable—see the {enumeration} enum conflict.");
+            return crate::ui_text::format_text(
+                "BlobMerge",
+                "Merge unavailable—see the {0} enum conflict.",
+                &[enumeration.to_owned()],
+            );
         }
     }
 
@@ -645,12 +732,17 @@ fn prepend_guidance(guidance: Option<&str>, remedy: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::mod_file_conflict_analysis::ModFileConflictSource;
     use crate::script_symbols::ScriptSymbolKind;
 
-    fn source(name: &str, compiled: u16, loose: u16, external: bool) -> ModFileConflictSource {
+    pub(crate) fn source(
+        name: &str,
+        compiled: u16,
+        loose: u16,
+        external: bool,
+    ) -> ModFileConflictSource {
         ModFileConflictSource {
             name: name.to_owned(),
             is_external: external,
@@ -660,7 +752,7 @@ mod tests {
         }
     }
 
-    fn input(path: &str, mods: Vec<ModFileConflictSource>) -> ModFileConflictInput {
+    pub(crate) fn input(path: &str, mods: Vec<ModFileConflictSource>) -> ModFileConflictInput {
         ModFileConflictInput {
             relative_path: path.to_owned(),
             category: CategoryId::PrecompiledScript,
@@ -672,14 +764,14 @@ mod tests {
         }
     }
 
-    fn report_file(
+    pub(crate) fn report_file(
         input: ModFileConflictInput,
         analysis: ModFileConflictAnalysis,
     ) -> PrecompiledConflictReportFile {
         PrecompiledConflictReportFile::new(input, analysis)
     }
 
-    fn analysis(
+    pub(crate) fn analysis(
         enabled: &[usize],
         _priority: &[usize],
         blocked: &[usize],
@@ -983,5 +1075,51 @@ mod tests {
         );
         assert!(is_mod_io(&item, 0));
         assert!(is_mod_io(&item, 1));
+    }
+}
+
+#[cfg(test)]
+mod localization_tests {
+    use super::*;
+
+    #[test]
+    fn reports_render_through_the_ui_text_catalog() {
+        // The competing-versions report must flow through `UiText.Format`, so
+        // an installed translation for its catalog key changes the output.
+        let item = super::tests::report_file(
+            super::tests::input(
+                "Types\\CActor",
+                vec![
+                    super::tests::source("modA [Mod.io #1]", 4, 0, true),
+                    super::tests::source("modB [Mod.io #2]", 4, 0, true),
+                ],
+            ),
+            super::tests::analysis(&[0, 1], &[0, 1], &[], &[], &[], None, false, true),
+        );
+
+        let english = format_precompiled_conflict_reports(std::slice::from_ref(&item));
+        assert!(english[0].contains("These mods supply competing compiled definitions:"));
+
+        let english_line = "These mods supply competing compiled definitions:";
+        let mut strings = std::collections::HashMap::new();
+        strings.insert(
+            crate::ui_text::key("PrecompiledConflicts", english_line),
+            "UEBERSETZT: mods liefern konkurrierende Definitionen:".to_owned(),
+        );
+        let pack = crate::ui_text::LanguagePack {
+            code: "de-DE".to_owned(),
+            name: "Test German".to_owned(),
+            strings,
+        };
+        crate::ui_text::set_language(pack);
+
+        let translated = format_precompiled_conflict_reports(std::slice::from_ref(&item));
+        assert!(translated[0].contains("UEBERSETZT: mods liefern konkurrierende Definitionen:"));
+        assert!(!translated[0].contains(english_line));
+
+        // Restore the default English pack for the other tests.
+        crate::ui_text::set_language(crate::ui_text::LanguagePack::english());
+        let restored = format_precompiled_conflict_reports(std::slice::from_ref(&item));
+        assert!(restored[0].contains(english_line));
     }
 }
