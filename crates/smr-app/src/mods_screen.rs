@@ -15,7 +15,6 @@ use smr_engine::mod_file_index::{ModFileIndex, ScanSettings};
 use crate::scan_state::{ScanState, ScanSummary};
 
 pub struct ModsScreen {
-    settings: Option<AppSettings>,
     game_directory: String,
     mods_directory: String,
     game_settings_directory: String,
@@ -29,33 +28,12 @@ pub struct ModsScreen {
 
 impl Default for ModsScreen {
     fn default() -> Self {
-        let settings = AppSettings::new(
-            &std::env::current_exe()
-                .map(|path| path.to_string_lossy().into_owned())
-                .unwrap_or_default(),
-        )
-        .ok();
-
-        let (game, mods, game_settings, check_scripts, check_bundles) = settings
-            .as_ref()
-            .map(|settings| {
-                (
-                    settings.get("GameDirectory"),
-                    settings.get("ModsDirectory"),
-                    settings.get("GameSettingsDirectory"),
-                    settings.get_bool("CheckScripts").unwrap_or(true),
-                    settings.get_bool("CheckBundles").unwrap_or(true),
-                )
-            })
-            .unwrap_or_default();
-
         let mut screen = Self {
-            settings,
-            game_directory: game,
-            mods_directory: mods,
-            game_settings_directory: game_settings,
-            check_scripts,
-            check_bundles,
+            game_directory: String::new(),
+            mods_directory: String::new(),
+            game_settings_directory: String::new(),
+            check_scripts: true,
+            check_bundles: true,
             load_order: Vec::new(),
             load_order_path: None,
             load_order_error: None,
@@ -109,7 +87,7 @@ impl ModsScreen {
         }
     }
 
-    fn run_scan(&mut self, scan: &mut ScanState) {
+    fn run_scan(&mut self, scan: &mut ScanState, settings: Option<&AppSettings>) {
         scan.error = None;
         scan.summary = None;
         scan.progress = None;
@@ -140,9 +118,7 @@ impl ModsScreen {
             &ScanSettings {
                 check_scripts: self.check_scripts,
                 check_bundles: self.check_bundles,
-                merged_mod_name: self
-                    .settings
-                    .as_ref()
+                merged_mod_name: settings
                     .map(|settings| {
                         let merged = settings.get("MergedModName");
                         if merged.trim().is_empty() {
@@ -152,9 +128,7 @@ impl ModsScreen {
                         }
                     })
                     .unwrap_or_else(|| Some("mod0000_MergedFiles".to_owned())),
-                ignore_mod_names: self
-                    .settings
-                    .as_ref()
+                ignore_mod_names: settings
                     .map(|settings| {
                         settings
                             .get("IgnoreModNames")
@@ -201,7 +175,21 @@ impl ModsScreen {
         }
     }
 
-    pub fn show(&mut self, ui: &mut egui::Ui, scan: &mut ScanState) {
+    pub fn show(
+        &mut self,
+        ui: &mut egui::Ui,
+        scan: &mut ScanState,
+        settings: Option<&AppSettings>,
+    ) {
+        if self.game_directory.is_empty() && self.mods_directory.is_empty() {
+            if let Some(settings) = settings {
+                self.game_directory = settings.get("GameDirectory");
+                self.mods_directory = settings.get("ModsDirectory");
+                self.game_settings_directory = settings.get("GameSettingsDirectory");
+                self.check_scripts = settings.get_bool("CheckScripts").unwrap_or(true);
+                self.check_bundles = settings.get_bool("CheckBundles").unwrap_or(true);
+            }
+        }
         ui.heading("Mods and load order");
         ui.label(
             "Paths come from the portable settings file; the scan and the \
@@ -239,7 +227,7 @@ impl ModsScreen {
             ui.checkbox(&mut self.check_scripts, "Check scripts");
             ui.checkbox(&mut self.check_bundles, "Check bundles");
             if ui.button("Scan mods").clicked() {
-                self.run_scan(scan);
+                self.run_scan(scan, settings);
             }
             if ui.button("Reload load order").clicked() {
                 self.reload_load_order();

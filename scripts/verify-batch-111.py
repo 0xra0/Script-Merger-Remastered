@@ -16,7 +16,7 @@ installer = (ROOT / "install-batches.sh").read_text(encoding="utf-8")
 batch = (ROOT / "porting/batches/111.md").read_text(encoding="utf-8")
 
 for contract in (
-    "AppSettings::new(",
+    "AppSettings",
     "app_paths::validate_mods_directory",
     "GamePaths::from_parts(",
     "ModFileIndex::new(None)",

@@ -120,6 +120,7 @@ as the behavior and output reference. See:
 - [`porting/batches/110.md`](porting/batches/110.md) — PrecompiledConflictReport UiText catalog localization.
 - [`porting/batches/111.md`](porting/batches/111.md) — Mods and load order screen wired to the engine (settings, scan, mods.settings editing).
 - [`porting/batches/112.md`](porting/batches/112.md) — Conflict analysis screen wired to the shared scan state with search and per-file details.
+- [`porting/batches/113.md`](porting/batches/113.md) — Tools and recovery screen wired to the game launcher and wcc_lite validation.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli

@@ -2,13 +2,16 @@ mod compiler_screen;
 mod conflicts_screen;
 mod mods_screen;
 mod scan_state;
+mod tools_screen;
 
 use compiler_screen::CompilerScreen;
 use conflicts_screen::ConflictsScreen;
 use eframe::egui;
 use mods_screen::ModsScreen;
 use scan_state::ScanState;
+use smr_engine::app_settings::AppSettings;
 use smr_engine::{PortingArea, PortingState, PORTING_PROGRESS, PRODUCT_NAME};
+use tools_screen::ToolsScreen;
 
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
@@ -57,6 +60,8 @@ struct SmrApp {
     compiler: CompilerScreen,
     mods: ModsScreen,
     conflicts: ConflictsScreen,
+    tools: ToolsScreen,
+    settings: Option<AppSettings>,
     scan: ScanState,
 }
 
@@ -71,6 +76,13 @@ impl Default for SmrApp {
             compiler: CompilerScreen::default(),
             mods: ModsScreen::default(),
             conflicts: ConflictsScreen::default(),
+            tools: ToolsScreen::default(),
+            settings: AppSettings::new(
+                &std::env::current_exe()
+                    .map(|path| path.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+            )
+            .ok(),
             scan: ScanState::default(),
         }
     }
@@ -99,11 +111,11 @@ impl eframe::App for SmrApp {
 
         egui::CentralPanel::default().show(context, |ui| match self.page {
             Page::Overview => self.show_overview(ui),
-            Page::Mods => self.mods.show(ui, &mut self.scan),
+            Page::Mods => self.mods.show(ui, &mut self.scan, self.settings.as_ref()),
             Page::Conflicts => self.conflicts.show(ui, &self.scan),
             Page::BlobMerges => self.show_not_yet_ported(ui, "Script blob merges", "Round-trip-safe method-body comparison is available in the Rust engine. Blob inventory/preflight, full conflict planning, selection, merge validation and transactional merge execution are still being ported."),
             Page::Compiler => self.compiler.show(ui, context),
-            Page::Tools => self.show_not_yet_ported(ui, "Tools and recovery", "External tool discovery, process contracts, WCC/W3Bundle integration and decompiler workflows remain to be ported."),
+            Page::Tools => self.tools.show(ui, self.settings.as_ref()),
             Page::Settings => self.show_settings(ui),
         });
     }
