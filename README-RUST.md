@@ -90,6 +90,7 @@ as the behavior and output reference. See:
 - [`porting/batches/080.md`](porting/batches/080.md) — conflict search, prepared-conflict filtering and scan-cache clearing.
 - [`porting/batches/081.md`](porting/batches/081.md) — merge session state and the workflow host contracts.
 - [`porting/batches/082.md`](porting/batches/082.md) — merge selection rows and merge progress reporting.
+- [`porting/batches/083.md`](porting/batches/083.md) — blob-merge build orchestration with the compilation key.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli
