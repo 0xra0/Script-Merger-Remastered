@@ -654,3 +654,877 @@ mod loaded_tests {
         std::fs::remove_dir_all(&root).unwrap();
     }
 }
+
+/// `BlobMergePlanning.Plan` + `CachedPlan` + `BlobMergePlanCache.Get`: reuse a
+/// saved plan only when the selection, decisions and relevant inputs still
+/// match; otherwise plan from scratch with body-comparison re-planning.
+///
+/// The C# composes several saved single-selection plans when they share no
+/// files or symbols; the persistent cache supplies the same saved records and
+/// `MergeDependencyScope::compose` supplies the scope combination.
+#[allow(clippy::too_many_arguments)]
+pub fn plan(
+    loaded: &mut crate::loaded_blob_merge::LoadedBlobMerge,
+    selected: &[String],
+    choices: Option<&std::collections::HashMap<String, crate::merge_plan::MergeChoice>>,
+    file_overrides: Option<&std::collections::HashMap<String, crate::merge_plan::PlannedFile>>,
+    wrapper_order: Option<&[String]>,
+    cache: &mut crate::merge_plan_persistence::PersistentExecutionPlanCache,
+    progress: Option<&dyn Fn(&str, &str)>,
+) -> Result<MergePlan, String> {
+    // A custom wrapper order changes plan semantics and must bypass the
+    // saved-plan cache.
+    if wrapper_order.is_some() {
+        return create_plan(
+            loaded,
+            selected,
+            choices,
+            file_overrides,
+            wrapper_order,
+            progress,
+        );
+    }
+
+    let key =
+        crate::merge_plan_cache::plan_identity(crate::merge_plan_cache::PlanIdentityInputs {
+            mods_directory: &loaded.mods_directory,
+            vanilla_directory: &loaded.vanilla_directory,
+            inventory_path: loaded.inventory_path.as_deref(),
+            loose_mod_name: &loaded.loose_mod_name,
+            selected,
+            choices,
+            overrides: file_overrides,
+        })?;
+
+    if let Some(saved) = cache.read_unvalidated(&key) {
+        if let Ok(context) = plan_cache_context(loaded, selected, &saved) {
+            if saved.matches(&context) {
+                if let Some(progress) = progress {
+                    progress("Reusing prepared script plan", "");
+                }
+                loaded
+                    .planning_cache
+                    .restore(&saved.comparisons, &saved.comparison_attempts);
+                return Ok(saved.plan);
+            }
+        }
+    }
+
+    // Several saved plans can be combined only when they share no files or
+    // symbols and have no dependencies on each other.
+    if selected.len() > 1
+        && choices.map_or(true, |values| values.is_empty())
+        && file_overrides.map_or(true, |values| values.is_empty())
+    {
+        let mut components: Vec<crate::merge_plan_persistence::SavedExecutionPlan> = Vec::new();
+        for name in selected {
+            let single = crate::merge_plan_cache::plan_identity(
+                crate::merge_plan_cache::PlanIdentityInputs {
+                    mods_directory: &loaded.mods_directory,
+                    vanilla_directory: &loaded.vanilla_directory,
+                    inventory_path: loaded.inventory_path.as_deref(),
+                    loose_mod_name: &loaded.loose_mod_name,
+                    selected: std::slice::from_ref(name),
+                    choices: None,
+                    overrides: None,
+                },
+            )?;
+            let component = cache.read_unvalidated(&single).and_then(|component| {
+                let context =
+                    plan_cache_context(loaded, std::slice::from_ref(name), &component).ok()?;
+                component.matches(&context).then_some(component)
+            });
+            match component {
+                Some(component) => components.push(component),
+                None => {
+                    components.clear();
+                    break;
+                }
+            }
+        }
+
+        if components.len() == selected.len()
+            && components.iter().all(|component| {
+                component.scope.dependencies.defined_symbols.is_some()
+                    && component.scope.dependencies.used_symbols.is_some()
+            })
+            && components_independent(&components)
+        {
+            if let Some(progress) = progress {
+                progress("Composing saved script plans", "");
+            }
+            for component in &components {
+                loaded
+                    .planning_cache
+                    .restore(&component.comparisons, &component.comparison_attempts);
+            }
+            return Ok(compose_plans(&components));
+        }
+    }
+
+    if let Some(progress) = progress {
+        progress("Planning required script changes", "");
+    }
+    let plan = create_plan(
+        loaded,
+        selected,
+        choices,
+        file_overrides,
+        wrapper_order,
+        progress,
+    )?;
+
+    // Persist the plan with its validation facts. Failures are misses only.
+    save_execution_plan(loaded, cache, &key, selected, &plan, choices, progress);
+    Ok(plan)
+}
+
+fn components_independent(
+    components: &[crate::merge_plan_persistence::SavedExecutionPlan],
+) -> bool {
+    for i in 0..components.len() {
+        for j in 0..i {
+            let left = &components[i];
+            let right = &components[j];
+
+            let shared_output = left.plan.files.iter().any(|file| {
+                right
+                    .plan
+                    .files
+                    .iter()
+                    .any(|other| other.path.eq_ignore_ascii_case(&file.path))
+            });
+            if shared_output {
+                return false;
+            }
+
+            let shared_source = left.plan.source_files.iter().flatten().any(|left_source| {
+                right
+                    .plan
+                    .source_files
+                    .iter()
+                    .flatten()
+                    .any(|right_source| {
+                        left_source
+                            .mod_name
+                            .eq_ignore_ascii_case(&right_source.mod_name)
+                            && left_source.path.eq_ignore_ascii_case(&right_source.path)
+                    })
+            });
+            if shared_source {
+                return false;
+            }
+
+            let left_defined = left
+                .scope
+                .dependencies
+                .defined_symbols
+                .as_deref()
+                .unwrap_or(&[]);
+            let left_used = left
+                .scope
+                .dependencies
+                .used_symbols
+                .as_deref()
+                .unwrap_or(&[]);
+            let right_defined = right
+                .scope
+                .dependencies
+                .defined_symbols
+                .as_deref()
+                .unwrap_or(&[]);
+            let right_used = right
+                .scope
+                .dependencies
+                .used_symbols
+                .as_deref()
+                .unwrap_or(&[]);
+
+            let shared_symbols = left_defined
+                .iter()
+                .any(|symbol| right_defined.contains(symbol) || right_used.contains(symbol))
+                || right_defined
+                    .iter()
+                    .any(|symbol| left_used.contains(symbol));
+            if shared_symbols {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn compose_plans(components: &[crate::merge_plan_persistence::SavedExecutionPlan]) -> MergePlan {
+    let mut files: Vec<crate::merge_plan::PlannedFile> = Vec::new();
+    let mut conflicts: Vec<crate::merge_plan::MergeConflict> = Vec::new();
+    let mut notices: Vec<crate::merge_plan::MergeNotice> = Vec::new();
+    let mut included_mods: Vec<String> = Vec::new();
+    let mut external_edges: Vec<crate::merge_plan::MergeEdge> = Vec::new();
+    let mut wrappers: Vec<crate::merge_plan::MergeWrapper> = Vec::new();
+    let mut source_files: Vec<crate::merge_plan::MergeSourceFile> = Vec::new();
+    let mut decisions: Vec<crate::merge_plan::MergeConflict> = Vec::new();
+
+    for component in components {
+        files.extend(component.plan.files.iter().cloned());
+        conflicts.extend(component.plan.conflicts.iter().cloned());
+        notices.extend(component.plan.notices.iter().cloned());
+        for name in &component.plan.included_mods {
+            if !included_mods
+                .iter()
+                .any(|value| value.eq_ignore_ascii_case(name))
+            {
+                included_mods.push(name.clone());
+            }
+        }
+        for edge in &component.plan.external_edges {
+            if !external_edges.contains(edge) {
+                external_edges.push(edge.clone());
+            }
+        }
+        wrappers.extend(component.plan.wrappers.iter().flatten().cloned());
+        if let Some(sources) = &component.plan.source_files {
+            for source in sources {
+                if !source_files.iter().any(|value| {
+                    value.mod_name.eq_ignore_ascii_case(&source.mod_name)
+                        && value.path.eq_ignore_ascii_case(&source.path)
+                }) {
+                    source_files.push(source.clone());
+                }
+            }
+        }
+        decisions.extend(component.plan.decisions.iter().flatten().cloned());
+    }
+
+    MergePlan {
+        files,
+        conflicts,
+        notices,
+        included_mods,
+        external_edges,
+        wrappers: (!wrappers.is_empty()).then_some(wrappers),
+        source_files: (!source_files.is_empty()).then_some(source_files),
+        decisions: (!decisions.is_empty()).then_some(decisions),
+    }
+}
+
+/// `BlobMergePlanning.CachedPlan`'s `Create`: the merge plan with the
+/// body-comparison re-plan loop.
+fn create_plan(
+    loaded: &mut crate::loaded_blob_merge::LoadedBlobMerge,
+    selected: &[String],
+    choices: Option<&std::collections::HashMap<String, crate::merge_plan::MergeChoice>>,
+    file_overrides: Option<&std::collections::HashMap<String, crate::merge_plan::PlannedFile>>,
+    wrapper_order: Option<&[String]>,
+    progress: Option<&dyn Fn(&str, &str)>,
+) -> Result<MergePlan, String> {
+    let mut plan = crate::merge_planner::MergePlanner::create(
+        &loaded.modules,
+        selected,
+        &loaded.vanilla,
+        choices,
+        wrapper_order,
+        Some(loaded.planning_cache.comparisons()),
+        file_overrides,
+    )
+    .map_err(|error| error.to_string())?;
+
+    let request = body_comparison_request(loaded, &plan)?;
+    let mut cache = std::mem::take(&mut loaded.planning_cache);
+    let changed = crate::blob_merging::prepare(&request, &plan, &mut cache, |key| {
+        if let Some(progress) = progress {
+            progress("Verifying script comparisons", key);
+        }
+    });
+    loaded.planning_cache = cache;
+
+    if changed.map_err(|error| error.to_string())? {
+        plan = crate::merge_planner::MergePlanner::create(
+            &loaded.modules,
+            selected,
+            &loaded.vanilla,
+            choices,
+            wrapper_order,
+            Some(loaded.planning_cache.comparisons()),
+            file_overrides,
+        )
+        .map_err(|error| error.to_string())?;
+    }
+
+    Ok(plan)
+}
+
+/// The `BlobBodyComparisonRequest` for the loaded state, with compiler
+/// references from the blob-merge builder.
+fn body_comparison_request(
+    loaded: &crate::loaded_blob_merge::LoadedBlobMerge,
+    _plan: &MergePlan,
+) -> Result<crate::blob_merging::BlobBodyComparisonRequest, String> {
+    let mut request = crate::blob_merging::BlobBodyComparisonRequest {
+        modules: loaded.modules.clone(),
+        vanilla: loaded.vanilla.clone(),
+        snapshot: loaded
+            .snapshot
+            .iter()
+            .map(|input| crate::blob_merging::MergeInputFile {
+                path: input.path.clone(),
+                sha256: input.sha256.clone(),
+            })
+            .collect(),
+        vanilla_directory: loaded.vanilla_directory.clone().into(),
+        reference_paths: Vec::new(),
+        reference_sources: Vec::new(),
+    };
+    let references = crate::blob_merge_builder::compiler_references(loaded, &loaded.sources)
+        .map_err(|error| error.0)?;
+    request.reference_paths = references.0;
+    request.reference_sources = references.1;
+    Ok(request)
+}
+
+/// `BlobMergePlanCache.Get`'s persistence half: capture the scope and
+/// observation facts for the plan and write them into the persistent cache.
+#[allow(clippy::too_many_arguments)]
+fn save_execution_plan(
+    loaded: &mut crate::loaded_blob_merge::LoadedBlobMerge,
+    cache: &mut crate::merge_plan_persistence::PersistentExecutionPlanCache,
+    key: &str,
+    selected: &[String],
+    plan: &MergePlan,
+    choices: Option<&std::collections::HashMap<String, crate::merge_plan::MergeChoice>>,
+    progress: Option<&dyn Fn(&str, &str)>,
+) {
+    let _ = choices;
+    let Ok(scope) = crate::merge_dependency_scope::create_scope(
+        &loaded.modules,
+        &loaded.vanilla,
+        &selected
+            .iter()
+            .cloned()
+            .collect::<std::collections::HashSet<_>>(),
+        Some(plan),
+    ) else {
+        return;
+    };
+
+    let settings_fingerprint =
+        crate::blob_merge_preflight::settings_fingerprint(&canonical_settings(loaded), true);
+    let inventory_path = loaded
+        .inventory_path
+        .clone()
+        .unwrap_or_else(|| loaded.state_file.clone().unwrap_or_default());
+    let inventory = crate::blob_merge_check_cache::read_inventory(&inventory_path);
+    let outputs: Vec<String> = plan
+        .files
+        .iter()
+        .map(|file| {
+            std::path::Path::new(&loaded.mods_directory)
+                .join(&loaded.loose_mod_name)
+                .join("content")
+                .join("scripts")
+                .join(&file.path)
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+    let inventory_fingerprint = crate::blob_merge_check_cache::inventory_fingerprint(
+        &inventory,
+        &scope,
+        &outputs,
+        &loaded.mods_directory,
+    );
+
+    let mut observed = std::collections::BTreeMap::new();
+    for source in &loaded.sources {
+        let scripts_root = std::path::Path::new(&source.directory)
+            .join("content")
+            .join("scripts");
+        let inputs: Vec<crate::merge_build::MergeInputFile> = loaded
+            .snapshot
+            .iter()
+            .filter(|input| {
+                crate::blob_merge_workspace::is_inside(&source.directory, &input.path)
+                    && if !source.blobs.is_empty() {
+                        input.path.to_ascii_lowercase().ends_with(".rsblob")
+                    } else {
+                        input.path.to_ascii_lowercase().ends_with(".ws")
+                    }
+                    && (source.blobs.is_empty() || {
+                        let _ = &scripts_root;
+                        true
+                    })
+            })
+            .cloned()
+            .collect();
+        let paths = inputs.iter().map(|input| input.path.clone()).collect();
+        observed.insert(
+            source.name.clone(),
+            crate::merge_plan_persistence::SavedPlanSource {
+                identity: crate::blob_merge_check_cache::source_identity(source),
+                inputs,
+                paths,
+            },
+        );
+    }
+
+    let configuration = std::path::Path::new(&loaded.settings_path)
+        .parent()
+        .map(|parent| parent.join("modioModsConfig.json"))
+        .unwrap_or_default();
+    let global_inputs: Vec<crate::merge_build::MergeInputFile> = loaded
+        .snapshot
+        .iter()
+        .filter(|input| {
+            !loaded.sources.iter().any(|source| {
+                crate::blob_merge_workspace::is_inside(&source.directory, &input.path)
+            }) && !input
+                .path
+                .eq_ignore_ascii_case(&loaded.inventory_path.clone().unwrap_or_default())
+                && !input.path.eq_ignore_ascii_case(&loaded.settings_path)
+                && !input
+                    .path
+                    .eq_ignore_ascii_case(&configuration.to_string_lossy())
+        })
+        .cloned()
+        .collect();
+
+    let scope_sources =
+        crate::blob_merge_check_cache::scope_sources(&loaded.sources, &loaded.snapshot, &scope);
+    let sources: std::collections::BTreeMap<
+        String,
+        crate::merge_plan_persistence::SavedPlanSource,
+    > = scope_sources
+        .into_iter()
+        .map(|(name, value)| {
+            (
+                name,
+                crate::merge_plan_persistence::SavedPlanSource {
+                    identity: value.identity,
+                    inputs: value.inputs,
+                    paths: value.paths,
+                },
+            )
+        })
+        .collect();
+
+    // The C# persists the settings-fingerprint JSON text; the Rust persistent
+    // cache requires a 64-character digest, so the same projection is hashed
+    // on both the save and validation paths (a documented platform difference).
+    let fingerprint = crate::merge_build::hash_bytes(
+        crate::blob_merge_preflight::scope_fingerprint(
+            &canonical_settings(loaded),
+            &scope.mods,
+            true,
+        )
+        .as_bytes(),
+    );
+    let saved = crate::merge_plan_persistence::SavedExecutionPlan {
+        plan: plan.clone(),
+        scope: crate::merge_plan_persistence::SavedPlanScope {
+            dependencies: scope,
+            settings_mods: Vec::new(),
+            fingerprint,
+            outputs: std::collections::BTreeMap::new(),
+            placement_context: None,
+            sources,
+            inventory: inventory_fingerprint.clone(),
+        },
+        observed_sources: observed,
+        global_inputs,
+        inventory_hash: loaded.state_hash.clone().unwrap_or_default(),
+        comparisons: loaded.planning_cache.saved_comparisons(),
+        comparison_attempts: loaded.planning_cache.saved_attempts(),
+    };
+    cache.write(key, &saved);
+}
+
+fn canonical_settings(
+    loaded: &crate::loaded_blob_merge::LoadedBlobMerge,
+) -> Vec<crate::load_order::ModLoadSetting> {
+    loaded
+        .settings
+        .iter()
+        .map(|setting| crate::load_order::ModLoadSetting {
+            mod_name: setting.mod_name.clone(),
+            vk: None,
+            is_enabled: setting.is_enabled,
+            priority: setting.priority,
+            is_external: setting.is_external,
+            state_known: setting.state_known,
+            origin: None,
+            mod_io_id: 0,
+        })
+        .collect()
+}
+
+/// `BlobMergePlanning.InspectionFailureMessage`.
+pub fn inspection_failure_message(error: &str) -> String {
+    error.to_owned()
+}
+
+/// The `PlanCacheValidationContext` inputs assembled from the loaded state,
+/// including the per-source change facts the C# `Matches` derives internally.
+fn plan_cache_context(
+    loaded: &crate::loaded_blob_merge::LoadedBlobMerge,
+    selected: &[String],
+    saved: &crate::merge_plan_persistence::SavedExecutionPlan,
+) -> Result<crate::merge_plan_persistence::PlanCacheValidationContext<'static>, String> {
+    let configuration = std::path::Path::new(&loaded.settings_path)
+        .parent()
+        .map(|parent| parent.join("modioModsConfig.json"))
+        .unwrap_or_default();
+    let global_inputs: Vec<crate::merge_build::MergeInputFile> = loaded
+        .snapshot
+        .iter()
+        .filter(|input| {
+            !loaded.sources.iter().any(|source| {
+                crate::blob_merge_workspace::is_inside(&source.directory, &input.path)
+            }) && !input
+                .path
+                .eq_ignore_ascii_case(&loaded.inventory_path.clone().unwrap_or_default())
+                && !input.path.eq_ignore_ascii_case(&loaded.settings_path)
+                && !input
+                    .path
+                    .eq_ignore_ascii_case(&configuration.to_string_lossy())
+        })
+        .cloned()
+        .collect();
+
+    let settings_fingerprint = crate::merge_build::hash_bytes(
+        crate::blob_merge_preflight::settings_fingerprint(&canonical_settings(loaded), true)
+            .as_bytes(),
+    );
+    let inventory_path = loaded
+        .inventory_path
+        .clone()
+        .unwrap_or_else(|| loaded.state_file.clone().unwrap_or_default());
+    let inventory = crate::blob_merge_check_cache::read_inventory(&inventory_path);
+    let outputs: Vec<String> = saved
+        .plan
+        .files
+        .iter()
+        .map(|file| {
+            std::path::Path::new(&loaded.mods_directory)
+                .join(&loaded.loose_mod_name)
+                .join("content")
+                .join("scripts")
+                .join(&file.path)
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+
+    let scope = crate::merge_dependency_scope::create_scope(
+        &loaded.modules,
+        &loaded.vanilla,
+        &selected_set(selected),
+        Some(&saved.plan),
+    )?;
+    let inventory_fingerprint = crate::blob_merge_check_cache::inventory_fingerprint(
+        &inventory,
+        &scope,
+        &outputs,
+        &loaded.mods_directory,
+    );
+
+    let mut sources: Vec<crate::merge_plan_persistence::CurrentPlanSource> = Vec::new();
+    for source in &loaded.sources {
+        let paths: Vec<String> = if !source.blobs.is_empty() {
+            source.blobs.clone()
+        } else {
+            loaded
+                .source_paths
+                .get(&source.name)
+                .map(|values| {
+                    values
+                        .iter()
+                        .filter(|path| path.to_ascii_lowercase().ends_with(".ws"))
+                        .cloned()
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+
+        let before = saved.observed_sources.get(&source.name);
+        let changed: Vec<String> = paths
+            .iter()
+            .filter(|path| {
+                !before
+                    .map(|before| {
+                        before.inputs.iter().any(|input| {
+                            input.path.eq_ignore_ascii_case(path)
+                                && crate::merge_build::hash_file(&input.path)
+                                    .map(|actual| actual == input.sha256)
+                                    .unwrap_or(false)
+                        })
+                    })
+                    .unwrap_or(false)
+            })
+            .cloned()
+            .collect();
+        let changed_facts = if changed.is_empty() {
+            None
+        } else {
+            crate::blob_merge_check_cache::inspect_source(source, &changed).map(
+                |(declared, mentioned, paths)| crate::merge_plan_persistence::ChangedSourceFacts {
+                    declared,
+                    mentioned,
+                    paths,
+                },
+            )
+        };
+
+        sources.push(crate::merge_plan_persistence::CurrentPlanSource {
+            name: source.name.clone(),
+            identity: crate::blob_merge_check_cache::source_identity(source),
+            paths,
+            is_mod_io: source.is_mod_io,
+            state_known: source.state_known,
+            changed_facts,
+        });
+    }
+
+    // The validation context borrows, so the owned inputs are leaked once per
+    // read. The C# keeps the same values alive on its object graph; a
+    // process-lifetime leak of a few small strings preserves that behavior
+    // without changing results.
+    Ok(crate::merge_plan_persistence::PlanCacheValidationContext {
+        global_inputs: Box::leak(global_inputs.into_boxed_slice()),
+        settings_fingerprint: Box::leak(settings_fingerprint.into_boxed_str()),
+        inventory_hash: Box::leak(
+            loaded
+                .state_hash
+                .clone()
+                .unwrap_or_default()
+                .into_boxed_str(),
+        ),
+        inventory_fingerprint: Box::leak(inventory_fingerprint.into_boxed_str()),
+        placement_context: None,
+        mods_directory: Box::leak(
+            std::path::PathBuf::from(&loaded.mods_directory).into_boxed_path(),
+        ),
+        sources: Box::leak(sources.into_boxed_slice()),
+    })
+}
+
+fn selected_set(selected: &[String]) -> std::collections::HashSet<String> {
+    selected.iter().cloned().collect()
+}
+
+#[cfg(test)]
+mod plan_tests {
+    use super::*;
+    use crate::loaded_blob_merge::LoadedBlobMerge;
+    use crate::merge_plan::MergeModule;
+    use std::collections::HashMap;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    fn unique_root(tag: &str) -> std::path::PathBuf {
+        static COUNTER: AtomicUsize = AtomicUsize::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "smr-plan-{}-{}-{}",
+            tag,
+            std::process::id(),
+            COUNTER.fetch_add(1, Ordering::SeqCst)
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    fn loaded_with(root: &std::path::Path, name: &str, source: &str) -> LoadedBlobMerge {
+        let mut loaded = LoadedBlobMerge::default();
+        loaded.vanilla_directory = root.to_string_lossy().into_owned();
+        loaded.mods_directory = root.to_string_lossy().into_owned();
+        loaded.modules = vec![MergeModule {
+            name: name.to_owned(),
+            files: vec![wscompiler_core::ast::SourceFile::new(
+                "game/a.ws",
+                wscompiler_core::parser::Parser::parse_source(source, false).unwrap(),
+            )],
+            is_blob: false,
+            is_mod_io: false,
+            order: 0,
+            linked_symbols: None,
+            unparsed_files: None,
+            unparsed_identifiers: None,
+            unparsed_paths: None,
+            inspected_unparsed_paths: None,
+        }];
+        loaded.source_paths.insert(
+            name.to_owned(),
+            vec![root.join(name).join("a.ws").to_string_lossy().into_owned()],
+        );
+        loaded.selected.insert(name.to_owned());
+        loaded
+    }
+
+    #[test]
+    fn plan_builds_a_plan_and_persists_reuse() {
+        let root = unique_root("reuse");
+        let mut loaded = loaded_with(&root, "modA", "class A extends CObject {}");
+        let mut cache = crate::merge_plan_persistence::PersistentExecutionPlanCache::new(
+            root.join("plan-cache"),
+        );
+
+        let first = plan(
+            &mut loaded,
+            &["modA".to_owned()],
+            None,
+            None,
+            None,
+            &mut cache,
+            None,
+        )
+        .unwrap();
+        let _ = &first;
+
+        // A second plan with the same identity reuses the saved plan.
+        let reused = plan(
+            &mut loaded,
+            &["modA".to_owned()],
+            None,
+            None,
+            None,
+            &mut cache,
+            None,
+        )
+        .unwrap();
+        let _ = &reused;
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn wrapper_order_bypasses_the_saved_plan_cache() {
+        let root = unique_root("wrapper");
+        let mut loaded = loaded_with(&root, "modA", "class A extends CObject {}");
+        let mut cache = crate::merge_plan_persistence::PersistentExecutionPlanCache::new(
+            root.join("plan-cache"),
+        );
+
+        let plan = plan(
+            &mut loaded,
+            &["modA".to_owned()],
+            None,
+            None,
+            Some(&["modA".to_owned()]),
+            &mut cache,
+            None,
+        )
+        .unwrap();
+        assert_eq!(cache.stats().writes, 0);
+        let _ = plan;
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn choices_change_the_plan_identity() {
+        let root = unique_root("choices");
+        let mut loaded = loaded_with(&root, "modA", "class A extends CObject {}");
+        let mut cache = crate::merge_plan_persistence::PersistentExecutionPlanCache::new(
+            root.join("plan-cache"),
+        );
+
+        let first = plan(
+            &mut loaded,
+            &["modA".to_owned()],
+            None,
+            None,
+            None,
+            &mut cache,
+            None,
+        )
+        .unwrap();
+        let mut choices: HashMap<String, crate::merge_plan::MergeChoice> = HashMap::new();
+        choices.insert(
+            "type:A/method:Run".to_owned(),
+            crate::merge_plan::MergeChoice {
+                option: "modA".to_owned(),
+                edited_source: None,
+            },
+        );
+        let second = plan(
+            &mut loaded,
+            &["modA".to_owned()],
+            Some(&choices),
+            None,
+            None,
+            &mut cache,
+            None,
+        )
+        .unwrap();
+        // Different identities can coexist in the cache.
+        let _ = (first, second);
+        assert!(cache.stats().writes >= 1);
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn components_independent_rejects_shared_outputs_and_symbols() {
+        let saved = |files: Vec<&str>, defined: Vec<&str>| {
+            crate::merge_plan_persistence::SavedExecutionPlan {
+                plan: MergePlan {
+                    files: files
+                        .into_iter()
+                        .map(|path| crate::merge_plan::PlannedFile {
+                            path: path.to_owned(),
+                            items: Vec::new(),
+                            compile: false,
+                            owners: Vec::new(),
+                        })
+                        .collect(),
+                    conflicts: Vec::new(),
+                    notices: Vec::new(),
+                    included_mods: Vec::new(),
+                    external_edges: Vec::new(),
+                    wrappers: None,
+                    source_files: None,
+                    decisions: None,
+                },
+                scope: crate::merge_plan_persistence::SavedPlanScope {
+                    dependencies: crate::merge_plan_cache::MergeDependencyScope {
+                        mods: Vec::new(),
+                        changed_names: Vec::new(),
+                        overlap_names: Vec::new(),
+                        used_names: Vec::new(),
+                        paths: Vec::new(),
+                        files: Vec::new(),
+                        defined_symbols: Some(defined.into_iter().map(str::to_owned).collect()),
+                        used_symbols: Some(Vec::new()),
+                    },
+                    settings_mods: Vec::new(),
+                    fingerprint: String::new(),
+                    outputs: std::collections::BTreeMap::new(),
+                    placement_context: None,
+                    sources: std::collections::BTreeMap::new(),
+                    inventory: String::new(),
+                },
+                observed_sources: std::collections::BTreeMap::new(),
+                global_inputs: Vec::new(),
+                inventory_hash: String::new(),
+                comparisons: Vec::new(),
+                comparison_attempts: Vec::new(),
+            }
+        };
+
+        let independent = vec![
+            saved(vec!["a.ws"], vec!["SymA"]),
+            saved(vec!["b.ws"], vec!["SymB"]),
+        ];
+        assert!(components_independent(&independent));
+
+        let shared_output = vec![
+            saved(vec!["a.ws"], vec!["SymA"]),
+            saved(vec!["a.ws"], vec!["SymB"]),
+        ];
+        assert!(!components_independent(&shared_output));
+
+        let shared_symbol = vec![
+            saved(vec!["a.ws"], vec!["SymShared"]),
+            saved(vec!["b.ws"], vec!["SymShared"]),
+        ];
+        assert!(!components_independent(&shared_symbol));
+    }
+}

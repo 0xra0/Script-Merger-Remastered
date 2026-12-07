@@ -440,6 +440,28 @@ impl PersistentExecutionPlanCache {
         Some(saved)
     }
 
+    /// Read a saved plan without validation so callers can compute the
+    /// per-source change facts the C# `Matches` derives internally, then
+    /// validate through `read`.
+    pub fn read_unvalidated(&mut self, identity: &str) -> Option<SavedExecutionPlan> {
+        let path = self.file_path(identity);
+        let payload = match read_compressed_payload(&path) {
+            Ok(Some(payload)) => payload,
+            _ => {
+                self.stats.misses = self.stats.misses.saturating_add(1);
+                return None;
+            }
+        };
+        match serde_json::from_slice(&payload) {
+            Ok(saved) => Some(saved),
+            Err(_) => {
+                self.stats.corruptions = self.stats.corruptions.saturating_add(1);
+                self.stats.misses = self.stats.misses.saturating_add(1);
+                None
+            }
+        }
+    }
+
     /// Persist only a structurally valid plan whose source hashes still match.
     /// All failures are reported as `false`; callers continue with the in-memory plan.
     pub fn write(&mut self, identity: &str, saved: &SavedExecutionPlan) -> bool {
