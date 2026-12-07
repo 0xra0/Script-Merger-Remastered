@@ -481,7 +481,7 @@ pub fn hash_bytes(bytes: &[u8]) -> String {
     hex_digest(&digest)
 }
 
-fn hex_digest(bytes: &[u8]) -> String {
+pub fn hex_digest(bytes: &[u8]) -> String {
     let mut result = String::with_capacity(bytes.len() * 2);
     for byte in bytes {
         use std::fmt::Write as _;

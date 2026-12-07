@@ -257,8 +257,8 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/Workflows/MergeSession.cs` | 68 | Ported in batch 081; session state with inventory load/save, scan currency and managed-blob-state detection |
 | `src/WitcherScriptMerger.Engine/Workflows/ModFolderRenameService.cs` | 257 | Ported in batch 088; rename with validation, case-only temp rename and full rollback |
 | `src/WitcherScriptMerger.Engine/Workflows/ScriptMergeService.cs` | 215 | Ported in batch 088; plan, write refusals, prepare, apply and finish |
-| `src/WitcherScriptMerger.Engine/XmlCoverage/BundledXmlMergeVerificationModels.cs` | 265 | Not ported |
-| `src/WitcherScriptMerger.Engine/XmlCoverage/BundledXmlMergeVerificationService.cs` | 409 | Not ported |
+| `src/WitcherScriptMerger.Engine/XmlCoverage/BundledXmlMergeVerificationModels.cs` | 265 | Ported in batch 093; request/result models, snapshots and read-locked leases |
+| `src/WitcherScriptMerger.Engine/XmlCoverage/BundledXmlMergeVerificationService.cs` | 409 | Ported in batch 093; job-isolated extraction, staged-equality check and diagnostic reports |
 | `src/WitcherScriptMerger.Engine/XmlCoverage/XmlCoverageAnalyzer.cs` | 971 | Ported in batch 092; keyed/ordered child comparison, canonicalization and secure loading |
 | `src/WitcherScriptMerger.Engine/XmlCoverage/XmlCoverageModels.cs` | 101 | Ported in batch 092; statuses, findings and combined results |
 
