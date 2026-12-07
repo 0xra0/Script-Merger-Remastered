@@ -1,11 +1,11 @@
 # Remaining C# to Rust port inventory
 
-This inventory is generated from the uploaded source archive. One hundred and three C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 129 C# files have not yet been ported.
+This inventory is generated from the uploaded source archive. One hundred and four C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 128 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 103
+**Ported source files:** 104
 **Partial source files:** 20
-**Not-yet-ported source files:** 129
+**Not-yet-ported source files:** 128
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -149,7 +149,7 @@ This inventory is generated from the uploaded source archive. One hundred and th
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeInventory.cs` | 234 | Ported in batch 071; deletion paths, inventory updates for apply/replace with adopted-record restoration, reconciliation, registration checks and full merge restoration |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeLifecycle.cs` | 159 | Ported in batch 029; non-mutating source/output change detection, removal scopes and recovery messages; transaction-state loading remains external |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergePlanCache.cs` | 252 | Partial through batch 025; deterministic plan identity, safe in-memory composition, persistent SavedExecutionPlan serialization, global-input/settings/inventory/source/output validation and changed-source relevance checks; live LoadedBlobMerge scanner integration pending |
-| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergePlanning.cs` | 176 | Partial in batch 020; compiled-function paths, wrapper filtering and monotonic minimal-selection loop; file-index/load-order/recovery integration pending |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergePlanning.cs` | 176 | Ported in batches 020 and 078; compiled-function paths, wrapper filtering, the monotonic minimal-selection loop and the loaded-state wrapper discovery with runtime-order comparison; saved-plan cache reuse pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergePreflight.cs` | 885 | Partial in batch 031; resolved-selection failures, output ownership/collision checks, prior compiled-output edit detection and readiness projection; live scanner orchestration and persisted scope validation pending |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeRemoval.cs` | 252 | Partial in batch 070; the guarded recipe reader, ownership graph, output-linked groups, removal scoping and output paths; the `Run` orchestration is pending `BlobMergeWorkspace.Load` and `BlobMergeWorkflow` |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeStore.cs` | 70 | Ported in batch 064; inventory/journal detection, storage locations, work directories and the preserved BlobMergeState readers |

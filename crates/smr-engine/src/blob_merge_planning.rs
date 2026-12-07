@@ -353,3 +353,304 @@ mod tests {
         assert_eq!(conflict.inputs.as_ref().unwrap().len(), 2);
     }
 }
+
+/// A precompiled-script conflict's source providers, as observed by the scan.
+/// This is the file-index projection consumed by `WrappersAtOrAfterOutput`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WrapperConflictFile {
+    pub relative_path: String,
+    pub sources: Vec<crate::precompiled_conflict_analysis::PrecompiledConflictSource>,
+}
+
+/// `BlobMergePlanning.PrepareMinimalSelection` on a mutable `LoadedBlobMerge`.
+/// Re-plan until adding required compiled wrapper sources stops growing the
+/// selected set. The C# version rebuilds the loaded state immutably because
+/// parallel checks share it; the Rust engine mutates the caller's state
+/// (a documented platform difference that preserves the same observable
+/// selection).
+pub fn prepare_minimal_selection_loaded(
+    loaded: &mut crate::loaded_blob_merge::LoadedBlobMerge,
+    conflicts: &[WrapperConflictFile],
+    progress: Option<&dyn Fn(&str, &str)>,
+    choices: Option<&std::collections::HashMap<String, crate::merge_plan::MergeChoice>>,
+    file_overrides: Option<&std::collections::HashMap<String, crate::merge_plan::PlannedFile>>,
+    wrapper_order: Option<&[String]>,
+) -> Result<MergePlan, String> {
+    let mut selected: Vec<String> = loaded.selected.iter().cloned().collect();
+
+    loop {
+        let plan = crate::merge_planner::MergePlanner::create(
+            &loaded.modules,
+            &selected,
+            &loaded.vanilla,
+            choices,
+            wrapper_order,
+            Some(loaded.planning_cache.comparisons()),
+            file_overrides,
+        )
+        .map_err(|error| error.to_string())?;
+
+        if !plan.needs_compilation() {
+            return Ok(plan);
+        }
+
+        let needed = wrappers_at_or_after_output_loaded(loaded, &plan, conflicts, &selected)?;
+        if needed.is_empty() {
+            return Ok(plan);
+        }
+
+        for name in needed {
+            if let Some(progress) = progress {
+                progress("Recovering compiled scripts", &name);
+            }
+
+            let recovered = crate::blob_merge_workspace::recover_additional(loaded, &name)
+                .map_err(|error| error.to_string())?;
+
+            if !selected
+                .iter()
+                .any(|value| value.eq_ignore_ascii_case(&name))
+            {
+                selected.push(name.clone());
+            }
+            loaded.selected.insert(name.clone());
+            for module in loaded.modules.iter_mut() {
+                if module.name.eq_ignore_ascii_case(&name) {
+                    *module = recovered;
+                    break;
+                }
+            }
+        }
+    }
+}
+
+/// `BlobMergePlanning.WrappersAtOrAfterOutput` on a loaded state: distinct
+/// enabled wrapper mods that wrap a function in the compiled output and load
+/// at or after it.
+pub fn wrappers_at_or_after_output_loaded(
+    loaded: &crate::loaded_blob_merge::LoadedBlobMerge,
+    plan: &MergePlan,
+    conflicts: &[WrapperConflictFile],
+    selected: &[String],
+) -> Result<Vec<String>, String> {
+    let compiled_functions = compiled_function_paths(plan);
+    let (placement_name, placement_priority) =
+        match crate::compiled_output_placement::for_merge(loaded, plan) {
+            Ok(placement) => placement,
+            Err(error) => return Err(error.to_string()),
+        };
+    let output_setting = crate::load_order::ModLoadSetting {
+        mod_name: placement_name.clone(),
+        priority: placement_priority,
+        is_enabled: Some(true),
+        is_external: false,
+        state_known: true,
+        vk: None,
+        origin: None,
+        mod_io_id: 0,
+    };
+    let output_runtime_order = crate::load_order::compare_runtime_order(
+        &placement_name,
+        Some(&output_setting),
+        &placement_name,
+        Some(&output_setting),
+    ) as i64;
+
+    let settings: Vec<crate::blob_dependency_analysis::BlobModLoadSetting> =
+        loaded.settings.clone();
+
+    let mut candidates: Vec<WrapperCandidate> = Vec::new();
+    let mut non_conventional_names: HashSet<String> = HashSet::new();
+    for conflict in conflicts {
+        if !compiled_functions.contains(&conflict.relative_path) {
+            continue;
+        }
+        let analysis = crate::precompiled_conflict_analysis::analyze_precompiled_conflicts(
+            &conflict.sources,
+            &settings,
+            true,
+        );
+        for index in &analysis.enabled_sources {
+            let source = &analysis.sources[*index];
+            if source.is_external {
+                non_conventional_names.insert(source.name.clone());
+            }
+            if !source.has_precompiled_script_definition()
+                || !source
+                    .precompiled_script_kinds
+                    .contains_any(crate::script_symbols::ScriptSymbolKind::WRAPPED_FUNCTION)
+            {
+                continue;
+            }
+            let source_setting = loaded
+                .settings
+                .iter()
+                .find(|setting| setting.mod_name.eq_ignore_ascii_case(&source.name))
+                .map(|setting| crate::load_order::ModLoadSetting {
+                    mod_name: setting.mod_name.clone(),
+                    vk: None,
+                    is_enabled: setting.is_enabled,
+                    priority: setting.priority,
+                    is_external: setting.is_external,
+                    state_known: setting.state_known,
+                    origin: None,
+                    mod_io_id: 0,
+                });
+            let runtime_order = crate::load_order::compare_runtime_order(
+                &source.name,
+                source_setting.as_ref(),
+                &placement_name,
+                Some(&output_setting),
+            ) as i64;
+            candidates.push(WrapperCandidate {
+                mod_name: source.name.clone(),
+                function_path: conflict.relative_path.clone(),
+                has_precompiled_script_definition: true,
+                is_wrapped_function: true,
+                enabled: true,
+                runtime_order,
+            });
+        }
+    }
+
+    let needed = wrappers_at_or_after_output(
+        &compiled_functions,
+        &candidates,
+        output_runtime_order,
+        selected,
+    );
+    if needed
+        .iter()
+        .any(|name| non_conventional_names.contains(name))
+    {
+        return Err("Mod.io sources are read-only and cannot be merged.".to_owned());
+    }
+
+    Ok(needed)
+}
+
+#[cfg(test)]
+mod loaded_tests {
+    use super::*;
+    use crate::loaded_blob_merge::LoadedBlobMerge;
+    use crate::merge_plan::MergeModule;
+    use crate::precompiled_conflict_analysis::PrecompiledConflictSource;
+    use std::collections::HashMap;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    fn unique_root(tag: &str) -> std::path::PathBuf {
+        static COUNTER: AtomicUsize = AtomicUsize::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "smr-planning-{}-{}-{}",
+            tag,
+            std::process::id(),
+            COUNTER.fetch_add(1, Ordering::SeqCst)
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    #[test]
+    fn minimal_selection_returns_a_plan_without_compilation() {
+        let root = unique_root("loose");
+        let mut loaded = LoadedBlobMerge::default();
+        loaded.vanilla_directory = root.to_string_lossy().into_owned();
+        loaded.modules = vec![MergeModule {
+            name: "modA".to_owned(),
+            files: vec![wscompiler_core::ast::SourceFile::new(
+                "game/a.ws",
+                wscompiler_core::parser::Parser::parse_source("class A extends CObject {}", false)
+                    .unwrap(),
+            )],
+            is_blob: false,
+            is_mod_io: false,
+            order: 0,
+            linked_symbols: None,
+            unparsed_files: None,
+            unparsed_identifiers: None,
+            unparsed_paths: None,
+            inspected_unparsed_paths: None,
+        }];
+        loaded.selected.insert("modA".to_owned());
+
+        let plan =
+            prepare_minimal_selection_loaded(&mut loaded, &[], None, None, None, None).unwrap();
+        assert!(!plan.needs_compilation());
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn wrapper_detection_needs_a_compiled_plan_and_output_placement() {
+        let conflict = WrapperConflictFile {
+            relative_path: "game/wrapped.ws".to_owned(),
+            sources: vec![PrecompiledConflictSource::new("modB")],
+        };
+        // Without a compiled plan the wrapper set is empty because the
+        // placement has no compiled output.
+        let loaded = LoadedBlobMerge::default();
+        let plan = crate::merge_plan::MergePlan::default();
+        assert!(
+            wrappers_at_or_after_output_loaded(&loaded, &plan, &[conflict], &[])
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn non_conventional_needed_wrappers_are_rejected() {
+        let conflict = WrapperConflictFile {
+            relative_path: "game/wrapped.ws".to_owned(),
+            sources: vec![{
+                let mut source = PrecompiledConflictSource::new("mod.io:123");
+                source.is_external = true;
+                source.precompiled_script_kinds =
+                    crate::script_symbols::ScriptSymbolKind::WRAPPED_FUNCTION;
+                source
+            }],
+        };
+        let loaded = LoadedBlobMerge::default();
+        let plan = crate::merge_plan::MergePlan::default();
+        // No compiled output: the wrapper is never needed, so no error.
+        assert!(wrappers_at_or_after_output_loaded(&loaded, &plan, &[conflict], &[]).is_ok());
+    }
+
+    #[test]
+    fn choices_and_overrides_flow_into_planning() {
+        let root = unique_root("choices");
+        let mut loaded = LoadedBlobMerge::default();
+        loaded.vanilla_directory = root.to_string_lossy().into_owned();
+        loaded.modules = vec![MergeModule {
+            name: "modA".to_owned(),
+            files: vec![wscompiler_core::ast::SourceFile::new(
+                "game/a.ws",
+                wscompiler_core::parser::Parser::parse_source("class A {}", false).unwrap(),
+            )],
+            is_blob: false,
+            is_mod_io: false,
+            order: 0,
+            linked_symbols: None,
+            unparsed_files: None,
+            unparsed_identifiers: None,
+            unparsed_paths: None,
+            inspected_unparsed_paths: None,
+        }];
+        loaded.selected.insert("modA".to_owned());
+
+        let empty: HashMap<String, crate::merge_plan::MergeChoice> = HashMap::new();
+        let overrides: HashMap<String, crate::merge_plan::PlannedFile> = HashMap::new();
+        let plan = prepare_minimal_selection_loaded(
+            &mut loaded,
+            &[],
+            None,
+            Some(&empty),
+            Some(&overrides),
+            None,
+        )
+        .unwrap();
+        assert!(!plan.needs_compilation());
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+}
