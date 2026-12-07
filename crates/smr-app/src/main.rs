@@ -2,6 +2,7 @@ mod compiler_screen;
 mod conflicts_screen;
 mod mods_screen;
 mod scan_state;
+mod settings_screen;
 mod tools_screen;
 
 use compiler_screen::CompilerScreen;
@@ -9,6 +10,7 @@ use conflicts_screen::ConflictsScreen;
 use eframe::egui;
 use mods_screen::ModsScreen;
 use scan_state::ScanState;
+use settings_screen::SettingsScreen;
 use smr_engine::app_settings::AppSettings;
 use smr_engine::{PortingArea, PortingState, PORTING_PROGRESS, PRODUCT_NAME};
 use tools_screen::ToolsScreen;
@@ -61,6 +63,7 @@ struct SmrApp {
     mods: ModsScreen,
     conflicts: ConflictsScreen,
     tools: ToolsScreen,
+    settings_screen: SettingsScreen,
     settings: Option<AppSettings>,
     scan: ScanState,
 }
@@ -77,6 +80,7 @@ impl Default for SmrApp {
             mods: ModsScreen::default(),
             conflicts: ConflictsScreen::default(),
             tools: ToolsScreen::default(),
+            settings_screen: SettingsScreen::default(),
             settings: AppSettings::new(
                 &std::env::current_exe()
                     .map(|path| path.to_string_lossy().into_owned())
@@ -116,7 +120,7 @@ impl eframe::App for SmrApp {
             Page::BlobMerges => self.show_not_yet_ported(ui, "Script blob merges", "Round-trip-safe method-body comparison is available in the Rust engine. Blob inventory/preflight, full conflict planning, selection, merge validation and transactional merge execution are still being ported."),
             Page::Compiler => self.compiler.show(ui, context),
             Page::Tools => self.tools.show(ui, self.settings.as_ref()),
-            Page::Settings => self.show_settings(ui),
+            Page::Settings => self.settings_screen.show(ui, &mut self.settings),
         });
     }
 }

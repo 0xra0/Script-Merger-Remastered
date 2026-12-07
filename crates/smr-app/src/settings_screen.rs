@@ -1,0 +1,147 @@
+//! Settings screen: edits the portable `AppSettings` XML through the
+//! ported engine module, mirroring the original settings tabs.
+
+use eframe::egui;
+use smr_engine::app_settings::AppSettings;
+
+/// The user-facing keys, in the order the original app.config declares
+/// them. Colors and window geometry stay on the platform side for now.
+const TEXT_KEYS: &[(&str, &str)] = &[
+    ("GameDirectory", "Witcher 3 game folder"),
+    ("ModIoDirectory", "Mod.io folder"),
+    ("GameSettingsDirectory", "Game settings folder"),
+    ("ModsDirectory", "Mods folder"),
+    ("IgnoreModNames", "Ignored mod names (comma separated)"),
+    ("MergedModName", "Merged mod name"),
+    ("KDiff3Path", "KDiff3 executable"),
+    ("WccLitePath", "WccLite executable"),
+    ("UiLanguage", "UI language"),
+];
+
+const BOOL_KEYS: &[(&str, &str)] = &[
+    ("CollapseIdenticalConflicts", "Collapse identical conflicts"),
+    ("CollapseCustomLoadOrder", "Collapse custom load order"),
+    ("CollapseNotMergeable", "Collapse not mergeable conflicts"),
+    ("ReviewEachMerge", "Review each merge"),
+    ("ReportAfterMerge", "Report after merge"),
+    ("ReportAfterPack", "Report after pack"),
+    ("AutoCreateScriptMerges", "Auto create script merges"),
+    ("AutoDeleteOldMerges", "Auto delete old merges"),
+    ("AutoOverwriteOldMerges", "Auto overwrite old merges"),
+    ("AutoSkipKDiff3InfoDialogs", "Skip KDiff3 info dialogs"),
+    ("AutoExit", "Auto exit"),
+    (
+        "CheckForApplicationUpdates",
+        "Check for application updates",
+    ),
+    ("RanThroughVortex", "Ran through Vortex"),
+    ("StartMaximized", "Start maximized"),
+];
+
+pub struct SettingsScreen {
+    draft: Option<AppSettings>,
+    message: Option<String>,
+    error: Option<String>,
+}
+
+impl Default for SettingsScreen {
+    fn default() -> Self {
+        Self {
+            draft: None,
+            message: None,
+            error: None,
+        }
+    }
+}
+
+impl SettingsScreen {
+    fn draft(&mut self, live: Option<&mut AppSettings>) -> &mut AppSettings {
+        if self.draft.is_none() {
+            self.draft = live.map(|live| live.clone());
+        }
+        self.draft.as_mut().expect("draft settings")
+    }
+
+    fn save(&mut self, live: &mut Option<AppSettings>) {
+        self.error = None;
+        self.message = None;
+        let Some(draft) = self.draft.take() else {
+            return;
+        };
+
+        match draft.save() {
+            Ok(()) => {
+                self.message = Some("Settings saved.".to_owned());
+                *live = Some(draft);
+            }
+            Err(error) => {
+                self.error = Some(error.to_string());
+                // Keep the draft so the edits are not lost.
+                self.draft = Some(draft);
+            }
+        }
+    }
+
+    fn discard(&mut self) {
+        self.draft = None;
+        self.message = None;
+        self.error = None;
+    }
+
+    pub fn show(&mut self, ui: &mut egui::Ui, live: &mut Option<AppSettings>) {
+        ui.heading("Settings");
+        if live.is_none() {
+            ui.colored_label(
+                egui::Color32::LIGHT_RED,
+                "The portable settings file could not be loaded.",
+            );
+            return;
+        }
+
+        let draft = self.draft(live.as_mut());
+        egui::ScrollArea::vertical()
+            .max_height(430.0)
+            .show(ui, |ui| {
+                egui::Grid::new("settings_rows")
+                    .num_columns(2)
+                    .spacing([12.0, 6.0])
+                    .show(ui, |ui| {
+                        for (key, label) in TEXT_KEYS {
+                            ui.label(*label);
+                            let mut value = draft.get(key);
+                            if ui
+                                .add_sized([420.0, 22.0], egui::TextEdit::singleline(&mut value))
+                                .changed()
+                            {
+                                draft.set(key, value);
+                            }
+                            ui.end_row();
+                        }
+                        for (key, label) in BOOL_KEYS {
+                            ui.label(*label);
+                            let mut value = draft.get_bool(key).unwrap_or(false);
+                            if ui.checkbox(&mut value, "").changed() {
+                                draft.set(key, value);
+                            }
+                            ui.end_row();
+                        }
+                    });
+            });
+
+        ui.add_space(10.0);
+        ui.horizontal(|ui| {
+            if ui.button("Save settings").clicked() {
+                self.save(live);
+            }
+            if ui.button("Discard changes").clicked() {
+                self.discard();
+            }
+            if let Some(message) = &self.message {
+                ui.label(egui::RichText::new(message).color(egui::Color32::LIGHT_GREEN));
+            }
+        });
+        if let Some(error) = &self.error {
+            ui.colored_label(egui::Color32::LIGHT_RED, error);
+        }
+    }
+}
