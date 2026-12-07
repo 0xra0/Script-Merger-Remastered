@@ -87,7 +87,7 @@ impl MergeBodyComparison {
 /// `artifacts` is an in-memory equivalent of the C# body-comparison artifact
 /// cache. Persistent, compressed disk artifacts are intentionally separate so
 /// cache failures can never affect merge correctness.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct BlobPlanningCache {
     comparisons: HashMap<(String, String), MergeBodyComparison>,
     comparison_order: Vec<(String, String)>,

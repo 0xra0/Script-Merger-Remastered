@@ -20,6 +20,7 @@ pub mod blob_merge_inventory;
 pub mod blob_merge_lifecycle;
 pub mod blob_merge_planning;
 pub mod blob_merge_preflight;
+pub mod blob_merge_preflight_scan;
 pub mod blob_merge_removal;
 pub mod blob_merge_store;
 pub mod blob_merge_transaction;

@@ -21,7 +21,7 @@ use crate::merge_plan::MergeModule;
 /// The source and hashes used for planning so execution can verify the same
 /// inputs. Selection changes share the planning cache; ordinary merges taken
 /// over during a run are tracked separately.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct LoadedBlobMerge {
     pub modules: Vec<MergeModule>,
     pub vanilla: Vec<SourceFile>,
