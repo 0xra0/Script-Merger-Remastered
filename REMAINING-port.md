@@ -3,9 +3,9 @@
 This inventory is generated from the uploaded source archive. One hundred and twenty-one C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 111 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 152
+**Ported source files:** 154
 **Partial source files:** 18
-**Not-yet-ported source files:** 82
+**Not-yet-ported source files:** 80
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -111,10 +111,10 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger/Forms/PriorityPromptForm.cs` | 194 | Not ported |
 | `src/WitcherScriptMerger/Forms/ScanIssuesForm.cs` | 206 | Not ported |
 | `src/WitcherScriptMerger/Forms/WindowPlacement.cs` | 26 | Not ported |
-| `src/WitcherScriptMerger/Inspection/InspectorLauncher.cs` | 76 | Not ported |
+| `src/WitcherScriptMerger/Inspection/InspectorLauncher.cs` | 76 | Ported in batch 106; context-file launch with GUID naming, failure cleanup and abandoned-context pruning |
 | `src/WitcherScriptMerger/KeyboardShortcuts.cs` | 121 | Ported in batch 104; the operation table, validation, all-or-nothing save with rollback and matching (Keys modeled as WinForms values) |
 | `src/WitcherScriptMerger/Localization/LiveText.cs` | 186 | Ported in batch 104; the binding registry with the ownership rule, rebinding and refresh; WinForms targets become id+property bindings |
-| `src/WitcherScriptMerger/Paths.cs` | 171 | Not ported |
+| `src/WitcherScriptMerger/Paths.cs` | 171 | Ported in batch 106; relative-path cutting, directory validations, merged-mod-name prompting and merged path composition |
 | `src/WitcherScriptMerger/Program.cs` | 293 | Not ported |
 | `src/WitcherScriptMerger/Properties/AssemblyInfo.cs` | 44 | Not ported |
 | `src/WitcherScriptMerger/TaskbarProgress.cs` | 71 | Not ported |
