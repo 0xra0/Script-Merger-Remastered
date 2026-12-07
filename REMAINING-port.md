@@ -3,9 +3,9 @@
 This inventory is generated from the uploaded source archive. One hundred and twenty-one C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 111 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 137
+**Ported source files:** 139
 **Partial source files:** 18
-**Not-yet-ported source files:** 97
+**Not-yet-ported source files:** 95
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -201,8 +201,8 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/GameContent/OfficialGameContent.cs` | 213 | Ported in batch 074 (completed from the earlier WIP data-model commit); official content detection with natural content-folder ordering |
 | `src/WitcherScriptMerger.Engine/IEngineHost.cs` | 37 | Ported in batch 081; engine-host trait with text merge, bundle packing and metadata generation |
 | `src/WitcherScriptMerger.Engine/IEngineSettings.cs` | 8 | Ported in batch 081; settings trait with typed value parsing |
-| `src/WitcherScriptMerger.Engine/Inspection/InspectorLaunchContext.cs` | 105 | Not ported |
-| `src/WitcherScriptMerger.Engine/Inspection/InspectorLaunchSnapshot.cs` | 195 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inspection/InspectorLaunchContext.cs` | 105 | Ported in batch 099; camelCase context records and the revision hash contract |
+| `src/WitcherScriptMerger.Engine/Inspection/InspectorLaunchSnapshot.cs` | 195 | Ported in batch 099; capture with inventory/load-state revisions, mod states and applied blob-merge outputs |
 | `src/WitcherScriptMerger.Engine/Inventory/BundledXmlMergeAdoptionService.cs` | 306 | Ported in batch 094; verified adoption with saved-state comparison and record replacement |
 | `src/WitcherScriptMerger.Engine/Inventory/FileHash.cs` | 86 | Ported in batch 074 (completed from the earlier WIP data-model commit); the IncludedMod record with scan-time scan state |
 | `src/WitcherScriptMerger.Engine/Inventory/FileMerger.cs` | 643 | Ported in batch 091; flat text merges, bundle unpack/merge/pack pipeline and cleanup pruning |
@@ -262,7 +262,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/XmlCoverage/XmlCoverageAnalyzer.cs` | 971 | Ported in batch 092; keyed/ordered child comparison, canonicalization and secure loading |
 | `src/WitcherScriptMerger.Engine/XmlCoverage/XmlCoverageModels.cs` | 101 | Ported in batch 092; statuses, findings and combined results |
 
-| `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.cs` | 1200 | Not ported |
+| `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.cs` | 1200 | Partial in batches 061-063 and 098; the engine-side scan and merge-check preparation are ported, while live app-layer integration remains pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/XmlOverrideConflictAnalyzer.cs` | 1023 | Partial in batches 049, 051–056; XML override contracts, resource parsing, mounted-DLC/context projection, parameter/tag canonicalization, equipment-rule extraction, per-mod declaration aggregation, cross-mod conflict-row analysis, XML tooltip/priority formatting and bundle-to-XML dispatch; POTATO70 bundle reading/extraction is ported, while complete NFKC/legacy-encoding support and live scanner integration remain pending |
 | `src/WitcherScriptMerger.Engine/LoadOrder/CustomLoadOrder.cs` | 1243 | Partial in batch 051; XML policy resolution and pairwise variant competitions only |
 | `src/WitcherScriptMerger/Forms/MainForm.cs` | 1596 | Not ported |

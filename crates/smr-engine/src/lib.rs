@@ -46,6 +46,7 @@ pub mod file_merger;
 pub mod game_paths;
 pub mod game_settings_location;
 pub mod ignored_conflict_store;
+pub mod inspector_launch;
 pub mod load_order;
 pub mod loaded_blob_merge;
 pub mod merge_build;

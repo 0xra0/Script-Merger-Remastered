@@ -246,3 +246,145 @@ mod tests {
         assert_eq!(unprioritized.display(), "modX, priority none, enabled");
     }
 }
+
+/// `CustomLoadOrder.ParseSettings`: parse `mods.settings` content. Returns
+/// `None` after warning when the file is malformed.
+pub fn parse_settings(
+    lines: &[String],
+    keep_vortex_key: bool,
+    warn: &mut dyn FnMut(&str),
+) -> Option<Vec<ModLoadSetting>> {
+    use crate::ui_text;
+
+    let mut mods: Vec<ModLoadSetting> = Vec::new();
+    let mut current: Option<ModLoadSetting> = None;
+
+    let complete = |current: &ModLoadSetting| -> Option<String> {
+        if current.is_enabled.is_some() {
+            return None;
+        }
+
+        Some(ui_text::format_text(
+            "CustomLoadOrder",
+            "{0} settings are incomplete. 'Enabled' is required.",
+            &[current.mod_name.clone()],
+        ))
+    };
+
+    for line in lines {
+        let trimmed = line.trim();
+
+        if trimmed.is_empty() {
+            continue;
+        }
+
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            if let Some(current_mod) = &current {
+                if let Some(message) = complete(current_mod) {
+                    warn(&message);
+                    return None;
+                }
+
+                mods.push(current_mod.clone());
+            }
+
+            let name = trimmed
+                .trim_start_matches('[')
+                .trim_end_matches(']')
+                .to_owned();
+            current = Some(ModLoadSetting {
+                mod_name: name,
+                vk: None,
+                is_enabled: None,
+                priority: None,
+                is_external: false,
+                state_known: crate::load_order::default_state_known(),
+                mod_io_id: 0,
+                origin: None,
+            });
+
+            continue;
+        }
+
+        let parts: Vec<&str> = trimmed.split('=').collect();
+        let current_name = current.as_ref().map(|setting| setting.mod_name.clone());
+
+        if parts.len() != 2 || current.is_none() {
+            let message = ui_text::format_text(
+                "CustomLoadOrder",
+                "Unrecognized setting or value for mod {0},on line:\n\n{1}",
+                &[current_name.clone().unwrap_or_default(), line.to_owned()],
+            );
+            warn(&message);
+
+            return None;
+        }
+
+        let key = parts[0];
+        let value = parts[1];
+        let current_mod = current.as_mut().expect("checked above");
+
+        if key.eq_ignore_ascii_case("Priority") {
+            if value.trim().is_empty() {
+                current_mod.priority = None;
+
+                continue;
+            }
+
+            let parsed = value
+                .parse::<i32>()
+                .ok()
+                .filter(|priority| (0..=9999).contains(priority));
+            let priority = match parsed {
+                Some(priority) => priority,
+                None => {
+                    let message = ui_text::format_text(
+                        "CustomLoadOrder",
+                        "The priority for mod {0} isn't within the valid range of 0 to 9999:\n\n{1}",
+                        &[current_mod.mod_name.clone(), line.to_owned()],
+                    );
+                    warn(&message);
+
+                    return None;
+                }
+            };
+
+            current_mod.priority = Some(priority);
+        } else if key.eq_ignore_ascii_case("Enabled") {
+            if value != "0" && value != "1" {
+                let message = ui_text::format_text(
+                    "CustomLoadOrder",
+                    "The 'Enabled' setting for mod {0} isn't within the valid range of 0 or 1:\n\n{1}",
+                    &[current_name.clone().unwrap_or_default(), line.to_owned()],
+                );
+                warn(&message);
+
+                return None;
+            }
+
+            current_mod.is_enabled = Some(value == "1");
+        } else if !key.eq_ignore_ascii_case("VK") {
+            let message = ui_text::format_text(
+                "CustomLoadOrder",
+                "Unrecognized setting for mod {0},on line:\n\n{1}",
+                &[current_name.clone().unwrap_or_default(), line.to_owned()],
+            );
+            warn(&message);
+
+            return None;
+        } else if keep_vortex_key {
+            current_mod.vk = Some(value.to_owned());
+        }
+    }
+
+    if let Some(current_mod) = &current {
+        if let Some(message) = complete(current_mod) {
+            warn(&message);
+            return None;
+        }
+
+        mods.push(current_mod.clone());
+    }
+
+    Some(mods)
+}
