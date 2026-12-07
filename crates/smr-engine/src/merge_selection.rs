@@ -21,12 +21,17 @@ pub struct MergeSelectionSource {
     pub name: String,
     pub is_selected: bool,
     pub file_path: Option<String>,
+    /// The C# record carries the optional `FileHash` for inventory records.
+    pub hash: Option<crate::merge_inventory::InventoryFileHash>,
 }
 
 /// `MergeSelection`.
 #[derive(Debug, Clone, Default)]
 pub struct MergeSelection {
     pub relative_path: String,
+    /// The C# `MergeSelection.Category` is nullable; bundle-text selections
+    /// carry `Some(CategoryId::BundleText)`.
+    pub category: Option<crate::mod_file_categories::CategoryId>,
     pub conflict: Option<BlobConflictFile>,
     pub has_ordinary_merges: bool,
     pub vanilla_path: Option<String>,
@@ -309,6 +314,7 @@ mod tests {
             name: name.to_owned(),
             is_selected,
             file_path: file_path.map(str::to_owned),
+            hash: None,
         }
     }
 

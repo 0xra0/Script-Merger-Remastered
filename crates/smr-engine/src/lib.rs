@@ -39,6 +39,7 @@ pub mod declaration_catalog;
 pub mod disabled_script_recovery_scan;
 pub mod enum_conflict_analysis;
 pub mod file_hash;
+pub mod file_merger;
 pub mod game_paths;
 pub mod game_settings_location;
 pub mod ignored_conflict_store;

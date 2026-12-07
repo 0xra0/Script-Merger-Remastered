@@ -469,6 +469,7 @@ mod tests {
                     name: name.to_string(),
                     is_selected: true,
                     file_path: None,
+                    hash: None,
                 })
                 .collect(),
             ..MergeSelection::default()
@@ -596,11 +597,13 @@ mod tests {
                     name: "modA".to_owned(),
                     is_selected: true,
                     file_path: None,
+                    hash: None,
                 },
                 MergeSelectionSource {
                     name: "modB".to_owned(),
                     is_selected: true,
                     file_path: None,
+                    hash: None,
                 },
             ],
             ..MergeSelection::default()

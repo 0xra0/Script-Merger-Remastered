@@ -205,7 +205,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/Inspection/InspectorLaunchSnapshot.cs` | 195 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inventory/BundledXmlMergeAdoptionService.cs` | 306 | Not ported |
 | `src/WitcherScriptMerger.Engine/Inventory/FileHash.cs` | 86 | Ported in batch 074 (completed from the earlier WIP data-model commit); the IncludedMod record with scan-time scan state |
-| `src/WitcherScriptMerger.Engine/Inventory/FileMerger.cs` | 643 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/FileMerger.cs` | 643 | Ported in batch 091; flat text merges, bundle unpack/merge/pack pipeline and cleanup pruning |
 | `src/WitcherScriptMerger.Engine/Inventory/IMergePrompts.cs` | 21 | Ported in batch 081; FileMerger prompt trait with overwrite/continue confirmations and reports |
 | `src/WitcherScriptMerger.Engine/Inventory/Merge.cs` | 100 | Ported in batch 079; output-path resolution across script/XML/bundle/precompiled categories, staged-text checks and winning-load-order resolution with folder-rename detection |
 | `src/WitcherScriptMerger.Engine/Inventory/MergeInventory.cs` | 224 | Ported in batches 027–028, 079 and 087; XML projection/writer, source-reference lookup/rename, change tracking, output resolution and blocked-bundle-removal checks |
