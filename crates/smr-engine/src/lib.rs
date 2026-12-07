@@ -22,6 +22,7 @@ pub mod blob_merge_preflight;
 pub mod blob_merge_removal;
 pub mod blob_merge_store;
 pub mod blob_merge_transaction;
+pub mod blob_merge_validation;
 pub mod blob_merge_validation_log;
 pub mod blob_merge_workspace;
 pub mod blob_merging;

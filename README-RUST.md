@@ -83,6 +83,7 @@ as the behavior and output reference. See:
 - [`porting/batches/073.md`](porting/batches/073.md) — ignored-conflict persistence with fingerprints and permanent rules.
 - [`porting/batches/074.md`](porting/batches/074.md) — FileIndex data-model bookkeeping for the earlier WIP port.
 - [`porting/batches/075.md`](porting/batches/075.md) — the workspace load pipeline and the artifact cache.
+- [`porting/batches/076.md`](porting/batches/076.md) — merge-output validation with game-rejected loose syntax checks.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli

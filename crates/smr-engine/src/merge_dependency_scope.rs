@@ -23,6 +23,16 @@ struct ScopeNode {
     path_keys: HashSet<String>,
 }
 
+/// Free-function entry point matching the C# `MergeDependencyScope.Create`.
+pub fn create_scope(
+    modules: &[MergeModule],
+    vanilla: &[SourceFile],
+    selected: &HashSet<String>,
+    plan: Option<&MergePlan>,
+) -> Result<crate::merge_plan_cache::MergeDependencyScope, String> {
+    MergeDependencyScope::create(modules, vanilla, selected, plan)
+}
+
 impl MergeDependencyScope {
     /// Build the invalidation/dependency scope for a selected merge.
     ///

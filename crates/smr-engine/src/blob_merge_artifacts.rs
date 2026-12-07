@@ -68,6 +68,14 @@ where
     Ok(value)
 }
 
+/// Read a cached value without building one.
+pub fn read_cached<T>(kind: &str, identity: &str) -> Option<T>
+where
+    T: serde::Serialize + serde::de::DeserializeOwned + Clone,
+{
+    read(kind, identity)
+}
+
 fn read<T>(kind: &str, identity: &str) -> Option<T>
 where
     T: serde::de::DeserializeOwned,
@@ -82,6 +90,14 @@ where
         *guard.hits.entry(kind.to_owned()).or_insert(0) += 1;
     }
     Some(value)
+}
+
+/// Write a value to the artifact cache.
+pub fn write_cached<T>(kind: &str, identity: &str, value: &T)
+where
+    T: serde::Serialize + serde::de::DeserializeOwned + Clone,
+{
+    write(kind, identity, value)
 }
 
 fn write<T>(kind: &str, identity: &str, value: &T)

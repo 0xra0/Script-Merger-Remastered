@@ -1,11 +1,11 @@
 # Remaining C# to Rust port inventory
 
-This inventory is generated from the uploaded source archive. Eighty-four C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 152 C# files have not yet been ported.
+This inventory is generated from the uploaded source archive. One hundred and three C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 129 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 102
+**Ported source files:** 103
 **Partial source files:** 20
-**Not-yet-ported source files:** 130
+**Not-yet-ported source files:** 129
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -154,7 +154,7 @@ This inventory is generated from the uploaded source archive. Eighty-four C# fil
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeRemoval.cs` | 252 | Partial in batch 070; the guarded recipe reader, ownership graph, output-linked groups, removal scoping and output paths; the `Run` orchestration is pending `BlobMergeWorkspace.Load` and `BlobMergeWorkflow` |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeStore.cs` | 70 | Ported in batch 064; inventory/journal detection, storage locations, work directories and the preserved BlobMergeState readers |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeSymbolOutputs.cs` | 52 | Ported in batch 031; complete AST symbol-to-output indexing for classes, fields, nested defaults, functions and enums; differential validation pending |
-| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeValidation.cs` | 431 | Not ported |
+| `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeValidation.cs` | 431 | Ported in batch 076; output validation with duplicate/vanilla-enum/missing-parent detection, game-rejected loose syntax (V003–V006) and environment-cached compilation |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeValidationLog.cs` | 42 | Ported in batch 068; rotation-safe diagnostic log with size caps and UTC timestamps (local-offset rendering is a documented platform difference) |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeWorkflow.cs` | 434 | Not ported |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobMergeWorkspace.cs` | 993 | Ported in batches 064 and 075; source discovery, the full load pipeline (previous-merge adoption, moved-source reads, load ordering, blob and loose-script reading with parse-failure retention, parallel recovery with the artifact cache, retained adoptions and snapshot verification); workspace `Load` now feeds removal, preflight scanning and merge checks |
