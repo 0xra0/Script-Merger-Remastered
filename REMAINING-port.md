@@ -1,11 +1,11 @@
 # Remaining C# to Rust port inventory
 
-This inventory is generated from the uploaded source archive. One hundred and nineteen C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 113 C# files have not yet been ported.
+This inventory is generated from the uploaded source archive. One hundred and twenty-one C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 111 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 119
+**Ported source files:** 121
 **Partial source files:** 20
-**Not-yet-ported source files:** 113
+**Not-yet-ported source files:** 111
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -211,8 +211,8 @@ This inventory is generated from the uploaded source archive. One hundred and ni
 | `src/WitcherScriptMerger.Engine/Inventory/MergeInventory.cs` | 224 | Partial in batches 027–028; XML projection/writer, opaque BlobMergeState preservation, source-reference lookup/rename and collection-category change tracking; conflict resolution and bundle staging pending |
 | `src/WitcherScriptMerger.Engine/Inventory/MergeInventoryStore.cs` | 142 | Partial in batch 027–028; read-error preservation, recoverable temporary/backup XML save and xxHash32 missing-hash backfill; transaction-aware vanilla-baseline compaction pending |
 | `src/WitcherScriptMerger.Engine/Inventory/MergeOutputFolder.cs` | 112 | Ported in batch 079; prefixed-folder rename detection with path-absence confirmation, disabled-output lookup and safe output resolution |
-| `src/WitcherScriptMerger.Engine/Inventory/MergeProgressInfo.cs` | 132 | Not ported |
-| `src/WitcherScriptMerger.Engine/Inventory/MergeSelection.cs` | 100 | Not ported |
+| `src/WitcherScriptMerger.Engine/Inventory/MergeProgressInfo.cs` | 132 | Ported in batch 082; merge progress state with change updates and the phase message rendering |
+| `src/WitcherScriptMerger.Engine/Inventory/MergeSelection.cs` | 100 | Ported in batch 082; selection rows over the blob-conflict projection with mergeability, unavailable-source and managed-script checks |
 | `src/WitcherScriptMerger.Engine/Inventory/PathAbsence.cs` | 23 | Ported in batch 027; only definite not-found errors confirm absence |
 | `src/WitcherScriptMerger.Engine/Inventory/UnregisteredMergeOutputs.cs` | 197 | Partial in batch 027; safe non-destructive output discovery; transactional removal, bundle metadata rebuild and rollback pending |
 | `src/WitcherScriptMerger.Engine/LoadOrder/CustomLoadOrder.cs` | 1,243 | Partial in batch 051; XML winner policy, pairwise equipment-variant resolution and XML source comparison; settings persistence, refresh/watchers, Mod.io discovery, general load-order operations and precompiled winner resolution remain pending |

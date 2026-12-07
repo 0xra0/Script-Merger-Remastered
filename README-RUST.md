@@ -89,6 +89,7 @@ as the behavior and output reference. See:
 - [`porting/batches/079.md`](porting/batches/079.md) — inventory merge outputs, rename detection and conflict resolution.
 - [`porting/batches/080.md`](porting/batches/080.md) — conflict search, prepared-conflict filtering and scan-cache clearing.
 - [`porting/batches/081.md`](porting/batches/081.md) — merge session state and the workflow host contracts.
+- [`porting/batches/082.md`](porting/batches/082.md) — merge selection rows and merge progress reporting.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli

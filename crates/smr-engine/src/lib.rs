@@ -50,6 +50,7 @@ pub mod merge_plan;
 pub mod merge_plan_cache;
 pub mod merge_plan_persistence;
 pub mod merge_planner;
+pub mod merge_selection;
 pub mod mod_file;
 pub mod mod_file_categories;
 pub mod mod_file_conflict_analysis;
