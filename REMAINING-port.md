@@ -214,7 +214,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/Inventory/MergeProgressInfo.cs` | 132 | Ported in batch 082; merge progress state with change updates and the phase message rendering |
 | `src/WitcherScriptMerger.Engine/Inventory/MergeSelection.cs` | 100 | Ported in batch 082; selection rows over the blob-conflict projection with mergeability, unavailable-source and managed-script checks |
 | `src/WitcherScriptMerger.Engine/Inventory/PathAbsence.cs` | 23 | Ported in batch 027; only definite not-found errors confirm absence |
-| `src/WitcherScriptMerger.Engine/Inventory/UnregisteredMergeOutputs.cs` | 197 | Partial in batch 027; safe non-destructive output discovery; transactional removal, bundle metadata rebuild and rollback pending |
+| `src/WitcherScriptMerger.Engine/Inventory/UnregisteredMergeOutputs.cs` | 197 | Ported in batches 027 and 090; removal with metadata rebuild, disabled-original restore and rollback |
 | `src/WitcherScriptMerger.Engine/LoadOrder/CustomLoadOrder.cs` | 1,243 | Partial in batch 051; XML winner policy, pairwise equipment-variant resolution and XML source comparison; settings persistence, refresh/watchers, Mod.io discovery, general load-order operations and precompiled winner resolution remain pending |
 | `src/WitcherScriptMerger.Engine/LoadOrder/LoadOrderComparer.cs` | 85 | Ported in batch 072; runtime groups, priority and alphabetical comparison with the Mod.io marker |
 | `src/WitcherScriptMerger.Engine/LoadOrder/ModLoadSetting.cs` | 37 | Ported in batch 072; the canonical setting record with the Vortex VK value, unknown-state handling and localized summary |
@@ -253,7 +253,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/Workflows/IMergeWorkflowHost.cs` | 33 | Ported in batch 081; workflow-host trait with prompts, progress reporting and blob removal |
 | `src/WitcherScriptMerger.Engine/Workflows/MergeDeletionService.cs` | 257 | Ported in batch 087; blob-first deletion with restored-merge pickup, blocked-bundle handling, repack requests and edited-output backups |
 | `src/WitcherScriptMerger.Engine/Workflows/MergeReconcileResult.cs` | 13 | Ported in batch 081; kept/linked/deleted/pruned merge collections with the inventory-changed flag |
-| `src/WitcherScriptMerger.Engine/Workflows/MergeReconciler.cs` | 833 | Not ported |
+| `src/WitcherScriptMerger.Engine/Workflows/MergeReconciler.cs` | 833 | Ported in batch 090; restart passes, prune/source checks, blob-merge removal, lifecycle refresh and unregistered-output cleanup |
 | `src/WitcherScriptMerger.Engine/Workflows/MergeSession.cs` | 68 | Ported in batch 081; session state with inventory load/save, scan currency and managed-blob-state detection |
 | `src/WitcherScriptMerger.Engine/Workflows/ModFolderRenameService.cs` | 257 | Ported in batch 088; rename with validation, case-only temp rename and full rollback |
 | `src/WitcherScriptMerger.Engine/Workflows/ScriptMergeService.cs` | 215 | Ported in batch 088; plan, write refusals, prepare, apply and finish |
