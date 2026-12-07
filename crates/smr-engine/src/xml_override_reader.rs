@@ -449,7 +449,7 @@ fn collect_descendants<'a>(node: &'a XmlNode, result: &mut Vec<&'a XmlNode>) {
     }
 }
 
-fn decode_xml(bytes: &[u8]) -> Result<String, XmlOverrideReadError> {
+pub fn decode_xml(bytes: &[u8]) -> Result<String, XmlOverrideReadError> {
     let (text, encoding, had_bom) = if bytes.starts_with(&[0xef, 0xbb, 0xbf]) {
         (
             std::str::from_utf8(&bytes[3..])

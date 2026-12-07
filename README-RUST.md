@@ -99,6 +99,7 @@ as the behavior and output reference. See:
 - [`porting/batches/089.md`](porting/batches/089.md) — blob-merge preflight scan orchestrator with reuse, refresh and persisted scopes.
 - [`porting/batches/090.md`](porting/batches/090.md) — merge reconciler passes and unregistered-output removal.
 - [`porting/batches/091.md`](porting/batches/091.md) — ordinary text-file merge and bundle repacking.
+- [`porting/batches/092.md`](porting/batches/092.md) — XML coverage analysis with keyed child matching.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli

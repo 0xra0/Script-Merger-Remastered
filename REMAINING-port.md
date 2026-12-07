@@ -174,7 +174,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/FileIndex/Categories.cs` | 74 | Ported in batch 044; semantic-build category instances, order indices, localization fallbacks, support/bundled flags and DLC runtime-order identity |
 | `src/WitcherScriptMerger.Engine/FileIndex/ConflictScanProgress.cs` | 3 | Not ported |
 | `src/WitcherScriptMerger.Engine/FileIndex/EnumConflictAnalysis.cs` | 80 | Ported in batch 043; baseline-aware automatic enum values, compiled-source filtering, same-number/different-name collision detection, disabled-setting rules and sorted conflict reports; differential validation pending |
-| `src/WitcherScriptMerger.Engine/FileIndex/GameplayItemXml.cs` | 242 | Partial in batch 052; repeated `stackable` attribute detection/first-value retention on the exact `redxml/definitions/items/item` path; full scanner recovery validation and all original encoding cases pending |
+| `src/WitcherScriptMerger.Engine/FileIndex/GameplayItemXml.cs` | 242 | Ported in batches 052 and 092; the repeated-`stackable` retention scan with encoding validation |
 | `src/WitcherScriptMerger.Engine/FileIndex/ModFile.cs` | 463 | Partial in batches 045–048; extension and precompiled-symbol path classification, mod-name extraction, category selection, source/vanilla file resolution, bundle ownership, load-order-aware conflict aggregation, non-XML semantic descriptions and precompiled conflict reports; XML override tooltips, ToString and live scanner integration pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/ModFileCategory.cs` | 35 | Ported in batch 044; category metadata, custom category construction, dynamic localization callback accessors and display formatting |
 | `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.ScopedMembers.cs` | 66 | Ported in batch 037; same-mod, indexed, unique and inherited field-type resolution with ambiguity rejection; differential validation pending |
@@ -259,8 +259,8 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/Workflows/ScriptMergeService.cs` | 215 | Ported in batch 088; plan, write refusals, prepare, apply and finish |
 | `src/WitcherScriptMerger.Engine/XmlCoverage/BundledXmlMergeVerificationModels.cs` | 265 | Not ported |
 | `src/WitcherScriptMerger.Engine/XmlCoverage/BundledXmlMergeVerificationService.cs` | 409 | Not ported |
-| `src/WitcherScriptMerger.Engine/XmlCoverage/XmlCoverageAnalyzer.cs` | 971 | Not ported |
-| `src/WitcherScriptMerger.Engine/XmlCoverage/XmlCoverageModels.cs` | 101 | Not ported |
+| `src/WitcherScriptMerger.Engine/XmlCoverage/XmlCoverageAnalyzer.cs` | 971 | Ported in batch 092; keyed/ordered child comparison, canonicalization and secure loading |
+| `src/WitcherScriptMerger.Engine/XmlCoverage/XmlCoverageModels.cs` | 101 | Ported in batch 092; statuses, findings and combined results |
 
 | `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.cs` | 1200 | Not ported |
 | `src/WitcherScriptMerger.Engine/FileIndex/XmlOverrideConflictAnalyzer.cs` | 1023 | Partial in batches 049, 051–056; XML override contracts, resource parsing, mounted-DLC/context projection, parameter/tag canonicalization, equipment-rule extraction, per-mod declaration aggregation, cross-mod conflict-row analysis, XML tooltip/priority formatting and bundle-to-XML dispatch; POTATO70 bundle reading/extraction is ported, while complete NFKC/legacy-encoding support and live scanner integration remain pending |
