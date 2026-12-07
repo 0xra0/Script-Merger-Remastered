@@ -1176,3 +1176,643 @@ mod tests {
         let _ = fs::remove_dir_all(root);
     }
 }
+
+// ---------------------------------------------------------------------------
+// Static helper fingerprints ported from BlobMergeCheckCache.cs (batches 031+
+// and 077). These mirror the C# JSON serializations byte for byte where the
+// payload shapes are compatible.
+// ---------------------------------------------------------------------------
+
+/// `BlobMergeCheckCache.SourceIdentity`.
+pub fn source_identity(source: &crate::blob_merge_workspace::BlobMergeSource) -> String {
+    let mut blobs = source.blobs.clone();
+    blobs.sort_by_key(|path| path.to_ascii_lowercase());
+    serde_json::to_string(&serde_json::json!({
+        "Name": source.name,
+        "Directory": source.directory,
+        "IsModIo": source.is_mod_io,
+        "ExistingLooseMerge": source.is_existing_loose_merge,
+        "StateKnown": source.state_known,
+        "Blobs": blobs,
+    }))
+    .unwrap_or_default()
+}
+
+/// `BlobMergeCheckCache.PlacementFingerprint`.
+pub fn placement_fingerprint(
+    sources: &[crate::blob_merge_workspace::BlobMergeSource],
+    settings: &[crate::load_order::ModLoadSetting],
+) -> String {
+    let mut names: Vec<String> = sources
+        .iter()
+        .filter(|source| !source.is_mod_io)
+        .map(|source| source.name.clone())
+        .chain(settings.iter().map(|setting| setting.mod_name.clone()))
+        .collect();
+    names.sort();
+    names.dedup();
+    names.sort_by_key(|name| name.to_ascii_lowercase());
+    serde_json::to_string(&names).unwrap_or_default()
+}
+
+/// `BlobMergeCheckCache.ActivePaths`.
+pub fn active_paths(source: &crate::blob_merge_workspace::BlobMergeSource) -> Vec<String> {
+    if !source.blobs.is_empty() {
+        let mut blobs = source.blobs.clone();
+        blobs.sort_by_key(|path| path.to_ascii_lowercase());
+        return blobs;
+    }
+    script_paths(&Path::new(&source.directory).join("content").join("scripts"))
+}
+
+/// `BlobMergeCheckCache.ScriptPaths`.
+pub fn script_paths(content: &Path) -> Vec<String> {
+    let mut result: Vec<String> = Vec::new();
+    if !content.is_dir() {
+        return result;
+    }
+    collect_script_paths(content, &mut result);
+    result.sort_by_key(|path| path.to_ascii_lowercase());
+    result
+}
+
+fn collect_script_paths(directory: &Path, result: &mut Vec<String>) {
+    let entries = match fs::read_dir(directory) {
+        Ok(entries) => entries,
+        Err(_) => return,
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_script_paths(&path, result);
+        } else if path.to_string_lossy().to_ascii_lowercase().ends_with(".ws")
+            || path
+                .file_name()
+                .is_some_and(|name| name.eq_ignore_ascii_case("precompiled.rsblob"))
+        {
+            result.push(path.to_string_lossy().into_owned());
+        }
+    }
+}
+
+/// `BlobMergeCheckCache.Matches` for a saved source observation.
+pub fn matches_saved_source(
+    before: &SavedBlobMergeSource,
+    source: &crate::blob_merge_workspace::BlobMergeSource,
+) -> bool {
+    if before.identity != source_identity(source)
+        || !same_strings_ignore_case(&before.paths, &active_paths(source))
+    {
+        return false;
+    }
+    verify_inputs(&before.inputs).is_ok()
+}
+
+fn same_strings_ignore_case(left: &[String], right: &[String]) -> bool {
+    left.len() == right.len()
+        && left
+            .iter()
+            .zip(right.iter())
+            .all(|(a, b)| a.eq_ignore_ascii_case(b))
+}
+
+/// `BlobMergeCheckCache.ReadInventory`: a missing file yields an empty
+/// inventory and a malformed file yields the default snapshot.
+pub fn read_inventory(path: &str) -> crate::merge_inventory::MergeInventorySnapshot {
+    match fs::read(path) {
+        Ok(bytes) => {
+            crate::merge_inventory::MergeInventorySnapshot::from_xml(&bytes).unwrap_or_default()
+        }
+        Err(_) => crate::merge_inventory::MergeInventorySnapshot::default(),
+    }
+}
+
+/// `BlobMergeCheckCache.ManagedInventoryFingerprint`.
+pub fn managed_inventory_fingerprint(
+    inventory: &crate::merge_inventory::MergeInventorySnapshot,
+) -> String {
+    inventory_hash(inventory, |merge| merge.is_blob_merge(), true)
+}
+
+/// `BlobMergeCheckCache.InventoryFingerprint`.
+pub fn inventory_fingerprint(
+    inventory: &crate::merge_inventory::MergeInventorySnapshot,
+    scope: &MergeDependencyScope,
+    outputs: &[String],
+    mods: &str,
+) -> String {
+    let mut paths: HashSet<String> = scope
+        .paths
+        .iter()
+        .chain(scope.files.iter().map(|file| &file.path))
+        .map(|path| path.replace('\\', "/"))
+        .map(|path| path.to_ascii_lowercase())
+        .collect();
+    for output in outputs {
+        paths.insert(output.to_ascii_lowercase());
+    }
+
+    inventory_hash(
+        inventory,
+        |merge: &crate::merge_inventory::InventoryMerge| {
+            if merge.kind() != crate::merge_inventory::InventoryMergeKind::Script {
+                return false;
+            }
+            if paths.contains(&merge.relative_path.replace('\\', "/").to_ascii_lowercase()) {
+                return true;
+            }
+            let managed = Path::new(mods)
+                .join(&merge.merged_mod_name)
+                .join("content")
+                .join("scripts")
+                .join(&merge.relative_path)
+                .to_string_lossy()
+                .replace('\\', "/")
+                .to_ascii_lowercase();
+            paths.contains(&managed)
+        },
+        false,
+    )
+}
+
+/// `BlobMergeCheckCache.InventoryHash`.
+fn inventory_hash(
+    inventory: &crate::merge_inventory::MergeInventorySnapshot,
+    include: impl Fn(&crate::merge_inventory::InventoryMerge) -> bool,
+    managed: bool,
+) -> String {
+    let mut merges: Vec<crate::merge_inventory::InventoryMerge> = inventory
+        .merges
+        .iter()
+        .filter(|merge| include(merge))
+        .cloned()
+        .collect();
+    merges.sort_by(|left, right| {
+        left.merged_mod_name
+            .to_ascii_lowercase()
+            .cmp(&right.merged_mod_name.to_ascii_lowercase())
+            .then_with(|| {
+                left.relative_path
+                    .to_ascii_lowercase()
+                    .cmp(&right.relative_path.to_ascii_lowercase())
+            })
+    });
+
+    let subset = crate::merge_inventory::MergeInventorySnapshot {
+        merges,
+        load_error: None,
+        blob_merge_state_present: managed && inventory.blob_merge_state_present,
+        blob_merge_state_xml: if managed {
+            inventory.blob_merge_state_xml.clone()
+        } else {
+            None
+        },
+        root_xmlns: Vec::new(),
+        change_flags: Default::default(),
+    };
+    subset
+        .to_xml()
+        .map(|bytes| hash_bytes(&bytes))
+        .unwrap_or_default()
+}
+
+/// `BlobMergeCheckCache.ScopeSources`.
+pub fn scope_sources(
+    sources: &[crate::blob_merge_workspace::BlobMergeSource],
+    snapshot: &[MergeInputFile],
+    scope: &MergeDependencyScope,
+) -> BTreeMap<String, SavedBlobMergeSource> {
+    let mut result = BTreeMap::new();
+    for source in sources {
+        if !scope
+            .mods
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(&source.name))
+        {
+            continue;
+        }
+
+        let scripts_root = Path::new(&source.directory).join("content").join("scripts");
+        let directory_prefix = format!(
+            "{}/",
+            source
+                .directory
+                .trim_end_matches('/')
+                .trim_end_matches('\\')
+                .replace('\\', "/")
+        );
+        let observed: Vec<&MergeInputFile> = snapshot
+            .iter()
+            .filter(|input| {
+                input
+                    .path
+                    .replace('\\', "/")
+                    .to_ascii_lowercase()
+                    .starts_with(&directory_prefix.to_ascii_lowercase())
+            })
+            .collect();
+
+        let blobs: Vec<MergeInputFile> = observed
+            .iter()
+            .filter(|input| input.path.to_ascii_lowercase().ends_with(".rsblob"))
+            .map(|input| (*input).clone())
+            .collect();
+
+        let inputs = if !blobs.is_empty() {
+            blobs
+        } else {
+            observed
+                .iter()
+                .filter(|input| {
+                    let path = input.path.replace('\\', "/");
+                    path.to_ascii_lowercase().starts_with(
+                        &scripts_root
+                            .to_string_lossy()
+                            .replace('\\', "/")
+                            .to_ascii_lowercase(),
+                    ) && scope.files.iter().any(|file| {
+                        file.mod_name.eq_ignore_ascii_case(&source.name)
+                            && file
+                                .path
+                                .eq_ignore_ascii_case(&relative_from(&path, &scripts_root))
+                    })
+                })
+                .map(|input| (*input).clone())
+                .collect()
+        };
+
+        let paths = inputs.iter().map(|input| input.path.clone()).collect();
+        result.insert(
+            source.name.clone(),
+            SavedBlobMergeSource {
+                identity: source_identity(source),
+                inputs,
+                paths,
+            },
+        );
+    }
+    result
+}
+
+fn relative_from(path: &str, root: &Path) -> String {
+    let root_text = root.to_string_lossy().replace('\\', "/");
+    let normalized = path.replace('\\', "/");
+    if normalized.len() > root_text.len()
+        && normalized
+            .to_ascii_lowercase()
+            .starts_with(&root_text.to_ascii_lowercase())
+    {
+        normalized[root_text.len()..]
+            .trim_start_matches('/')
+            .to_owned()
+    } else {
+        normalized.clone()
+    }
+}
+
+/// `BlobMergeCheckCache.Inspect`: look for both declarations and name
+/// references in changed files. Either can affect an existing plan.
+pub fn inspect_source(
+    source: &crate::blob_merge_workspace::BlobMergeSource,
+    paths: &[String],
+) -> Option<(Vec<String>, Vec<String>, Vec<String>)> {
+    let mut items: Vec<wscompiler_core::ast::Item> = Vec::new();
+    let mut mentioned: HashSet<String> = HashSet::new();
+
+    for path in paths {
+        let data = match fs::read(path) {
+            Ok(data) => data,
+            Err(_) => return None,
+        };
+
+        if !source.blobs.is_empty() {
+            let reference = match wscompiler_core::blob_references::read_bytes(&data, path.clone())
+            {
+                Ok(reference) => reference,
+                Err(_) => return None,
+            };
+            items.extend(reference.items);
+
+            let blob = wscompiler_core::ScriptBlob::from_bytes(&data, path.clone()).ok()?;
+            for symbol in blob.names.iter().chain(
+                wscompiler_core::blob_references::linked_symbols_bytes(&data, path.clone())
+                    .iter()
+                    .flatten(),
+            ) {
+                for word in identifier_words(symbol) {
+                    mentioned.insert(word);
+                }
+            }
+        } else {
+            let text = wscompiler_core::text_decoding::decode(&data);
+            match wscompiler_core::parser::Parser::parse_source(&text, true) {
+                Ok(parsed) => items.extend(parsed),
+                Err(_) => return None,
+            }
+            if let Ok(tokens) = wscompiler_core::lexer::tokenize(&text, true) {
+                for token in tokens {
+                    if token.kind == wscompiler_core::lexer::TokKind::Ident {
+                        mentioned.insert(token.text);
+                    }
+                }
+            }
+        }
+    }
+
+    let relative = if source.blobs.is_empty() {
+        paths
+            .iter()
+            .map(|path| {
+                relative_from(
+                    &path.replace('\\', "/"),
+                    &Path::new(&source.directory).join("content").join("scripts"),
+                )
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+
+    Some((
+        crate::merge_plan_cache::MergeDependencyScope::declared_names(items.iter()),
+        mentioned.into_iter().collect(),
+        relative,
+    ))
+}
+
+/// The C# `Regex.Matches(symbol, "[\p{L}_][\p{L}\p{N}_]*")` scan.
+fn identifier_words(symbol: &str) -> Vec<String> {
+    let chars: Vec<char> = symbol.chars().collect();
+    let mut result = Vec::new();
+    let mut index = 0;
+    while index < chars.len() {
+        let starts = chars[index].is_alphabetic() || chars[index] == '_';
+        if starts {
+            let start = index;
+            index += 1;
+            while index < chars.len() && (chars[index].is_alphanumeric() || chars[index] == '_') {
+                index += 1;
+            }
+            result.push(chars[start..index].iter().collect());
+        } else {
+            index += 1;
+        }
+    }
+    result
+}
+
+#[cfg(test)]
+mod helper_tests {
+    use super::*;
+    use crate::blob_merge_preflight::{scope_fingerprint, settings_fingerprint};
+    use crate::blob_merge_workspace::BlobMergeSource;
+    use crate::load_order::ModLoadSetting;
+
+    fn unique_root(tag: &str) -> PathBuf {
+        static COUNTER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "smr-checkcache-{}-{}-{}",
+            tag,
+            std::process::id(),
+            COUNTER.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+        ));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    fn source(name: &str, directory: &str, blobs: &[&str]) -> BlobMergeSource {
+        BlobMergeSource {
+            name: name.to_owned(),
+            directory: directory.to_owned(),
+            is_mod_io: false,
+            blobs: blobs.iter().map(|path| path.to_string()).collect(),
+            is_existing_loose_merge: false,
+            state_known: true,
+        }
+    }
+
+    #[test]
+    fn settings_fingerprints_are_ordered_and_scoped() {
+        let first = ModLoadSetting {
+            mod_name: "modA".to_owned(),
+            priority: Some(1),
+            is_enabled: Some(true),
+            is_external: false,
+            state_known: true,
+            vk: None,
+            origin: None,
+            mod_io_id: 0,
+        };
+        let second = ModLoadSetting {
+            mod_name: "modB".to_owned(),
+            priority: Some(2),
+            is_enabled: Some(false),
+            is_external: false,
+            state_known: true,
+            vk: None,
+            origin: None,
+            mod_io_id: 0,
+        };
+
+        let forward = settings_fingerprint(&[first.clone(), second.clone()], true);
+        let backward = settings_fingerprint(&[second.clone(), first.clone()], true);
+        assert_eq!(forward, backward);
+        assert!(forward.ends_with("True"));
+        assert_ne!(
+            forward,
+            settings_fingerprint(&[first.clone(), second.clone()], false)
+        );
+
+        let scoped = scope_fingerprint(&[first, second], &["modA".to_owned()], true);
+        assert!(scoped.contains("modA"));
+        assert!(!scoped.contains("modB"));
+    }
+
+    #[test]
+    fn source_identity_orders_blobs_and_reacts_to_changes() {
+        let base = source(
+            "modX",
+            "/mods/modX",
+            &["/mods/modX/b.rsblob", "/mods/modX/a.rsblob"],
+        );
+        let reordered = source(
+            "modX",
+            "/mods/modX",
+            &["/mods/modX/a.rsblob", "/mods/modX/b.rsblob"],
+        );
+        assert_eq!(source_identity(&base), source_identity(&reordered));
+
+        let changed = source("modX", "/mods/modX", &["/mods/modX/a.rsblob"]);
+        assert_ne!(source_identity(&base), source_identity(&changed));
+
+        let mut disabled = source("modX", "/mods/modX", &["/mods/modX/a.rsblob"]);
+        disabled.state_known = false;
+        assert_ne!(source_identity(&base), source_identity(&disabled));
+    }
+
+    #[test]
+    fn inventory_fingerprints_react_to_relevant_merges() {
+        let mut inventory = crate::merge_inventory::MergeInventorySnapshot::default();
+        inventory
+            .merges
+            .push(crate::merge_inventory::InventoryMerge {
+                relative_path: "game/actor.ws".to_owned(),
+                bundle_name: None,
+                merged_mod_name: "mod0000_MergedScripts".to_owned(),
+                blob_merge_id: None,
+                mods: Vec::new(),
+            });
+        inventory
+            .merges
+            .push(crate::merge_inventory::InventoryMerge {
+                relative_path: "game/other.ws".to_owned(),
+                bundle_name: None,
+                merged_mod_name: "mod0000_MergedScripts".to_owned(),
+                blob_merge_id: None,
+                mods: Vec::new(),
+            });
+
+        let scope = MergeDependencyScope {
+            mods: vec!["mod0000_MergedScripts".to_owned()],
+            changed_names: Vec::new(),
+            overlap_names: Vec::new(),
+            used_names: Vec::new(),
+            paths: vec!["game/actor.ws".to_owned()],
+            files: Vec::new(),
+            defined_symbols: None,
+            used_symbols: None,
+        };
+        let with_actor = inventory_fingerprint(&inventory, &scope, &[], "/mods");
+        let without = inventory_fingerprint(
+            &crate::merge_inventory::MergeInventorySnapshot::default(),
+            &scope,
+            &[],
+            "/mods",
+        );
+        assert_ne!(with_actor, without);
+
+        // The other script merge is outside the scope and does not change the hash.
+        let narrow = MergeDependencyScope {
+            paths: Vec::new(),
+            ..scope.clone()
+        };
+        assert_ne!(
+            inventory_fingerprint(&inventory, &narrow, &[], "/mods"),
+            with_actor
+        );
+
+        // Managed fingerprints only include blob merges.
+        assert_eq!(
+            managed_inventory_fingerprint(&inventory),
+            managed_inventory_fingerprint(
+                &crate::merge_inventory::MergeInventorySnapshot::default()
+            )
+        );
+    }
+
+    #[test]
+    fn scope_sources_prefers_blobs_and_matches_scope_files() {
+        let root = unique_root("sources");
+        let directory = root.join("modY");
+        let scripts = directory.join("content").join("scripts");
+        fs::create_dir_all(&scripts).unwrap();
+        fs::write(scripts.join("file.ws"), b"class Y {}").unwrap();
+
+        let loose = source("modY", &directory.to_string_lossy(), &[]);
+        let mut scope = MergeDependencyScope {
+            mods: vec!["modY".to_owned()],
+            changed_names: Vec::new(),
+            overlap_names: Vec::new(),
+            used_names: Vec::new(),
+            paths: Vec::new(),
+            files: vec![MergeSourceFile {
+                mod_name: "modY".to_owned(),
+                path: "file.ws".to_owned(),
+            }],
+            defined_symbols: None,
+            used_symbols: None,
+        };
+        let inputs = vec![MergeInputFile::new(
+            scripts.join("file.ws").to_string_lossy(),
+            "hash",
+        )];
+        let sources = scope_sources(&[loose], &inputs, &scope);
+        assert_eq!(sources.len(), 1);
+        assert_eq!(sources["modY"].inputs.len(), 1);
+
+        // A file outside the scope's file list is not observed.
+        scope.files.clear();
+        let empty = scope_sources(
+            &[source("modY", &directory.to_string_lossy(), &[])],
+            &inputs,
+            &scope,
+        );
+        assert_eq!(empty["modY"].inputs.len(), 0);
+
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn inspect_source_reports_declarations_and_mentions() {
+        let root = unique_root("inspect");
+        let directory = root.join("modZ");
+        let scripts = directory.join("content").join("scripts");
+        fs::create_dir_all(&scripts).unwrap();
+        fs::write(scripts.join("file.ws"), b"class Zed extends CObject {}").unwrap();
+
+        let declared = inspect_source(
+            &source("modZ", &directory.to_string_lossy(), &[]),
+            &[scripts.join("file.ws").to_string_lossy().into_owned()],
+        )
+        .unwrap();
+        assert!(declared.0.iter().any(|name| name.contains("Zed")));
+        assert!(declared.2.iter().any(|path| path == "file.ws"));
+
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn script_paths_finds_scripts_and_precompiled_blobs() {
+        let root = unique_root("paths");
+        let content = root.join("content");
+        fs::create_dir_all(&content).unwrap();
+        fs::write(content.join("a.ws"), b"").unwrap();
+        fs::create_dir_all(content.join("nested")).unwrap();
+        fs::write(content.join("nested").join("precompiled.rsblob"), b"").unwrap();
+        fs::write(content.join("ignored.txt"), b"").unwrap();
+
+        let paths = script_paths(&content);
+        assert_eq!(paths.len(), 2);
+        assert!(paths.iter().any(|path| path.ends_with("a.ws")));
+        assert!(paths
+            .iter()
+            .any(|path| path.ends_with("precompiled.rsblob")));
+
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn matches_saved_source_verifies_inputs() {
+        let root = unique_root("match");
+        let blob = root.join("a.rsblob");
+        fs::write(&blob, b"blob").unwrap();
+
+        let active = source("modW", &root.to_string_lossy(), &[blob.to_str().unwrap()]);
+        let saved = SavedBlobMergeSource {
+            identity: source_identity(&active),
+            inputs: vec![MergeInputFile::new(
+                blob.to_string_lossy(),
+                crate::merge_build::hash_file(&blob).unwrap(),
+            )],
+            paths: active_paths(&active),
+        };
+        assert!(matches_saved_source(&saved, &active));
+
+        // A changed identity or altered input hash invalidates the observation.
+        fs::write(&blob, b"changed").unwrap();
+        assert!(!matches_saved_source(&saved, &active));
+
+        fs::remove_dir_all(&root).unwrap();
+    }
+}

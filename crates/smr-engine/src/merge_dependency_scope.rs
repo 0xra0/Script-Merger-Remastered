@@ -646,3 +646,16 @@ mod tests {
             .contains(&"function:CActor.Run".to_owned()));
     }
 }
+
+/// `BlobMergePlanCache.Dependencies`: the dependency scope for a prepared
+/// plan. The C# memoizes per plan object through a `ConditionalWeakTable`;
+/// the Rust engine recomputes the scope because plan identity is not
+/// pointer-stable across deserialization (a documented platform difference
+/// that cannot change results).
+pub fn plan_dependencies(
+    loaded: &crate::loaded_blob_merge::LoadedBlobMerge,
+    plan: &crate::merge_plan::MergePlan,
+    selected: &HashSet<String>,
+) -> Result<crate::merge_plan_cache::MergeDependencyScope, String> {
+    MergeDependencyScope::create(&loaded.modules, &loaded.vanilla, selected, Some(plan))
+}

@@ -1104,3 +1104,48 @@ mod tests {
         assert!(symbol_outputs(&plan).is_err());
     }
 }
+
+/// `BlobMergePreflight.SettingsFingerprint`: the C# JSON projection of the
+/// settings ordered by mod name plus the validity flag.
+pub fn settings_fingerprint(settings: &[crate::load_order::ModLoadSetting], valid: bool) -> String {
+    let mut ordered: Vec<&crate::load_order::ModLoadSetting> = settings.iter().collect();
+    ordered.sort_by(|left, right| {
+        left.mod_name
+            .to_ascii_lowercase()
+            .cmp(&right.mod_name.to_ascii_lowercase())
+    });
+    let entries: Vec<serde_json::Value> = ordered
+        .iter()
+        .map(|setting| {
+            serde_json::json!({
+                "ModName": setting.mod_name,
+                "Priority": setting.priority,
+                "IsEnabled": setting.is_enabled,
+                "IsExternal": setting.is_external,
+                "StateKnown": setting.state_known,
+            })
+        })
+        .collect();
+    format!(
+        "{}{}",
+        serde_json::to_string(&entries).unwrap_or_default(),
+        if valid { "True" } else { "False" }
+    )
+}
+
+/// `BlobMergeCheckCache.ScopeFingerprint`: hash only the settings this
+/// selection uses so unrelated priority edits do not force a recheck.
+pub fn scope_fingerprint(
+    settings: &[crate::load_order::ModLoadSetting],
+    names: &[String],
+    valid: bool,
+) -> String {
+    let selected: std::collections::HashSet<String> =
+        names.iter().map(|name| name.to_ascii_lowercase()).collect();
+    let used: Vec<crate::load_order::ModLoadSetting> = settings
+        .iter()
+        .filter(|setting| selected.contains(&setting.mod_name.to_ascii_lowercase()))
+        .cloned()
+        .collect();
+    settings_fingerprint(&used, valid)
+}
