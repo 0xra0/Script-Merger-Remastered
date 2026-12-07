@@ -121,7 +121,9 @@ impl eframe::App for SmrApp {
             Page::Overview => self.show_overview(ui),
             Page::Mods => self.mods.show(ui, &mut self.scan, self.settings.as_ref()),
             Page::Conflicts => self.conflicts.show(ui, &self.scan),
-            Page::BlobMerges => self.blob_merges.show(ui, &mut self.scan),
+            Page::BlobMerges => self
+                .blob_merges
+                .show(ui, &mut self.scan, self.settings.as_ref()),
             Page::Compiler => self.compiler.show(ui, context),
             Page::Tools => self.tools.show(ui, self.settings.as_ref()),
             Page::Settings => self.settings_screen.show(ui, &mut self.settings),

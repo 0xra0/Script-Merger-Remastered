@@ -551,3 +551,13 @@ mod tests {
         std::fs::remove_dir_all(&root).unwrap();
     }
 }
+
+impl crate::workflow_contracts::EngineSettings for AppSettings {
+    fn get(&self, key: &str) -> Option<String> {
+        if self.contains_key(key) {
+            Some(self.get(key))
+        } else {
+            None
+        }
+    }
+}

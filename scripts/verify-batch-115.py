@@ -30,7 +30,7 @@ for contract in (
     if contract not in screen:
         raise SystemExit(f"FAIL: blob_merges_screen.rs is missing {contract!r}")
 
-if "Page::BlobMerges => self.blob_merges.show(ui" not in main:
+if not re.search(r"Page::BlobMerges\s*=>\s*self\s*\n?\s*\.blob_merges\s*\n?\s*\.show\(ui", main):
     raise SystemExit("FAIL: main.rs does not route the BlobMerges page to the screen")
 if 'Page::BlobMerges => self.show_not_yet_ported' in main:
     raise SystemExit("FAIL: the BlobMerges page still shows the placeholder")

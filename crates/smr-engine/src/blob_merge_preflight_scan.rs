@@ -966,6 +966,28 @@ fn persist(scan: &mut BlobMergePreflightScan) {
 }
 
 impl BlobMergePreflightScan {
+    /// The source list the scan was built from (`prepare_execution` compares
+    /// against it, so the shell passes this back unchanged).
+    pub fn sources(&self) -> &[BlobMergeSource] {
+        &self.source_inputs
+    }
+
+    /// The load-order settings the scan captured.
+    pub fn current_settings(&self) -> &[ModLoadSetting] {
+        &self.settings
+    }
+
+    /// The merge-inventory path the scan used; the workflow writes its state
+    /// beside it.
+    pub fn inventory_path(&self) -> &str {
+        &self.inventory_path
+    }
+
+    /// The merged-mod folder name the scan used.
+    pub fn loose_mod_name(&self) -> &str {
+        &self.loose_mod
+    }
+
     fn inputs_ref(&self) -> ScanInputs<'_> {
         ScanInputs {
             mods: &self.mods_identity,
