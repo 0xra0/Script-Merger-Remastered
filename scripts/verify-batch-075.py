@@ -91,7 +91,7 @@ if not current_batch or int(current_batch.group(1)) < 75:
     raise SystemExit("FAIL: PORT_STATUS does not include Batch 075")
 
 for row, marker in (
-    (r"BlobMergeArtifacts\.cs` \| 242 \| Ported in batch 075", "BlobMergeArtifacts"),
+    (r"BlobMergeArtifacts\.cs` \| 242 \| (Ported in batch 075|Ported in batches 019 and 075)", "BlobMergeArtifacts"),
     (r"BlobMergeWorkspace\.cs` \| 993 \| Ported in batches 064 and 075", "BlobMergeWorkspace"),
 ):
     if not re.search(row, remaining):
