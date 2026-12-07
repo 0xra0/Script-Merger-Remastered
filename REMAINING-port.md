@@ -3,9 +3,9 @@
 This inventory is generated from the uploaded source archive. One hundred and twenty-one C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 111 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 144
+**Ported source files:** 148
 **Partial source files:** 18
-**Not-yet-ported source files:** 90
+**Not-yet-ported source files:** 86
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -132,10 +132,10 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger/Tools/KDiff3.cs` | 139 | Ported in batch 101; run with equivalent-code shortcut, CSV staging, argument layout and padding restore |
 | `src/WitcherScriptMerger/Tools/WccLite.cs` | 232 | Ported in batch 102; bundled-tool resolution, pack/metadata runs with nonempty-output checks and installation validation |
 | `src/WitcherScriptMerger/Tools/WccTermsConsent.cs` | 220 | Ported in batch 102; hash-bound consent records with atomic save; the terms form becomes a confirm callback |
-| `src/WitcherScriptMerger/Updates/ApplicationRelease.cs` | 112 | Not ported |
-| `src/WitcherScriptMerger/Updates/ApplicationUpdateChecker.cs` | 124 | Not ported |
-| `src/WitcherScriptMerger/Updates/ApplicationUpdateStore.cs` | 85 | Not ported |
-| `src/WitcherScriptMerger/Updates/NexusApplicationClient.cs` | 201 | Not ported |
+| `src/WitcherScriptMerger/Updates/ApplicationRelease.cs` | 112 | Ported in batch 103; version parsing, application-file filtering, release selection and note cleaning |
+| `src/WitcherScriptMerger/Updates/ApplicationUpdateChecker.cs` | 124 | Ported in batch 103; weekly checks with attempt recording and once-per-version notification (synchronous) |
+| `src/WitcherScriptMerger/Updates/ApplicationUpdateStore.cs` | 85 | Ported in batch 103; validated PascalCase cache with atomic save and save warnings |
+| `src/WitcherScriptMerger/Updates/NexusApplicationClient.cs` | 201 | Ported in batch 103; GraphQL response parsing with wrapper detection and the changelogText retry; the HTTP transport is caller-provided |
 | `src/WitcherScriptMerger/WinRT/WitcherScriptMergerGenericHelpers/GlobalVtableLookup.cs` | 51 | Not ported |
 | `src/WitcherScriptMerger/WinRT/WitcherScriptMergerVtableClasses/WitcherScriptMerger_Forms_MergeReportFormWinRTTypeDetails.cs` | 19 | Not ported |
 | `src/WitcherScriptMerger.Engine/BlobMerging/BlobBodyComparisons.cs` | 156 | Ported in batches 018–019; round-trip body verification, all-sides publication and persistent artifact cache integration; full merge-plan orchestration pending |

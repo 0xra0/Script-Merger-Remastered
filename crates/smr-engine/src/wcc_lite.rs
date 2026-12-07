@@ -490,7 +490,7 @@ pub fn save_consent(path: &Path, wcc_hash: &str, terms_hash: &str) -> Result<(),
         accepted_utc: unix_time_seconds(),
     };
     let text = serde_json::to_string_pretty(&document).map_err(|error| error.to_string())?;
-    let temp_path = full_path.with_extension(format!("json.{}.tmp", new_guid().replace('-', "")));
+    let temp_path = full_path.with_extension(format!("json.{}.tmp", test_guid().replace('-', "")));
 
     let result = (|| -> Result<(), String> {
         std::fs::write(&temp_path, text.as_bytes()).map_err(|error| error.to_string())?;
@@ -554,7 +554,8 @@ fn unix_time_seconds() -> i64 {
         .unwrap_or(0)
 }
 
-fn new_guid() -> String {
+/// `Guid.NewGuid("N")`-shaped identifier for temporary files.
+pub fn test_guid() -> String {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

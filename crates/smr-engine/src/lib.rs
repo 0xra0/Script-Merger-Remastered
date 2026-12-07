@@ -7,6 +7,7 @@ use std::path::PathBuf;
 pub use wscompiler_core::CancellationToken;
 use wscompiler_core::{CompilationResult, Compiler};
 
+pub mod application_updates;
 pub mod artifacts;
 pub mod blob_comparison;
 pub mod blob_conflict_selection;

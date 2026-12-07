@@ -110,6 +110,7 @@ as the behavior and output reference. See:
 - [`porting/batches/100.md`](porting/batches/100.md) — priority trade-off tooltips over bundle assets and blob wrappers.
 - [`porting/batches/101.md`](porting/batches/101.md) — KDiff3 merge-tool run and the game launcher with Steam detection.
 - [`porting/batches/102.md`](porting/batches/102.md) — W3Bundle/wcc_lite packer wrapper with migration, validation and terms consent.
+- [`porting/batches/103.md`](porting/batches/103.md) — application update pipeline with release selection, weekly checker and Nexus parsing.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli
