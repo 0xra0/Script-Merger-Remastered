@@ -3,9 +3,9 @@
 This inventory is generated from the uploaded source archive. One hundred and twenty-one C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 111 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 151
+**Ported source files:** 152
 **Partial source files:** 18
-**Not-yet-ported source files:** 83
+**Not-yet-ported source files:** 82
 
 | Original C# file | Lines | Status |
 |---|---:|---|
@@ -47,7 +47,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WSCompiler.Core/Standalone/Tables.cs` | 90 | Ported in batch 004; differential test pending |
 | `src/WSCompiler.Core/Standalone/UnknownTypes.cs` | 98 | Ported in batch 004; differential test pending |
 | `src/WSCompiler.Core/TextDecoding.cs` | 16 | Ported in batch 001/002; differential test pending |
-| `src/WitcherScriptMerger/AppSettings.cs` | 186 | Not ported |
+| `src/WitcherScriptMerger/AppSettings.cs` | 186 | Ported in batch 105; embedded defaults, legacy .config import with key migration and atomic XML saves |
 | `src/WitcherScriptMerger/ApplicationEngineHost.cs` | 61 | Not ported |
 | `src/WitcherScriptMerger/ControlExtensions.cs` | 242 | Not ported |
 | `src/WitcherScriptMerger/Controls/AccentColorSwatch.cs` | 124 | Not ported |
