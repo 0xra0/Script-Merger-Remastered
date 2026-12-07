@@ -104,6 +104,12 @@ impl fmt::Display for XmlOverrideReadError {
 
 impl Error for XmlOverrideReadError {}
 
+impl From<XmlOverrideReadError> for String {
+    fn from(error: XmlOverrideReadError) -> String {
+        error.to_string()
+    }
+}
+
 /// A resource parse issue paired with the source metadata that produced it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct XmlOverrideReadIssue {
@@ -167,7 +173,9 @@ pub fn read_xml(
         });
     }
 
-    let root = parse_document(&decoded)?;
+    // `GameXmlReader.Load`: the repeated-`stackable` recovery applies to the
+    // parse the same way it does for the analyzer.
+    let root = crate::game_xml_reader::load(content, MAX_XML_CHARACTERS as u64, parse_document)?;
     let Some(definitions) = root
         .elements()
         .find(|element| ordinal_ignore_case_eq(element.local_name(), "definitions"))

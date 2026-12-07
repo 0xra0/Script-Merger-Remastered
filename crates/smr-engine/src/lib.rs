@@ -50,6 +50,7 @@ pub mod file_merger;
 pub mod game_paths;
 pub mod game_settings_location;
 pub mod game_tools;
+pub mod game_xml_reader;
 pub mod ignored_conflict_store;
 pub mod inspector_launch;
 pub mod keyboard_shortcuts;

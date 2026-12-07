@@ -127,7 +127,7 @@ if (not complete_count or int(complete_count.group(1)) < 73
     raise SystemExit("FAIL: PORT_STATUS source counts are stale")
 if "GameplayItemXml.cs` | 242 | Partial in batch 052" not in remaining and "GameplayItemXml.cs` | 242 | Ported in batches 052 and 092" not in remaining:
     raise SystemExit("FAIL: GameplayItemXml partial scope is not recorded")
-if "GameXmlReader.cs` | 102 | Partial in batch 052" not in remaining:
+if "GameXmlReader.cs` | 102 | Partial in batch 052" not in remaining and "GameXmlReader.cs` | 102 | Completed in batches 052 and 109" not in remaining:
     raise SystemExit("FAIL: GameXmlReader partial scope is not recorded")
 if "XmlOverrideConflictAnalyzer.cs` | 1,023 | Partial in batches 049, 051–" not in remaining:
     raise SystemExit("FAIL: XML analyzer partial-port scope is not recorded")

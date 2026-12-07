@@ -409,7 +409,7 @@ pub fn retain_first_stackable(text: &str) -> Option<String> {
 }
 
 /// The analyzer loader: secure limits, encoding detection and the repeated
-/// `stackable` recovery.
+/// `stackable` recovery (`GameXmlReader.Load`).
 fn try_load(
     path: &Path,
     max_characters_in_document: u64,
@@ -423,13 +423,14 @@ fn try_load(
             max_characters_in_document
         ));
     }
-    let text = crate::xml_override_reader::decode_xml(&bytes).map_err(|error| error.to_string())?;
 
-    if text.contains("<!DOCTYPE") || text.contains("<!ENTITY") {
-        return Err("DTD processing is prohibited.".to_owned());
-    }
+    crate::game_xml_reader::load(&bytes, max_characters_in_document, |text| {
+        if text.contains("<!DOCTYPE") || text.contains("<!ENTITY") {
+            return Err("DTD processing is prohibited.".to_owned());
+        }
 
-    parse_document(&text, max_element_depth)
+        parse_document(text, max_element_depth)
+    })
 }
 
 /// Build the element tree with expanded names. Namespace prefixes resolve
