@@ -29,7 +29,7 @@ for contract in (
     if contract not in screen:
         raise SystemExit(f"FAIL: mods_screen.rs is missing {contract!r}")
 
-if "mod mods_screen;" not in main or "self.mods.show(ui)" not in main:
+if "mod mods_screen;" not in main or "self.mods.show(ui" not in main:
     raise SystemExit("FAIL: main.rs does not route the Mods page to the screen")
 if 'Page::Mods => self.show_not_yet_ported' in main:
     raise SystemExit("FAIL: the Mods page still shows the placeholder")

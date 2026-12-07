@@ -10,7 +10,9 @@ use smr_engine::custom_load_order;
 use smr_engine::game_paths::GamePaths;
 use smr_engine::game_settings_location;
 use smr_engine::load_order::ModLoadSetting;
-use smr_engine::mod_file_index::{ModFileIndex, ScanProgress, ScanSettings};
+use smr_engine::mod_file_index::{ModFileIndex, ScanSettings};
+
+use crate::scan_state::{ScanState, ScanSummary};
 
 pub struct ModsScreen {
     settings: Option<AppSettings>,
@@ -19,21 +21,10 @@ pub struct ModsScreen {
     game_settings_directory: String,
     check_scripts: bool,
     check_bundles: bool,
-    scan_result: Option<ScanSummary>,
-    scan_error: Option<String>,
-    progress: Option<ScanProgress>,
     load_order: Vec<ModLoadSetting>,
     load_order_path: Option<String>,
     load_order_error: Option<String>,
     load_order_message: Option<String>,
-}
-
-#[derive(Debug, Clone)]
-struct ScanSummary {
-    mod_count: usize,
-    file_count: usize,
-    conflict_count: usize,
-    scripts_scanned: bool,
 }
 
 impl Default for ModsScreen {
@@ -65,9 +56,6 @@ impl Default for ModsScreen {
             game_settings_directory: game_settings,
             check_scripts,
             check_bundles,
-            scan_result: None,
-            scan_error: None,
-            progress: None,
             load_order: Vec::new(),
             load_order_path: None,
             load_order_error: None,
@@ -121,13 +109,14 @@ impl ModsScreen {
         }
     }
 
-    fn run_scan(&mut self) {
-        self.scan_error = None;
-        self.scan_result = None;
+    fn run_scan(&mut self, scan: &mut ScanState) {
+        scan.error = None;
+        scan.summary = None;
+        scan.progress = None;
 
         let mods = self.mods_directory.trim().to_owned();
         if !app_paths::validate_mods_directory(&mods) {
-            self.scan_error = Some("The mods directory could not be created.".to_owned());
+            scan.error = Some("The mods directory could not be created.".to_owned());
             return;
         }
 
@@ -142,8 +131,8 @@ impl ModsScreen {
         );
 
         let mut index = ModFileIndex::new(None);
-        let progress = std::sync::Mutex::new(None::<ScanProgress>);
-        let progress_capture = |reported: ScanProgress| {
+        let progress = std::sync::Mutex::new(None::<smr_engine::mod_file_index::ScanProgress>);
+        let progress_capture = |reported: smr_engine::mod_file_index::ScanProgress| {
             *progress.lock().unwrap() = Some(reported);
         };
         index.build(
@@ -181,8 +170,10 @@ impl ModsScreen {
             Some(&&progress_capture),
         );
 
-        self.progress = progress.into_inner().unwrap();
-        self.scan_result = Some(ScanSummary {
+        scan.index = Some(index);
+        scan.progress = progress.into_inner().unwrap();
+        let index = scan.index.as_ref().unwrap();
+        scan.summary = Some(ScanSummary {
             mod_count: index.mod_count,
             file_count: index.files.len(),
             conflict_count: index.conflicts().len(),
@@ -210,7 +201,7 @@ impl ModsScreen {
         }
     }
 
-    pub fn show(&mut self, ui: &mut egui::Ui) {
+    pub fn show(&mut self, ui: &mut egui::Ui, scan: &mut ScanState) {
         ui.heading("Mods and load order");
         ui.label(
             "Paths come from the portable settings file; the scan and the \
@@ -248,18 +239,18 @@ impl ModsScreen {
             ui.checkbox(&mut self.check_scripts, "Check scripts");
             ui.checkbox(&mut self.check_bundles, "Check bundles");
             if ui.button("Scan mods").clicked() {
-                self.run_scan();
+                self.run_scan(scan);
             }
             if ui.button("Reload load order").clicked() {
                 self.reload_load_order();
             }
         });
 
-        if let Some(error) = &self.scan_error {
+        if let Some(error) = &scan.error {
             ui.add_space(8.0);
             ui.colored_label(egui::Color32::LIGHT_RED, error);
         }
-        if let Some(summary) = &self.scan_result {
+        if let Some(summary) = &scan.summary {
             ui.add_space(8.0);
             ui.group(|ui| {
                 ui.label(format!("Discovered mods: {}", summary.mod_count));
@@ -269,7 +260,7 @@ impl ModsScreen {
                     "Script content scanned: {}",
                     if summary.scripts_scanned { "yes" } else { "no" }
                 ));
-                if let Some(progress) = &self.progress {
+                if let Some(progress) = &scan.progress {
                     ui.label(
                         egui::RichText::new(format!(
                             "Last phase: {} ({}%)",
