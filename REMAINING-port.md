@@ -1,10 +1,10 @@
 # Remaining C# to Rust port inventory
 
-This inventory is generated from the uploaded source archive. One hundred and twenty-one C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 111 C# files have not yet been ported.
+This inventory is generated from the uploaded source archive. One hundred and fifty-five C# files have source-level Rust counterparts and seventeen components have focused partial Rust counterparts; all require differential validation against the C# reference. The remaining 80 C# files have not yet been ported.
 
 **C# files:** 252
-**Ported source files:** 154
-**Partial source files:** 18
+**Ported source files:** 155
+**Partial source files:** 17
 **Not-yet-ported source files:** 80
 
 | Original C# file | Lines | Status |
@@ -232,7 +232,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/Merging/MergeBuilder.cs` | 216 | Ported in batch 023; verified candidate creation, cached compilation reuse, compiler invocation, input revalidation, output hashing and schema-4 manifest generation; differential validation pending |
 | `src/WitcherScriptMerger.Engine/Merging/MergeDefaultValidation.cs` | 75 | Ported in batch 023; source and compiled default preservation verification after candidate generation; differential validation pending |
 | `src/WitcherScriptMerger.Engine/Merging/MergeDependencyScope.cs` | 99 | Ported in batch 021; per-file loose/whole-blob graph construction, overlap expansion, external blob edges, unparsed-source fallback and transitive dependency closure; differential validation pending |
-| `src/WitcherScriptMerger.Engine/Merging/MergePlan.cs` | 997 | Partial in batch 022; selected/related loose-file selection, declaration/class/enum/member merging, conflicts and manual choices, wrapper order, output overrides/layout, enum protection, external references, compile closure, recursive loose-caller inclusion and typed retained-default fingerprints; complete preflight pending |
+| `src/WitcherScriptMerger.Engine/Merging/MergePlan.cs` | 997 | Completed in batches 022 and 089; selected/related loose-file selection, declaration/class/enum/member merging, conflicts and manual choices, wrapper order, output overrides/layout, enum protection, external references, compile closure, recursive loose-caller inclusion, typed retained-default fingerprints and the full preflight orchestration |
 | `src/WitcherScriptMerger.Engine/Merging/MergeSourceLocations.cs` | 87 | Ported in batch 029; hash-verified moved-folder discovery, ambiguity rejection, path remapping and journal mapping validation |
 | `src/WitcherScriptMerger.Engine/Merging/RecoveredFileLayout.cs` | 42 | Ported in batch 022 as `combine_recovered_files`; owner/compile grouping, safe filenames and deterministic declaration order; differential validation pending |
 | `src/WitcherScriptMerger.Engine/Merging/VanillaBaselineStore.cs` | 172 | Ported in batch 024; canonical fingerprint, persisted bounded cache, recoverable cache rebuild, input compaction and installed-file revalidation; differential validation pending |

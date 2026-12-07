@@ -62,7 +62,7 @@ status = (ROOT / "PORT_STATUS.md").read_text(encoding="utf-8")
 remaining = (ROOT / "REMAINING-port.md").read_text(encoding="utf-8")
 assert "Batch 022 details" in status
 assert "src/WitcherScriptMerger.Engine/Merging/MergePlan.cs" in remaining
-assert "Partial in batch 022" in remaining
+assert "Partial in batch 022" in remaining or "Completed in batches 022 and 089" in remaining
 
 # Lightweight delimiter validation, ignoring Rust strings/comments. This is
 # only a structural sanity check and deliberately does not claim parsing/typechecking.
