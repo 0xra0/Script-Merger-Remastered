@@ -766,6 +766,7 @@ mod tests {
                 origin: None,
                 mod_io_id: 0,
                 name: "modA".to_owned(),
+                is_outdated: false,
             }],
         };
         let _ = &mut merge;

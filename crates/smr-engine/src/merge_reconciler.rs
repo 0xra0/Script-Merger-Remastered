@@ -1397,6 +1397,7 @@ mod tests {
                 origin: None,
                 mod_io_id: 0,
                 name: source_name.to_owned(),
+                is_outdated: false,
             }],
         }
     }

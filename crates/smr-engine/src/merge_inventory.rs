@@ -29,6 +29,8 @@ pub struct InventoryFileHash {
     pub origin: Option<String>,
     pub mod_io_id: i64,
     pub name: String,
+    /// C# `FileHash.IsOutdated`.
+    pub is_outdated: bool,
 }
 
 impl InventoryFileHash {
@@ -167,6 +169,10 @@ impl MergeInventorySnapshot {
                     source_directory: source.attributes.get("SourceDirectory").cloned(),
                     source_file_path: source.attributes.get("SourceFilePath").cloned(),
                     origin: source.attributes.get("Origin").cloned(),
+                    is_outdated: source
+                        .attributes
+                        .get("IsOutdated")
+                        .is_some_and(|value| value == "true"),
                     mod_io_id,
                     name: source.text.clone(),
                 });

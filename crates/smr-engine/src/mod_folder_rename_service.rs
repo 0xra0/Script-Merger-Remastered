@@ -455,6 +455,7 @@ mod tests {
                 origin: None,
                 mod_io_id: 0,
                 name: "modOld".to_owned(),
+                is_outdated: false,
             }],
         };
         let _ = &mut merge;
@@ -580,6 +581,7 @@ mod tests {
                 origin: None,
                 mod_io_id: 0,
                 name: "modNew".to_owned(),
+                is_outdated: false,
             }],
         });
         session.set_inventory(Some(inventory));
@@ -615,6 +617,7 @@ mod tests {
                 origin: None,
                 mod_io_id: 0,
                 name: "modOld".to_owned(),
+                is_outdated: false,
             }],
         });
         session.set_inventory(Some(inventory));

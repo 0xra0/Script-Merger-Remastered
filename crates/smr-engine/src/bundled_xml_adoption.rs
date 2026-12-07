@@ -337,6 +337,7 @@ fn build_adopted_merge(
             origin: source.origin.clone(),
             mod_io_id: source.mod_io_id,
             name: source.name.clone(),
+            is_outdated: false,
         });
     }
 
@@ -491,6 +492,7 @@ mod tests {
                 origin: None,
                 mod_io_id: 0,
                 name: "modA".to_owned(),
+                is_outdated: false,
             }],
         });
 
@@ -611,6 +613,7 @@ mod tests {
                 origin: None,
                 mod_io_id: 0,
                 name: "modDropped".to_owned(),
+                is_outdated: false,
             }],
         });
         assert!(adopt_verified(

@@ -879,6 +879,7 @@ fn record_merge_source(source: &MergeSourceInfo, merge: &mut InventoryMerge, out
             origin: source.hash.as_ref().and_then(|hash| hash.origin.clone()),
             mod_io_id: source.hash.as_ref().map(|hash| hash.mod_io_id).unwrap_or(0),
             name: source.name.clone(),
+            is_outdated: source.hash.as_ref().is_some_and(|hash| hash.is_outdated),
         });
     }
 }
@@ -1146,6 +1147,7 @@ mod tests {
             origin: None,
             mod_io_id: 0,
             name: name.to_owned(),
+            is_outdated: false,
         }
     }
 
@@ -1317,6 +1319,7 @@ mod tests {
                     origin: None,
                     mod_io_id: 0,
                     name: name.to_owned(),
+                    is_outdated: false,
                 }],
             });
         }

@@ -540,6 +540,7 @@ mod tests {
                 origin: None,
                 mod_io_id: 0,
                 name: name.to_owned(),
+                is_outdated: false,
             });
         }
         let mut resolving = merge.clone();
@@ -643,6 +644,7 @@ mod tests {
             origin: None,
             mod_io_id: 0,
             name: "modA".to_owned(),
+            is_outdated: false,
         });
         inventory.merges.push(merge);
 
