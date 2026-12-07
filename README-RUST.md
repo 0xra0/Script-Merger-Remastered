@@ -114,6 +114,7 @@ as the behavior and output reference. See:
 - [`porting/batches/104.md`](porting/batches/104.md) — keyboard shortcuts with validation and the live-text binding registry.
 - [`porting/batches/105.md`](porting/batches/105.md) — portable settings with embedded defaults and legacy import.
 - [`porting/batches/106.md`](porting/batches/106.md) — application path helpers and the Inspector launch flow.
+- [`porting/batches/107.md`](porting/batches/107.md) — CustomLoadOrder conflict queries, Mod.io appending and mods.settings persistence.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli

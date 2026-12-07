@@ -41,6 +41,7 @@ pub mod compiled_output_placement;
 pub mod compiler_references;
 pub mod conflict_search;
 pub mod csv_merge_inputs;
+pub mod custom_load_order;
 pub mod declaration_catalog;
 pub mod disabled_script_recovery_scan;
 pub mod enum_conflict_analysis;

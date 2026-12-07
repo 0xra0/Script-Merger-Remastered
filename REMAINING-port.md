@@ -215,7 +215,7 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 | `src/WitcherScriptMerger.Engine/Inventory/MergeSelection.cs` | 100 | Ported in batch 082; selection rows over the blob-conflict projection with mergeability, unavailable-source and managed-script checks |
 | `src/WitcherScriptMerger.Engine/Inventory/PathAbsence.cs` | 23 | Ported in batch 027; only definite not-found errors confirm absence |
 | `src/WitcherScriptMerger.Engine/Inventory/UnregisteredMergeOutputs.cs` | 197 | Ported in batches 027 and 090; removal with metadata rebuild, disabled-original restore and rollback |
-| `src/WitcherScriptMerger.Engine/LoadOrder/CustomLoadOrder.cs` | 1,243 | Partial in batch 051; XML winner policy, pairwise equipment-variant resolution and XML source comparison; settings persistence, refresh/watchers, Mod.io discovery, general load-order operations and precompiled winner resolution remain pending |
+| `src/WitcherScriptMerger.Engine/LoadOrder/CustomLoadOrder.cs` | 1,243 | Partial in batches 051, 099 and 107; XML winner policy, pairwise variant resolution, ParseSettings, the conflict-resolution and top-priority queries, Mod.io appending, list editing and the mods.settings save; the FileSystemWatcher/timer refresh and host dialogs remain app-layer |
 | `src/WitcherScriptMerger.Engine/LoadOrder/LoadOrderComparer.cs` | 85 | Ported in batch 072; runtime groups, priority and alphabetical comparison with the Mod.io marker |
 | `src/WitcherScriptMerger.Engine/LoadOrder/ModLoadSetting.cs` | 37 | Ported in batch 072; the canonical setting record with the Vortex VK value, unknown-state handling and localized summary |
 | `src/WitcherScriptMerger.Engine/LoadOrder/XmlOverrideResolution.cs` | 29 | Ported in batch 051; XML override outcomes, winner/source result and pairwise variant-resolution contracts |
@@ -264,6 +264,6 @@ This inventory is generated from the uploaded source archive. One hundred and tw
 
 | `src/WitcherScriptMerger.Engine/FileIndex/ModFileIndex.cs` | 1200 | Partial in batches 061-063 and 098; the engine-side scan and merge-check preparation are ported, while live app-layer integration remains pending |
 | `src/WitcherScriptMerger.Engine/FileIndex/XmlOverrideConflictAnalyzer.cs` | 1023 | Partial in batches 049, 051–056; XML override contracts, resource parsing, mounted-DLC/context projection, parameter/tag canonicalization, equipment-rule extraction, per-mod declaration aggregation, cross-mod conflict-row analysis, XML tooltip/priority formatting and bundle-to-XML dispatch; POTATO70 bundle reading/extraction is ported, while complete NFKC/legacy-encoding support and live scanner integration remain pending |
-| `src/WitcherScriptMerger.Engine/LoadOrder/CustomLoadOrder.cs` | 1243 | Partial in batch 051; XML policy resolution and pairwise variant competitions only |
+| `src/WitcherScriptMerger.Engine/LoadOrder/CustomLoadOrder.cs` | 1243 | Partial in batches 051, 099 and 107; XML policy resolution, ParseSettings and the load-order core operations |
 | `src/WitcherScriptMerger/Forms/MainForm.cs` | 1596 | Not ported |
 | `src/WitcherScriptMerger/Forms/MainForm.Layout.cs` | 1089 | Not ported |
