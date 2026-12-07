@@ -1,3 +1,4 @@
+mod blob_merges_screen;
 mod compiler_screen;
 mod conflicts_screen;
 mod mods_screen;
@@ -5,6 +6,7 @@ mod scan_state;
 mod settings_screen;
 mod tools_screen;
 
+use blob_merges_screen::BlobMergesScreen;
 use compiler_screen::CompilerScreen;
 use conflicts_screen::ConflictsScreen;
 use eframe::egui;
@@ -62,6 +64,7 @@ struct SmrApp {
     compiler: CompilerScreen,
     mods: ModsScreen,
     conflicts: ConflictsScreen,
+    blob_merges: BlobMergesScreen,
     tools: ToolsScreen,
     settings_screen: SettingsScreen,
     settings: Option<AppSettings>,
@@ -79,6 +82,7 @@ impl Default for SmrApp {
             compiler: CompilerScreen::default(),
             mods: ModsScreen::default(),
             conflicts: ConflictsScreen::default(),
+            blob_merges: BlobMergesScreen::default(),
             tools: ToolsScreen::default(),
             settings_screen: SettingsScreen::default(),
             settings: AppSettings::new(
@@ -117,7 +121,7 @@ impl eframe::App for SmrApp {
             Page::Overview => self.show_overview(ui),
             Page::Mods => self.mods.show(ui, &mut self.scan, self.settings.as_ref()),
             Page::Conflicts => self.conflicts.show(ui, &self.scan),
-            Page::BlobMerges => self.show_not_yet_ported(ui, "Script blob merges", "Round-trip-safe method-body comparison is available in the Rust engine. Blob inventory/preflight, full conflict planning, selection, merge validation and transactional merge execution are still being ported."),
+            Page::BlobMerges => self.blob_merges.show(ui, &mut self.scan),
             Page::Compiler => self.compiler.show(ui, context),
             Page::Tools => self.tools.show(ui, self.settings.as_ref()),
             Page::Settings => self.settings_screen.show(ui, &mut self.settings),
@@ -208,10 +212,10 @@ impl SmrApp {
         ui.group(|ui| {
             ui.horizontal(|ui| {
                 ui.heading("Current port milestone");
-                ui.label(egui::RichText::new("Batch 019").color(egui::Color32::LIGHT_GREEN));
+                ui.label(egui::RichText::new("Batch 115").color(egui::Color32::LIGHT_GREEN));
             });
-            ui.label("Compiler backend: parsing, semantic validation, VM code generation, .rsblob assembly, CLI execution and the native egui compile/check workflow are connected. All compiler behavior still requires differential validation against the original C# implementation.");
-            ui.label("Decompiler and conservative blob recovery are represented in Rust. The engine now has round-trip-verified method-body comparison service, persistent SHA-256/GZip artifacts, compiler-reference discovery and comparison-file contracts. Remaining major areas: mod scanning, load-order management, XML conflict analysis, complete merge planning and execution, transactional blob workflows, external tools and operational UI screens.");
+            ui.label("The engine port is complete outside the WinForms-only layer: mod scanning, load order, XML override analysis, merge planning and execution, transactional blob workflows, external tools, settings, updates and localization all run from Rust with unit tests and a 57-check C# differential suite. The egui shell now drives the mods scan, the conflict list, blob-merge readiness, the compiler, the tools and the settings editor.");
+            ui.label("Remaining: the interactive blob-merge execution flow in the shell, egui theme/localization polish and compiler differential validation over the full REDkit scripts tree.");
         });
 
         ui.add_space(12.0);

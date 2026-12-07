@@ -122,6 +122,7 @@ as the behavior and output reference. See:
 - [`porting/batches/112.md`](porting/batches/112.md) — Conflict analysis screen wired to the shared scan state with search and per-file details.
 - [`porting/batches/113.md`](porting/batches/113.md) — Tools and recovery screen wired to the game launcher and wcc_lite validation.
 - [`porting/batches/114.md`](porting/batches/114.md) — Settings screen wired to the portable AppSettings editor.
+- [`porting/batches/115.md`](porting/batches/115.md) — Blob merges readiness screen over the preflight scan.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli
