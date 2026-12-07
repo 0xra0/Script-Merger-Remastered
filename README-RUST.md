@@ -125,6 +125,7 @@ as the behavior and output reference. See:
 - [`porting/batches/115.md`](porting/batches/115.md) — Blob merges readiness screen over the preflight scan.
 - [`porting/batches/116.md`](porting/batches/116.md) — Blob-merge execution flow with KDiff3 text merges wired into the shell.
 - [`porting/batches/117.md`](porting/batches/117.md) — Localization activation with the UiLanguage setting and live pack switching.
+- [`porting/batches/118.md`](porting/batches/118.md) — REDkit compiler differential validation: three installed mods and the full 1,524-file vanilla tree compile byte-identically.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust
 toolchain. The standalone compiler is available as `cargo run -p wscompiler-cli

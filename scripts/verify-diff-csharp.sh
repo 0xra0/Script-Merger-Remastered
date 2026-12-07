@@ -154,6 +154,23 @@ cp "$root/scripts/diff-csharp-harness/fixtures/broken-a.ws" "$fixtures/bad/e1.ws
 cp "$root/scripts/diff-csharp-harness/fixtures/broken-b.ws" "$fixtures/bad/e2.ws"
 run_compiler_case broken "$fixtures/bad" "$fixtures/vanilla"
 
+# The real-installation corpus: the vanilla scripts tree of a REDkit
+# installation plus mods from the Remastered installation. Both paths
+# come from the environment so machines without the games skip the cases.
+redkit_vanilla="${REDKIT_SCRIPTS:-/mnt/sata/Games/The Witcher 3 REDkit/r4data/scripts}"
+remastered_mods="${REMASTERED_MODS:-/mnt/ssd/Games/The Witcher 3 Wild Hunt Remastered/game/game/mods}"
+if [ -d "$redkit_vanilla" ] && [ -d "$remastered_mods" ]; then
+	echo "== Real-installation compiler corpus (REDkit vanilla + Remastered mods) =="
+	for mod in modzzz_sharedutils modMCME_Remastered modbrothersinarms; do
+		if [ -d "$remastered_mods/$mod/content/scripts" ]; then
+			run_compiler_case "redkit-$mod" "$remastered_mods/$mod/content/scripts" "$redkit_vanilla"
+		fi
+	done
+	if [ -n "${REDKIT_COMPILE_FULL_TREE:-}" ]; then
+		run_compiler_case "redkit-full-vanilla-tree" "$redkit_vanilla" "$redkit_vanilla"
+	fi
+fi
+
 echo "== Inventory XML serialization =="
 cp scripts/diff-csharp-harness/fixtures/sample-inventory.xml "$work/sample.xml"
 cp scripts/diff-csharp-harness/fixtures/edge-inventory.xml "$work/edge.xml"
