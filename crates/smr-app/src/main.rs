@@ -1,7 +1,9 @@
 mod compiler_screen;
+mod mods_screen;
 
 use compiler_screen::CompilerScreen;
 use eframe::egui;
+use mods_screen::ModsScreen;
 use smr_engine::{PortingArea, PortingState, PORTING_PROGRESS, PRODUCT_NAME};
 
 fn main() -> eframe::Result<()> {
@@ -49,6 +51,7 @@ struct SmrApp {
     output_path: String,
     show_port_details: bool,
     compiler: CompilerScreen,
+    mods: ModsScreen,
 }
 
 impl Default for SmrApp {
@@ -60,6 +63,7 @@ impl Default for SmrApp {
             output_path: String::new(),
             show_port_details: true,
             compiler: CompilerScreen::default(),
+            mods: ModsScreen::default(),
         }
     }
 }
@@ -87,7 +91,7 @@ impl eframe::App for SmrApp {
 
         egui::CentralPanel::default().show(context, |ui| match self.page {
             Page::Overview => self.show_overview(ui),
-            Page::Mods => self.show_not_yet_ported(ui, "Mods and load order", "Mod discovery, load-order editing, file precedence and scan diagnostics are being ported from the original engine."),
+            Page::Mods => self.mods.show(ui),
             Page::Conflicts => self.show_not_yet_ported(ui, "Conflict analysis", "XML override analysis, script symbol conflicts and dependency diagnostics are not connected yet."),
             Page::BlobMerges => self.show_not_yet_ported(ui, "Script blob merges", "Round-trip-safe method-body comparison is available in the Rust engine. Blob inventory/preflight, full conflict planning, selection, merge validation and transactional merge execution are still being ported."),
             Page::Compiler => self.compiler.show(ui, context),
