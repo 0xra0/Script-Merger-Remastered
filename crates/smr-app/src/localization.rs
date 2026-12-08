@@ -15,6 +15,12 @@ use smr_engine::ui_text::{self, LanguageChoice, LanguagePack};
 pub const SHELL_STRINGS: &[(&str, &str, bool)] = &[
     // Shell: header, navigation, overview labels.
     ("Shell", "Witcher 3 · script merge toolkit", false),
+    ("Startup", "The interface could not be started.", false),
+    (
+        "Startup",
+        "No usable graphics renderer was found. The application needs OpenGL 2.0+ or DirectX 11. Update your graphics drivers, or on a GPU-less virtual machine place Mesa for Windows (opengl32.dll and its companion DLLs) next to the executable.\n\nDetails: {0}",
+        true,
+    ),
     ("Shell", "N A V I G A T I O N", false),
     ("Shell", "Aurum est potentia", false),
     ("Shell", "Overview", false),
@@ -273,6 +279,22 @@ pub fn install_bundled_packs() {
         let target = directory.join(format!("{code}.json"));
         let _ = std::fs::write(&target, json);
     }
+}
+
+/// Explain a failed startup in a native dialog. Runs before any UI exists,
+/// so the message goes through the catalog like every other string.
+pub fn show_startup_error(details: &str) {
+    let message = trf(
+        "Startup",
+        "No usable graphics renderer was found. The application needs OpenGL 2.0+ or DirectX 11. Update your graphics drivers, or on a GPU-less virtual machine place Mesa for Windows (opengl32.dll and its companion DLLs) next to the executable.\n\nDetails: {0}",
+        &[details.to_owned()],
+    );
+    rfd::MessageDialog::new()
+        .set_title(tr("Startup", "The interface could not be started."))
+        .set_description(&message)
+        .set_buttons(rfd::MessageButtons::Ok)
+        .set_level(rfd::MessageLevel::Error)
+        .show();
 }
 
 /// Register the shell strings into the engine catalog. Call once at startup,

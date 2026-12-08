@@ -1726,6 +1726,18 @@
       "translation": "Przywróć domyślne",
       "comment": ""
     },
+    "Startup.20f5888d6523485c": {
+      "context": "Startup",
+      "english": "The interface could not be started.",
+      "translation": "Nie można uruchomić interfejsu.",
+      "comment": ""
+    },
+    "Startup.78c4abd57a845c74": {
+      "context": "Startup",
+      "english": "No usable graphics renderer was found. The application needs OpenGL 2.0+ or DirectX 11. Update your graphics drivers, or on a GPU-less virtual machine place Mesa for Windows (opengl32.dll and its companion DLLs) next to the executable.\n\nDetails: {0}",
+      "translation": "Nie znaleziono użytecznego renderera graficznego. Aplikacja wymaga OpenGL 2.0+ lub DirectX 11. Zaktualizuj sterowniki karty graficznej, a na maszynie wirtualnej bez GPU umieść Mesa dla Windows (opengl32.dll i biblioteki towarzyszące) obok pliku wykonywalnego.\n\nSzczegóły: {0}",
+      "comment": ""
+    },
     "Tools.02f6961430d1f413": {
       "context": "Tools",
       "english": "bin/x64/witcher3.exe inside the game folder",

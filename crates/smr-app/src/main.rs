@@ -52,7 +52,19 @@ fn main() -> eframe::Result<()> {
     };
 
     match run(eframe::Renderer::Glow) {
-        Err(eframe::Error::OpenGL(_)) => run(eframe::Renderer::Wgpu),
+        Err(eframe::Error::OpenGL(_)) => match run(eframe::Renderer::Wgpu) {
+            Err(error) => {
+                // Double-clicked GUI apps have no console: a failed startup
+                // must explain itself, localized like the rest of the shell.
+                let details = match &error {
+                    eframe::Error::Wgpu(inner) => inner.to_string(),
+                    other => other.to_string(),
+                };
+                localization::show_startup_error(&details);
+                Err(error)
+            }
+            other => other,
+        },
         other => other,
     }
 }
