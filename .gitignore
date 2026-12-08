@@ -413,3 +413,20 @@ FodyWeavers.xsd
 *.sln
 *.cs
 *.csproj
+
+# Porting scaffolding is no longer part of the published repository: the
+# Rust code is complete, so the batch notes, verifiers, licenses, cache
+# artifacts and reference documents stay on disk only.
+/Cache/
+/Licenses/
+/porting/
+/scripts/
+/BUILDING.txt
+/COPYING.txt
+/HANDOFF-124.md
+/INSTALL.txt
+/PORTING.md
+/PORT_STATUS.md
+/README-RUST.md
+/REMAINING-port.md
+/install-batches.sh
