@@ -6,6 +6,8 @@ C#/WinForms application with a portable Rust workspace: the same WitcherScript
 compiler and decompiler, the same mod-scanning and merge engine, and a native
 egui desktop shell instead of WinForms.
 
+![Script Merger Remastered (Rust) — the overview screen](assets/screenshot.png)
+
 The port was developed batch by batch against the original C# sources and is
 validated byte-for-byte against them:
 
