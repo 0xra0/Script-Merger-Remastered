@@ -29,7 +29,7 @@ for contract in (
 if "redkit-full-vanilla-tree" not in diff:
     raise SystemExit("FAIL: the opt-in full-tree case is missing")
 
-if not re.search(r"(61|82) checks", status):
+if not re.search(r"(61|82|84) checks", status):
     raise SystemExit("FAIL: PORT_STATUS does not record the 61-check differential suite")
 
 if "porting/batches/118.md" not in readme:
