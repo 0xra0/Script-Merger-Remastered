@@ -4,6 +4,102 @@
   "languageCode": "uk",
   "languageName": "Українська",
   "entries": {
+    "AppSettings.9090ea0d2580237b": {
+      "context": "AppSettings",
+      "english": "The settings file contains an invalid or duplicate setting.",
+      "translation": "Файл налаштувань містить некоректне або дубльоване налаштування.",
+      "comment": ""
+    },
+    "AppSettings.95c1e65a1f95e743": {
+      "context": "AppSettings",
+      "english": "The application's default settings are missing.",
+      "translation": "Відсутні типові налаштування застосунку.",
+      "comment": ""
+    },
+    "AppSettings.9ff819c662a56fff": {
+      "context": "AppSettings",
+      "english": "The settings file does not contain application settings.",
+      "translation": "Файл налаштувань не містить налаштувань застосунку.",
+      "comment": ""
+    },
+    "AppSettings.d41554c3cfa6c612": {
+      "context": "AppSettings",
+      "english": "Failed to save settings:\n\n{0}\n\n{1}",
+      "translation": "Не вдалося зберегти налаштування:\n\n{0}\n\n{1}",
+      "comment": ""
+    },
+    "ApplicationUpdates.687373df7c6ff0a8": {
+      "context": "ApplicationUpdates",
+      "english": "Could not connect to Nexus Mods. Please check your connection and try again later.",
+      "translation": "Не вдалося з'єднатися з Nexus Mods. Перевірте з'єднання й спробуйте пізніше.",
+      "comment": ""
+    },
+    "ApplicationUpdates.6978636a4ca5bcad": {
+      "context": "ApplicationUpdates",
+      "english": "Nexus returned an unreadable application update response.",
+      "translation": "Nexus повернув нерозбірливу відповідь про оновлення застосунку.",
+      "comment": ""
+    },
+    "ApplicationUpdates.75a326f50d180bd0": {
+      "context": "ApplicationUpdates",
+      "english": "Update-check history could not be saved beside the application. Check that its folder is writable.",
+      "translation": "Не вдалося зберегти історію перевірок оновлень біля застосунку. Перевірте, чи тека доступна для запису.",
+      "comment": ""
+    },
+    "ApplicationUpdates.80954e6bc93e7914": {
+      "context": "ApplicationUpdates",
+      "english": "Nexus is limiting requests. Please try again later.",
+      "translation": "Nexus обмежує кількість запитів. Спробуйте пізніше.",
+      "comment": ""
+    },
+    "ApplicationUpdates.8db924040cb5247d": {
+      "context": "ApplicationUpdates",
+      "english": "Nexus could not complete the application update query. Please try again later.",
+      "translation": "Nexus не зміг виконати запит оновлень застосунку. Спробуйте пізніше.",
+      "comment": ""
+    },
+    "ApplicationUpdates.9303c9da2cf0bf1b": {
+      "context": "ApplicationUpdates",
+      "english": "Nexus did not return the Witcher 3 game identifier.",
+      "translation": "Nexus не повернув ідентифікатора гри Відьмак 3.",
+      "comment": ""
+    },
+    "ApplicationUpdates.a4c267cbf79f7b85": {
+      "context": "ApplicationUpdates",
+      "english": "Nexus returned an unreadable application file list.",
+      "translation": "Nexus повернув нерозбірливий список файлів застосунку.",
+      "comment": ""
+    },
+    "ApplicationUpdates.bc05d1042a08238d": {
+      "context": "ApplicationUpdates",
+      "english": "The installed application version could not be determined.",
+      "translation": "Не вдалося визначити встановлену версію застосунку.",
+      "comment": ""
+    },
+    "ApplicationUpdates.db96c1528c57c266": {
+      "context": "ApplicationUpdates",
+      "english": "Nexus could not complete the update check (HTTP {0}). Please try again later.",
+      "translation": "Nexus не зміг виконати перевірку оновлень (HTTP {0}). Спробуйте пізніше.",
+      "comment": ""
+    },
+    "ApplicationUpdates.f6b3c2537c7bbfe3": {
+      "context": "ApplicationUpdates",
+      "english": "The Nexus application file list is too large.",
+      "translation": "Список файлів застосунку Nexus завеликий.",
+      "comment": ""
+    },
+    "ApplicationUpdates.f95a0c58f5d8871a": {
+      "context": "ApplicationUpdates",
+      "english": "Nexus did not return a stable Script Merger Remastered release.",
+      "translation": "Nexus не повернув стабільного випуску Script Merger Remastered.",
+      "comment": ""
+    },
+    "BlobMerge.dc63ce2767a52d11": {
+      "context": "BlobMerge",
+      "english": "Merge unavailable—see the {0} enum conflict.",
+      "translation": "Об'єднання недоступне — дивіться конфлікт перелічення {0}.",
+      "comment": ""
+    },
     "BlobMerges.05227af2d807d5f0": {
       "context": "BlobMerges",
       "english": "Merge inputs: {0}",
@@ -122,6 +218,114 @@
       "context": "BlobMerges",
       "english": "Blob inputs: {0}",
       "translation": "Входи блобів: {0}",
+      "comment": ""
+    },
+    "Categories.42311cf88ec2ef1b": {
+      "context": "Categories",
+      "english": "Precompiled Scripts - Not Mergeable",
+      "translation": "Наперед скомпільовані скрипти — не об'єднуються",
+      "comment": ""
+    },
+    "Categories.535559943be40362": {
+      "context": "Categories",
+      "english": "These bundled text files can be merged",
+      "translation": "Ці текстові файли з бандлів можна об'єднувати",
+      "comment": ""
+    },
+    "Categories.776157640eebe516": {
+      "context": "Categories",
+      "english": "Overlapping XML definition changes. The declared override policy controls field extension or whole-definition replacement.",
+      "translation": "Перекривні зміни визначень XML. Заявлена політика перевизначення керує розширенням полів або заміною цілих визначень.",
+      "comment": ""
+    },
+    "Categories.90d56cd53202007c": {
+      "context": "Categories",
+      "english": "XML Definition Overrides - Not Mergeable",
+      "translation": "Перевизначення визначень XML — не об'єднується",
+      "comment": ""
+    },
+    "Categories.92306ea52644046d": {
+      "context": "Categories",
+      "english": "DLC Bundle Resources - Not Mergeable",
+      "translation": "Ресурси бандлів DLC — не об'єднуються",
+      "comment": ""
+    },
+    "Categories.99a7bce16b744f8b": {
+      "context": "Categories",
+      "english": "Non-Bundled XML",
+      "translation": "XML поза бандлами",
+      "comment": ""
+    },
+    "Categories.ae0f9da545084750": {
+      "context": "Categories",
+      "english": "Overlapping compiled definitions. Select conventional conflicts and use Create Selected Merges to merge them. Mod.io remains read-only.",
+      "translation": "Перекривні скомпільовані визначення. Виберіть звичайні конфлікти та використайте «Створити вибрані об'єднання», щоб об'єднати їх. Mod.io залишається лише для читання.",
+      "comment": ""
+    },
+    "Categories.bcc4efb4b89bf1e7": {
+      "context": "Categories",
+      "english": "Bundled Non-text - Not Mergeable",
+      "translation": "Нетекстовий вміст бандлів — не об'єднується",
+      "comment": ""
+    },
+    "Categories.c8ee84d25754f870": {
+      "context": "Categories",
+      "english": "Not Mergeable",
+      "translation": "Не об'єднується",
+      "comment": ""
+    },
+    "Categories.d343d7900ee107f8": {
+      "context": "Categories",
+      "english": "Semantic blob inspection is not included. Multiple precompiled.rsblob files are reported conservatively and are never merged",
+      "translation": "Семантичний аналіз блобів не включено. Кілька файлів precompiled.rsblob повідомляються обережно і ніколи не об'єднуються",
+      "comment": ""
+    },
+    "Categories.d4a8a6c9e87085f6": {
+      "context": "Categories",
+      "english": "Bundled Text",
+      "translation": "Текстовий вміст бандлів",
+      "comment": ""
+    },
+    "Categories.d9839dcebd6094f0": {
+      "context": "Categories",
+      "english": "Right-click mods to define your load order instead of merging",
+      "translation": "Клацніть моди правою кнопкою, щоб визначити порядок завантаження замість об'єднання",
+      "comment": ""
+    },
+    "Categories.e64e14f8ba35b2f3": {
+      "context": "Categories",
+      "english": "Script Merger Remastered doesn't know what these files are",
+      "translation": "Script Merger Remastered не розпізнає ці файли",
+      "comment": ""
+    },
+    "Categories.e7f44e68c4f87eec": {
+      "context": "Categories",
+      "english": "Precompiled Script Symbols",
+      "translation": "Символи наперед скомпільованих скриптів",
+      "comment": ""
+    },
+    "Categories.e82cb5765ed41bac": {
+      "context": "Categories",
+      "english": "These plaintext .ws files can be merged",
+      "translation": "Ці звичайні текстові файли .ws можна об'єднувати",
+      "comment": ""
+    },
+    "Categories.f0aa61593a3ec002": {
+      "context": "Categories",
+      "english": "Multiple DLCs supply this resource. DLC load order selects the active version.",
+      "translation": "Цей ресурс постачають кілька DLC. Порядок завантаження DLC визначає активну версію.",
+      "comment": ""
+    },
+    "Categories.f63a2de25ff2055a": {
+      "context": "Categories",
+      "english": "Scripts",
+      "translation": "Скрипти",
+      "comment": ""
+    },
+    "Categories.fcba705826909bf4": {
+      "context": "Categories",
+      "english": "These .xml text files can be merged",
+      "translation": "Ці текстові файли .xml можна об'єднувати",
       "comment": ""
     },
     "Compiler.03ad8fc3dd5fc50b": {
@@ -460,6 +664,252 @@
       "translation": "Аналіз конфліктів",
       "comment": ""
     },
+    "CustomLoadOrder.1d31573cc857103d": {
+      "context": "CustomLoadOrder",
+      "english": "The priority for mod {0} isn't within the valid range of 0 to 9999:\n\n{1}",
+      "translation": "Пріоритет мода {0} поза коректним діапазоном від 0 до 9999:\n\n{1}",
+      "comment": ""
+    },
+    "CustomLoadOrder.1ffa448286064e16": {
+      "context": "CustomLoadOrder",
+      "english": "Game settings folder is unavailable. Select it in Menu > Options.",
+      "translation": "Тека налаштувань гри недоступна. Виберіть її в Меню > Параметри.",
+      "comment": ""
+    },
+    "CustomLoadOrder.55bd0beff009f32b": {
+      "context": "CustomLoadOrder",
+      "english": "Unrecognized setting or value for mod {0},on line:\n\n{1}",
+      "translation": "Невідоме налаштування або значення мода {0} у рядку:\n\n{1}",
+      "comment": ""
+    },
+    "CustomLoadOrder.81fe127a75d13500": {
+      "context": "CustomLoadOrder",
+      "english": "{0} settings are incomplete. 'Enabled' is required.",
+      "translation": "Налаштування {0} неповні. Потрібне «Enabled».",
+      "comment": ""
+    },
+    "CustomLoadOrder.8f4b9ff96e7bf098": {
+      "context": "CustomLoadOrder",
+      "english": "Unrecognized setting for mod {0},on line:\n\n{1}",
+      "translation": "Невідоме налаштування мода {0} у рядку:\n\n{1}",
+      "comment": ""
+    },
+    "CustomLoadOrder.eff5367d88ee3f15": {
+      "context": "CustomLoadOrder",
+      "english": "The 'Enabled' setting for mod {0} isn't within the valid range of 0 or 1:\n\n{1}",
+      "translation": "Налаштування «Enabled» мода {0} поза коректним діапазоном 0 або 1:\n\n{1}",
+      "comment": ""
+    },
+    "GameLauncher.744da51615e6468e": {
+      "context": "GameLauncher",
+      "english": "The Remastered game executable was not found.",
+      "translation": "Не знайдено виконуваний файл гри Remastered.",
+      "comment": ""
+    },
+    "InspectorLaunch.774c25fdbd6eb0b6": {
+      "context": "InspectorLaunch",
+      "english": "Annotation Inspector is missing. Copy Tools/WSAnnoInspector from the matching runtime package.",
+      "translation": "Відсутній Annotation Inspector. Скопіюйте Tools/WSAnnoInspector з відповідного пакета середовища.",
+      "comment": ""
+    },
+    "KDiff3.1cd4abb2392b275b": {
+      "context": "KDiff3",
+      "english": "Can't find KDiff3 at this location:\n\n{0}",
+      "translation": "Не вдалося знайти KDiff3 за цією адресою:\n\n{0}",
+      "comment": ""
+    },
+    "KDiff3.503c68eb434b4d4f": {
+      "context": "KDiff3",
+      "english": "Missing KDiff3",
+      "translation": "Відсутній KDiff3",
+      "comment": ""
+    },
+    "KDiff3.8519381993ada752": {
+      "context": "KDiff3",
+      "english": "You are merging an updated mod file into a merge created with a previous version of the file.\n\nYou should carefully inspect this merge, because KDiff3's auto-solving behavior KEEPS changes from the previous version of the mod file that have been REMOVED in the new version.",
+      "translation": "Ви об'єднуєте оновлений файл мода з об'єднанням, створеним за попередньою версією файлу.\n\nРетельно перегляньте це об'єднання, адже автовирішення KDiff3 ЗБЕРІГАЄ зміни з попередньої версії файлу мода, які були ВИДАЛЕНІ в новій версії.",
+      "comment": ""
+    },
+    "KDiff3.90d2aa021f975cf0": {
+      "context": "KDiff3",
+      "english": "Warning",
+      "translation": "Попередження",
+      "comment": ""
+    },
+    "KeyboardShortcuts.0668216b2297c5bb": {
+      "context": "KeyboardShortcuts",
+      "english": "Search by mod name",
+      "translation": "Пошук за назвою мода",
+      "comment": ""
+    },
+    "KeyboardShortcuts.1010db5ddddb487d": {
+      "context": "KeyboardShortcuts",
+      "english": "Locate merged compiled scripts",
+      "translation": "Вкажіть об'єднані скомпільовані скрипти",
+      "comment": ""
+    },
+    "KeyboardShortcuts.12f49c368a2d2d07": {
+      "context": "KeyboardShortcuts",
+      "english": "Keyboard shortcuts",
+      "translation": "Гарячі клавіші",
+      "comment": ""
+    },
+    "KeyboardShortcuts.35d323fcc8b15167": {
+      "context": "KeyboardShortcuts",
+      "english": "Open load order file",
+      "translation": "Відкрити файл порядку завантаження",
+      "comment": ""
+    },
+    "KeyboardShortcuts.441add4aa6f9919b": {
+      "context": "KeyboardShortcuts",
+      "english": "Open merged bundle content",
+      "translation": "Відкрити вміст об'єднаного бандла",
+      "comment": ""
+    },
+    "KeyboardShortcuts.60c3fa6bb777d814": {
+      "context": "KeyboardShortcuts",
+      "english": "Refresh conflicts",
+      "translation": "Оновити конфлікти",
+      "comment": ""
+    },
+    "KeyboardShortcuts.61c4412015afa593": {
+      "context": "KeyboardShortcuts",
+      "english": "Unassigned",
+      "translation": "Не призначено",
+      "comment": ""
+    },
+    "KeyboardShortcuts.650fce42835b83d5": {
+      "context": "KeyboardShortcuts",
+      "english": "Restore temporarily ignored conflicts",
+      "translation": "Відновити тимчасово проігноровані конфлікти",
+      "comment": ""
+    },
+    "KeyboardShortcuts.7b53c5b2b71b04c7": {
+      "context": "KeyboardShortcuts",
+      "english": "Exit",
+      "translation": "Завершити",
+      "comment": ""
+    },
+    "KeyboardShortcuts.830aee93a1252a10": {
+      "context": "KeyboardShortcuts",
+      "english": "Choose a valid shortcut for {0}.",
+      "translation": "Виберіть коректне скорочення для {0}.",
+      "comment": ""
+    },
+    "KeyboardShortcuts.86bf5e58f9e6e071": {
+      "context": "KeyboardShortcuts",
+      "english": "Export conflicts",
+      "translation": "Експортувати конфлікти",
+      "comment": ""
+    },
+    "KeyboardShortcuts.87080b053ff258b6": {
+      "context": "KeyboardShortcuts",
+      "english": "{0} is assigned to more than one operation: {1}.",
+      "translation": "{0} призначено більш ніж одній операції: {1}.",
+      "comment": ""
+    },
+    "KeyboardShortcuts.8ce944c1fbd9083b": {
+      "context": "KeyboardShortcuts",
+      "english": "Create all loose-script merges",
+      "translation": "Створити всі об'єднання скриптів",
+      "comment": ""
+    },
+    "KeyboardShortcuts.9944f67e7732898a": {
+      "context": "KeyboardShortcuts",
+      "english": "Dependency locations",
+      "translation": "Розташування залежностей",
+      "comment": ""
+    },
+    "KeyboardShortcuts.a90d0c0e47b858cd": {
+      "context": "KeyboardShortcuts",
+      "english": "Open merged mod folders",
+      "translation": "Відкрити теки об'єднаного мода",
+      "comment": ""
+    },
+    "KeyboardShortcuts.ac806dc7c8b1a688": {
+      "context": "KeyboardShortcuts",
+      "english": "Refresh merges",
+      "translation": "Оновити об'єднання",
+      "comment": ""
+    },
+    "KeyboardShortcuts.c4fb986a31a5e039": {
+      "context": "KeyboardShortcuts",
+      "english": "Delete all merges",
+      "translation": "Вилучити всі об'єднання",
+      "comment": ""
+    },
+    "KeyboardShortcuts.c5d07702955ea65a": {
+      "context": "KeyboardShortcuts",
+      "english": "Options",
+      "translation": "Параметри",
+      "comment": ""
+    },
+    "KeyboardShortcuts.c975fc8536f8ac55": {
+      "context": "KeyboardShortcuts",
+      "english": "Inspect All",
+      "translation": "Перевірити все",
+      "comment": ""
+    },
+    "KeyboardShortcuts.c99a1f372a875f99": {
+      "context": "KeyboardShortcuts",
+      "english": "Show diagnostics",
+      "translation": "Показати діагностику",
+      "comment": ""
+    },
+    "KeyboardShortcuts.d4b9f596f8884636": {
+      "context": "KeyboardShortcuts",
+      "english": "Clear memory caches",
+      "translation": "Очистити кеші пам'яті",
+      "comment": ""
+    },
+    "KeyboardShortcuts.db7e8a4ed0f8d48d": {
+      "context": "KeyboardShortcuts",
+      "english": "Permanent ignore rules",
+      "translation": "Постійні правила ігнорування",
+      "comment": ""
+    },
+    "KeyboardShortcuts.e04835d9a357aca8": {
+      "context": "KeyboardShortcuts",
+      "english": "Search by filename",
+      "translation": "Пошук за назвою файлу",
+      "comment": ""
+    },
+    "KeyboardShortcuts.e62cb260eed40372": {
+      "context": "KeyboardShortcuts",
+      "english": "Delete selected merges",
+      "translation": "Вилучити вибрані об'єднання",
+      "comment": ""
+    },
+    "KeyboardShortcuts.e6dad4c49c653ba1": {
+      "context": "KeyboardShortcuts",
+      "english": "Exit and launch Remastered",
+      "translation": "Завершити й запустити Remastered",
+      "comment": ""
+    },
+    "KeyboardShortcuts.ea365e4b6147c03b": {
+      "context": "KeyboardShortcuts",
+      "english": "Create selected merges",
+      "translation": "Створити вибрані об'єднання",
+      "comment": ""
+    },
+    "KeyboardShortcuts.f6ef0bcd41ac84b4": {
+      "context": "KeyboardShortcuts",
+      "english": "Check for app updates",
+      "translation": "Перевірити оновлення застосунку",
+      "comment": ""
+    },
+    "ModFileIndex.4e90993bfe6de5e2": {
+      "context": "ModFileIndex",
+      "english": "Reading script and XML definitions",
+      "translation": "Читання визначень скриптів і XML",
+      "comment": ""
+    },
+    "ModFileIndex.942d5b50dbc6f2f1": {
+      "context": "ModFileIndex",
+      "english": "Reading bundle indexes",
+      "translation": "Читання індексів бандлів",
+      "comment": ""
+    },
     "Mods.044adadc5ede0aa3": {
       "context": "Mods",
       "english": "Save mods.settings",
@@ -676,6 +1126,198 @@
       "translation": "Тека встановлення гри",
       "comment": ""
     },
+    "Paths.1fbf4b06121f07c2": {
+      "context": "Paths",
+      "english": "Can't find 'content' directory in the specified game directory.",
+      "translation": "Не вдалося знайти каталог «content» у вказаному каталозі гри.",
+      "comment": ""
+    },
+    "Paths.32d35be630d55b8a": {
+      "context": "Paths",
+      "english": "Can't find the Scripts directory specified in the config file.\n\nIt was added in patch 1.08.1 and should contain the game's vanilla scripts.",
+      "translation": "Не вдалося знайти каталог Scripts, вказаний у файлі конфігурації.\n\nВін з'явився в патчі 1.08.1 і має містити оригінальні скрипти гри.",
+      "comment": ""
+    },
+    "Paths.4941c14fa034f370": {
+      "context": "Paths",
+      "english": "The MergedModName setting isn't configured in the .config file.",
+      "translation": "Налаштування MergedModName не задане у файлі .config.",
+      "comment": ""
+    },
+    "Paths.aaf1013eae782bc5": {
+      "context": "Paths",
+      "english": "Can't find \\content\\content0\\scripts directory in the specified game directory.\n\nIt was added in patch 1.08.1 and should contain the game's vanilla scripts.",
+      "translation": "Не вдалося знайти каталог \\content\\content0\\scripts у вказаному каталозі гри.\n\nВін з'явився в патчі 1.08.1 і має містити оригінальні скрипти гри.",
+      "comment": ""
+    },
+    "Paths.e2c4b667159c6f5f": {
+      "context": "Paths",
+      "english": "The Witcher 3 won't load the merged file if the mod name isn't \"mod\" followed by numbers, letters, or underscores.\n\nUse this name anyway?\n{0}\n\nTo change the name: Click No, then edit \"MergedModName\" in the .config file.",
+      "translation": "Відьмак 3 не завантажить об'єднаний файл, якщо назва мода не починається з «mod», за якою ідуть цифри, літери або підкреслення.\n\nУсе одно використати цю назву?\n{0}\n\nЩоб змінити назву: клацніть Ні, потім відредагуйте «MergedModName» у файлі .config.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.039ed0a0fb23f58c": {
+      "context": "PrecompiledConflicts",
+      "english": "The mod.io implementation from {0} skips these conventional mods' compiled additions:",
+      "translation": "Реалізація з mod.io від {0} пропускає скомпільовані додання цих звичайних модів:",
+      "comment": ""
+    },
+    "PrecompiledConflicts.2e23fff8d59beb08": {
+      "context": "PrecompiledConflicts",
+      "english": "Changing priority cannot restore these loose-script changes.",
+      "translation": "Зміна пріоритету не відновить ці зміни скриптів.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.3471d28c6f83c880": {
+      "context": "PrecompiledConflicts",
+      "english": "Use a compatible mod.io version, or switch to conventional copies before combining these changes.",
+      "translation": "Використайте сумісну версію з mod.io або перейдіть на звичайні копії перед поєднанням цих змін.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.380b2be9b033f5f7": {
+      "context": "PrecompiledConflicts",
+      "english": "Priority selects one version. Move your preferred mod ahead of the others in the mod.io load order (a smaller priority number). Combining the versions requires a compatibility patch.",
+      "translation": "Пріоритет вибирає одну версію. Пересуньте обраний мод перед іншими в порядку завантаження mod.io (менше число пріоритету). Поєднання версій потребує патча сумісності.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.4b53e6d387e38564": {
+      "context": "PrecompiledConflicts",
+      "english": "Use a conventional installation of {0} to put these additions ahead of it.",
+      "translation": "Використайте звичайне встановлення {0}, щоб поставити ці додання попереду нього.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.7f499ea5ea58d584": {
+      "context": "PrecompiledConflicts",
+      "english": "{0}'s compiled version prevents these loose-script changes from running:",
+      "translation": "Скомпільована версія {0} перешкоджає запуску цих змін скриптів:",
+      "comment": ""
+    },
+    "PrecompiledConflicts.849e504ddc52e9dd": {
+      "context": "PrecompiledConflicts",
+      "english": "An enabled mod.io version has priority over conventional versions. To select a conventional version, disable the competing mod.io versions. Combining the versions requires a compatibility patch.",
+      "translation": "Увімкнена версія з mod.io має пріоритет над звичайними версіями. Щоб вибрати звичайну версію, вимкніть конкуруючі версії з mod.io. Поєднання версій потребує патча сумісності.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.8a7c42ca12fdebbd": {
+      "context": "PrecompiledConflicts",
+      "english": "Compiled script conflict — {0}",
+      "translation": "Конфлікт скомпільованих скриптів — {0}",
+      "comment": ""
+    },
+    "PrecompiledConflicts.922d8fccad776689": {
+      "context": "PrecompiledConflicts",
+      "english": "These mods supply competing compiled definitions:",
+      "translation": "Ці моди постачають конкуруючі скомпільовані визначення:",
+      "comment": ""
+    },
+    "PrecompiledConflicts.aa921970b7a2d144": {
+      "context": "PrecompiledConflicts",
+      "english": "Competing compiled versions — {0}",
+      "translation": "Конкуруючі скомпільовані версії — {0}",
+      "comment": ""
+    },
+    "PrecompiledConflicts.aa99ca00fe7df377": {
+      "context": "PrecompiledConflicts",
+      "english": "Alternatively, choose one version by giving its mod higher priority: a smaller Priority number, or an earlier alphabetical folder name when neither has an assigned priority.",
+      "translation": "Натомість виберіть одну версію, надавши її модові вищий пріоритет: менше число пріоритету або назву теки, що раніша за алфавітом, якщо жоден не має призначеного пріоритету.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.bab146a2fdcbb413": {
+      "context": "PrecompiledConflicts",
+      "english": "To include these additions, give the listed mods higher priority than {0}: smaller Priority numbers, or folder names that sort earlier alphabetically when neither has an assigned priority.",
+      "translation": "Щоб увімкнути ці додання, надайте переліченим модам вищий пріоритет за {0}: менші числа пріоритету або назви тек, що сортуються раніше за алфавітом, якщо жоден не має призначеного пріоритету.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.dde8138b527600d2": {
+      "context": "PrecompiledConflicts",
+      "english": "Alternatively, restore only the compiled additions from {0} by giving those mods higher priority than {1}: smaller Priority numbers, or earlier alphabetical folder names when neither has an assigned priority.",
+      "translation": "Натомість відновіть лише скомпільовані додання з {0}, надавши цим модам вищий пріоритет за {1}: менші числа пріоритету або назви тек, раніші за алфавітом, якщо жоден не має призначеного пріоритету.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.e2c1d622a4b59d19": {
+      "context": "PrecompiledConflicts",
+      "english": "{0} prevents the following mods' compiled additions from running:",
+      "translation": "{0} перешкоджає запуску скомпільованих додань таких модів:",
+      "comment": ""
+    },
+    "PrecompiledConflicts.f0e7fd5e43736d12": {
+      "context": "PrecompiledConflicts",
+      "english": "To include these additions, move the listed mods ahead of {0} in the mod.io load order (smaller priority numbers).",
+      "translation": "Щоб увімкнути ці додання, пересуньте перелічені моди перед {0} у порядку завантаження mod.io (менші числа пріоритету).",
+      "comment": ""
+    },
+    "PrecompiledConflicts.f0fb21c413158a77": {
+      "context": "PrecompiledConflicts",
+      "english": "Priority selects one version. Give your preferred mod higher priority: a smaller Priority number, or an earlier alphabetical folder name when neither has an assigned priority.",
+      "translation": "Пріоритет вибирає одну версію. Надайте обраному модові вищий пріоритет: менше число пріоритету або назву теки, ранішу за алфавітом, якщо жоден не має призначеного пріоритету.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.fe7320cf62b8c722": {
+      "context": "PrecompiledConflicts",
+      "english": "This priority change does not restore loose-script changes.",
+      "translation": "Ця зміна пріоритету не відновлює зміни скриптів.",
+      "comment": ""
+    },
+    "PriorityTradeoffs.07b0f615efec515b": {
+      "context": "PriorityTradeoffs",
+      "english": "Giving {0} higher priority than {1} selects its version of this file and allows these wrappers to run:",
+      "translation": "Надання {0} вищого пріоритету за {1} вибирає версію цього файлу і дозволяє запустити ці обгортки:",
+      "comment": ""
+    },
+    "PriorityTradeoffs.218b4f05eebd1097": {
+      "context": "PriorityTradeoffs",
+      "english": "Giving {0} higher priority than {1} selects its version of this file, but skips {1}'s {2} wrapper.",
+      "translation": "Надання {0} вищого пріоритету за {1} вибирає версію цього файлу, але пропускає обгортку {2} з {1}.",
+      "comment": ""
+    },
+    "PriorityTradeoffs.7cb03b251822ffc1": {
+      "context": "PriorityTradeoffs",
+      "english": "Giving {0} higher priority than {1} selects its version of this file and allows its {2} wrapper to run.",
+      "translation": "Надання {0} вищого пріоритету за {1} вибирає версію цього файлу і дозволяє запустити його обгортку {2}.",
+      "comment": ""
+    },
+    "PriorityTradeoffs.883e863a2192adde": {
+      "context": "PriorityTradeoffs",
+      "english": "Giving {0} higher priority than {1} restores this wrapper, but selects its versions of these files instead of {1}'s:",
+      "translation": "Надання {0} вищого пріоритету за {1} відновлює цю обгортку, але вибирає її версії цих файлів замість версій з {1}:",
+      "comment": ""
+    },
+    "PriorityTradeoffs.d62a5b07e01d20fb": {
+      "context": "PriorityTradeoffs",
+      "english": "Giving {0} higher priority than {1} restores this wrapper, but selects its version of {2} instead of {1}'s.",
+      "translation": "Надання {0} вищого пріоритету за {1} відновлює цю обгортку, але вибирає її версію {2} замість версії з {1}.",
+      "comment": ""
+    },
+    "PriorityTradeoffs.f4cb0c231cb423b6": {
+      "context": "PriorityTradeoffs",
+      "english": "Giving {0} higher priority than {1} selects its version of this file, but skips these wrappers from {1}:",
+      "translation": "Надання {0} вищого пріоритету за {1} вибирає версію цього файлу, але пропускає ці обгортки з {1}:",
+      "comment": ""
+    },
+    "ScopedMembers.039a536cc2b10943": {
+      "context": "ScopedMembers",
+      "english": "Competing script fields — {0}",
+      "translation": "Конкуруючі поля скриптів — {0}",
+      "comment": ""
+    },
+    "ScopedMembers.191feacfd6051769": {
+      "context": "ScopedMembers",
+      "english": "These mods define the same field differently, or add it more than once. Independent fields can coexist; these definitions need resolving.",
+      "translation": "Ці моди визначають те саме поле по-різному або додають його більш ніж один раз. Незалежні поля можуть співіснувати; ці визначення потребують розв'язання.",
+      "comment": ""
+    },
+    "ScopedMembers.1c30e7c1c5760fcb": {
+      "context": "ScopedMembers",
+      "english": "Competing script starting values — {0}",
+      "translation": "Конкуруючі початкові значення скриптів — {0}",
+      "comment": ""
+    },
+    "ScopedMembers.726d4ff75e24bdf7": {
+      "context": "ScopedMembers",
+      "english": "These mods set different starting values for the same field. Both values cannot be used together.",
+      "translation": "Ці моди задають різні початкові значення того самого поля. Обидва значення не можна використовувати разом.",
+      "comment": ""
+    },
     "Settings.1e52eca6cfca6c65": {
       "context": "Settings",
       "english": "The portable settings file could not be loaded.",
@@ -890,6 +1532,84 @@
       "context": "Tools",
       "english": "Game launch",
       "translation": "Запуск гри",
+      "comment": ""
+    },
+    "WccLite.02ba5926471fbafe": {
+      "context": "WccLite",
+      "english": "Error generating metadata.store for the new merged bundle.\nThe bundle packer's output is below.",
+      "translation": "Помилка створення metadata.store для нового об'єднаного бандла.\nВивід пакувальника бандлів наведено нижче.",
+      "comment": ""
+    },
+    "WccLite.1a844790e453e438": {
+      "context": "WccLite",
+      "english": "The selected file must be named W3Bundle.exe or wcc_lite.exe.",
+      "translation": "Вибраний файл має називатися W3Bundle.exe або wcc_lite.exe.",
+      "comment": ""
+    },
+    "WccLite.23e686e29bfc8891": {
+      "context": "WccLite",
+      "english": "Error packing merged content into a new bundle.\nThe bundle packer's output is below.",
+      "translation": "Помилка пакування об'єднаного вмісту в новий бандл.\nВивід пакувальника бандлів наведено нижче.",
+      "comment": ""
+    },
+    "WccLite.4e721011f8939050": {
+      "context": "WccLite",
+      "english": "Can't find content directory to pack into bundle:\n\n{0}",
+      "translation": "Не вдалося знайти каталог content для пакування в бандл:\n\n{0}",
+      "comment": ""
+    },
+    "WccLite.5e681038752e96c1": {
+      "context": "WccLite",
+      "english": "The selected WCC installation is incomplete because wcc_eula.rtf is not beside wcc_lite.exe.",
+      "translation": "Вибране встановлення WCC неповне, оскільки файл wcc_eula.rtf не лежить поруч із wcc_lite.exe.",
+      "comment": ""
+    },
+    "WccLite.60dcd03d7d565658": {
+      "context": "WccLite",
+      "english": "{0} exited with code {1}.",
+      "translation": "{0} завершив роботу з кодом {1}.",
+      "comment": ""
+    },
+    "WccLite.77c9f4f2f4435feb": {
+      "context": "WccLite",
+      "english": "The bundle packer exited without creating a non-empty metadata.store.",
+      "translation": "Пакувальник бандлів завершив роботу, не створивши непорожній файл metadata.store.",
+      "comment": ""
+    },
+    "WccLite.815a4f3a8f66ba97": {
+      "context": "WccLite",
+      "english": "The bundle packer exited without creating a non-empty blob0.bundle.",
+      "translation": "Пакувальник бандлів завершив роботу, не створивши непорожній файл blob0.bundle.",
+      "comment": ""
+    },
+    "WccLite.aed09b7fde6858c3": {
+      "context": "WccLite",
+      "english": "Select W3Bundle.exe or a Remastered-compatible wcc_lite.exe.",
+      "translation": "Виберіть W3Bundle.exe або сумісну з Remastered версію wcc_lite.exe.",
+      "comment": ""
+    },
+    "WccLite.bfd1cb92f580173c": {
+      "context": "WccLite",
+      "english": "Configure W3Bundle.exe or wcc_lite.exe in Menu > Dependency Locations, then retry.\n\n{0}",
+      "translation": "Налаштуйте W3Bundle.exe або wcc_lite.exe в Меню > Розташування залежностей, потім спробуйте ще раз.\n\n{0}",
+      "comment": ""
+    },
+    "WccTermsConsent.1e4f6d609ec6830b": {
+      "context": "WccTermsConsent",
+      "english": "Script Merger Remastered could not verify the WCC terms state.\n\n{0}",
+      "translation": "Script Merger Remastered не зміг перевірити стан умов WCC.\n\n{0}",
+      "comment": ""
+    },
+    "WccTermsConsent.79a0e1504bf8675b": {
+      "context": "WccTermsConsent",
+      "english": "The CD Projekt RED WCC terms file is missing:\n\n{0}\n\nSelect a complete Remastered-compatible WCC installation before packing merged XML files.",
+      "translation": "Відсутній файл умов WCC від CD Projekt RED:\n\n{0}\n\nВиберіть повне встановлення WCC, сумісне з Remastered, перед пакуванням об'єднаних файлів XML.",
+      "comment": ""
+    },
+    "WccTermsConsent.83669873227c0ca6": {
+      "context": "WccTermsConsent",
+      "english": "Your acceptance could not be saved to Script Merger Remastered's portable data folder. No WCC operation was started.\n\n{0}",
+      "translation": "Не вдалося зберегти вашу згоду в теки переносних даних Script Merger Remastered. Жодну операцію WCC не запущено.\n\n{0}",
       "comment": ""
     }
   }

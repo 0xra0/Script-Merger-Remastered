@@ -288,7 +288,10 @@ impl ModsScreen {
                         egui::RichText::new(trf(
                             "Mods",
                             "Last phase: {0} ({1}%)",
-                            &[progress.phase.clone(), progress.percent.to_string()],
+                            &[
+                                tr("ModFileIndex", &progress.phase),
+                                progress.percent.to_string(),
+                            ],
                         ))
                         .weak(),
                     );

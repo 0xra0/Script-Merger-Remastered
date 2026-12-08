@@ -161,7 +161,7 @@ fn show_details(ui: &mut egui::Ui, file: &ModFile) {
     ui.label(trf(
         "Conflicts",
         "Category: {0}",
-        &[file.category_definition().display_name().to_owned()],
+        &[file.category_definition().display_name_with(tr)],
     ));
     if let Some(bundle) = &file.bundle_name {
         ui.label(trf(

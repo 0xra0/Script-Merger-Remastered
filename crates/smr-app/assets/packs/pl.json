@@ -4,6 +4,102 @@
   "languageCode": "pl",
   "languageName": "Polski",
   "entries": {
+    "AppSettings.9090ea0d2580237b": {
+      "context": "AppSettings",
+      "english": "The settings file contains an invalid or duplicate setting.",
+      "translation": "Plik ustawień zawiera nieprawidłowe lub zduplikowane ustawienie.",
+      "comment": ""
+    },
+    "AppSettings.95c1e65a1f95e743": {
+      "context": "AppSettings",
+      "english": "The application's default settings are missing.",
+      "translation": "Brakuje domyślnych ustawień aplikacji.",
+      "comment": ""
+    },
+    "AppSettings.9ff819c662a56fff": {
+      "context": "AppSettings",
+      "english": "The settings file does not contain application settings.",
+      "translation": "Plik ustawień nie zawiera ustawień aplikacji.",
+      "comment": ""
+    },
+    "AppSettings.d41554c3cfa6c612": {
+      "context": "AppSettings",
+      "english": "Failed to save settings:\n\n{0}\n\n{1}",
+      "translation": "Nie można zapisać ustawień:\n\n{0}\n\n{1}",
+      "comment": ""
+    },
+    "ApplicationUpdates.687373df7c6ff0a8": {
+      "context": "ApplicationUpdates",
+      "english": "Could not connect to Nexus Mods. Please check your connection and try again later.",
+      "translation": "Nie można połączyć się z Nexus Mods. Sprawdź połączenie i spróbuj ponownie później.",
+      "comment": ""
+    },
+    "ApplicationUpdates.6978636a4ca5bcad": {
+      "context": "ApplicationUpdates",
+      "english": "Nexus returned an unreadable application update response.",
+      "translation": "Nexus zwrócił nieczytelną odpowiedź o aktualizacjach aplikacji.",
+      "comment": ""
+    },
+    "ApplicationUpdates.75a326f50d180bd0": {
+      "context": "ApplicationUpdates",
+      "english": "Update-check history could not be saved beside the application. Check that its folder is writable.",
+      "translation": "Nie można zapisać historii sprawdzania aktualizacji obok aplikacji. Sprawdź, czy jej folder jest zapisywalny.",
+      "comment": ""
+    },
+    "ApplicationUpdates.80954e6bc93e7914": {
+      "context": "ApplicationUpdates",
+      "english": "Nexus is limiting requests. Please try again later.",
+      "translation": "Nexus ogranicza liczbę żądań. Spróbuj ponownie później.",
+      "comment": ""
+    },
+    "ApplicationUpdates.8db924040cb5247d": {
+      "context": "ApplicationUpdates",
+      "english": "Nexus could not complete the application update query. Please try again later.",
+      "translation": "Nexus nie mógł wykonać zapytania o aktualizacje aplikacji. Spróbuj ponownie później.",
+      "comment": ""
+    },
+    "ApplicationUpdates.9303c9da2cf0bf1b": {
+      "context": "ApplicationUpdates",
+      "english": "Nexus did not return the Witcher 3 game identifier.",
+      "translation": "Nexus nie zwrócił identyfikatora gry Wiedźmin 3.",
+      "comment": ""
+    },
+    "ApplicationUpdates.a4c267cbf79f7b85": {
+      "context": "ApplicationUpdates",
+      "english": "Nexus returned an unreadable application file list.",
+      "translation": "Nexus zwrócił nieczytelną listę plików aplikacji.",
+      "comment": ""
+    },
+    "ApplicationUpdates.bc05d1042a08238d": {
+      "context": "ApplicationUpdates",
+      "english": "The installed application version could not be determined.",
+      "translation": "Nie można ustalić zainstalowanej wersji aplikacji.",
+      "comment": ""
+    },
+    "ApplicationUpdates.db96c1528c57c266": {
+      "context": "ApplicationUpdates",
+      "english": "Nexus could not complete the update check (HTTP {0}). Please try again later.",
+      "translation": "Nexus nie mógł wykonać sprawdzenia aktualizacji (HTTP {0}). Spróbuj ponownie później.",
+      "comment": ""
+    },
+    "ApplicationUpdates.f6b3c2537c7bbfe3": {
+      "context": "ApplicationUpdates",
+      "english": "The Nexus application file list is too large.",
+      "translation": "Lista plików aplikacji Nexus jest zbyt duża.",
+      "comment": ""
+    },
+    "ApplicationUpdates.f95a0c58f5d8871a": {
+      "context": "ApplicationUpdates",
+      "english": "Nexus did not return a stable Script Merger Remastered release.",
+      "translation": "Nexus nie zwrócił stabilnego wydania Script Merger Remastered.",
+      "comment": ""
+    },
+    "BlobMerge.dc63ce2767a52d11": {
+      "context": "BlobMerge",
+      "english": "Merge unavailable—see the {0} enum conflict.",
+      "translation": "Scalenie niedostępne — zobacz konflikt wyliczenia {0}.",
+      "comment": ""
+    },
     "BlobMerges.05227af2d807d5f0": {
       "context": "BlobMerges",
       "english": "Merge inputs: {0}",
@@ -122,6 +218,114 @@
       "context": "BlobMerges",
       "english": "Blob inputs: {0}",
       "translation": "Wejścia blobów: {0}",
+      "comment": ""
+    },
+    "Categories.42311cf88ec2ef1b": {
+      "context": "Categories",
+      "english": "Precompiled Scripts - Not Mergeable",
+      "translation": "Skrypty prekompilowane — niemożliwe do scalenia",
+      "comment": ""
+    },
+    "Categories.535559943be40362": {
+      "context": "Categories",
+      "english": "These bundled text files can be merged",
+      "translation": "Te tekstowe pliki z bundlów można scalać",
+      "comment": ""
+    },
+    "Categories.776157640eebe516": {
+      "context": "Categories",
+      "english": "Overlapping XML definition changes. The declared override policy controls field extension or whole-definition replacement.",
+      "translation": "Nakładające się zmiany definicji XML. Zadeklarowane zasady nadpisywania decydują o rozszerzaniu pól lub zastępowaniu całych definicji.",
+      "comment": ""
+    },
+    "Categories.90d56cd53202007c": {
+      "context": "Categories",
+      "english": "XML Definition Overrides - Not Mergeable",
+      "translation": "Nadpisania definicji XML — niemożliwe do scalenia",
+      "comment": ""
+    },
+    "Categories.92306ea52644046d": {
+      "context": "Categories",
+      "english": "DLC Bundle Resources - Not Mergeable",
+      "translation": "Zasoby bundlów DLC — niemożliwe do scalenia",
+      "comment": ""
+    },
+    "Categories.99a7bce16b744f8b": {
+      "context": "Categories",
+      "english": "Non-Bundled XML",
+      "translation": "XML poza bundlami",
+      "comment": ""
+    },
+    "Categories.ae0f9da545084750": {
+      "context": "Categories",
+      "english": "Overlapping compiled definitions. Select conventional conflicts and use Create Selected Merges to merge them. Mod.io remains read-only.",
+      "translation": "Nakładające się definicje skompilowane. Zaznacz konwencjonalne konflikty i użyj „Utwórz wybrane scalenia”, aby je scalić. Mod.io pozostaje tylko do odczytu.",
+      "comment": ""
+    },
+    "Categories.bcc4efb4b89bf1e7": {
+      "context": "Categories",
+      "english": "Bundled Non-text - Not Mergeable",
+      "translation": "Zawartość bundlów nietekstowa — niemożliwa do scalenia",
+      "comment": ""
+    },
+    "Categories.c8ee84d25754f870": {
+      "context": "Categories",
+      "english": "Not Mergeable",
+      "translation": "Niemożliwe do scalenia",
+      "comment": ""
+    },
+    "Categories.d343d7900ee107f8": {
+      "context": "Categories",
+      "english": "Semantic blob inspection is not included. Multiple precompiled.rsblob files are reported conservatively and are never merged",
+      "translation": "Semantyczna analiza blobów nie jest uwzględniona. Kilka plików precompiled.rsblob jest zgłaszanych ostrożnie i nigdy nie jest scalanych",
+      "comment": ""
+    },
+    "Categories.d4a8a6c9e87085f6": {
+      "context": "Categories",
+      "english": "Bundled Text",
+      "translation": "Zawartość tekstowa bundlów",
+      "comment": ""
+    },
+    "Categories.d9839dcebd6094f0": {
+      "context": "Categories",
+      "english": "Right-click mods to define your load order instead of merging",
+      "translation": "Kliknij mody prawym przyciskiem, aby określić kolejność ładowania zamiast scalać",
+      "comment": ""
+    },
+    "Categories.e64e14f8ba35b2f3": {
+      "context": "Categories",
+      "english": "Script Merger Remastered doesn't know what these files are",
+      "translation": "Script Merger Remastered nie rozpoznaje tych plików",
+      "comment": ""
+    },
+    "Categories.e7f44e68c4f87eec": {
+      "context": "Categories",
+      "english": "Precompiled Script Symbols",
+      "translation": "Symbole prekompilowanych skryptów",
+      "comment": ""
+    },
+    "Categories.e82cb5765ed41bac": {
+      "context": "Categories",
+      "english": "These plaintext .ws files can be merged",
+      "translation": "Te zwykłe pliki tekstowe .ws można scalać",
+      "comment": ""
+    },
+    "Categories.f0aa61593a3ec002": {
+      "context": "Categories",
+      "english": "Multiple DLCs supply this resource. DLC load order selects the active version.",
+      "translation": "Ten zasób dostarcza kilka DLC. Kolejność ładowania DLC wybiera aktywną wersję.",
+      "comment": ""
+    },
+    "Categories.f63a2de25ff2055a": {
+      "context": "Categories",
+      "english": "Scripts",
+      "translation": "Skrypty",
+      "comment": ""
+    },
+    "Categories.fcba705826909bf4": {
+      "context": "Categories",
+      "english": "These .xml text files can be merged",
+      "translation": "Te tekstowe pliki .xml można scalać",
       "comment": ""
     },
     "Compiler.03ad8fc3dd5fc50b": {
@@ -460,6 +664,252 @@
       "translation": "Analiza konfliktów",
       "comment": ""
     },
+    "CustomLoadOrder.1d31573cc857103d": {
+      "context": "CustomLoadOrder",
+      "english": "The priority for mod {0} isn't within the valid range of 0 to 9999:\n\n{1}",
+      "translation": "Priorytet moda {0} jest poza prawidłowym zakresem od 0 do 9999:\n\n{1}",
+      "comment": ""
+    },
+    "CustomLoadOrder.1ffa448286064e16": {
+      "context": "CustomLoadOrder",
+      "english": "Game settings folder is unavailable. Select it in Menu > Options.",
+      "translation": "Folder ustawień gry jest niedostępny. Wybierz go w Menu > Opcje.",
+      "comment": ""
+    },
+    "CustomLoadOrder.55bd0beff009f32b": {
+      "context": "CustomLoadOrder",
+      "english": "Unrecognized setting or value for mod {0},on line:\n\n{1}",
+      "translation": "Nieznane ustawienie lub wartość moda {0} w wierszu:\n\n{1}",
+      "comment": ""
+    },
+    "CustomLoadOrder.81fe127a75d13500": {
+      "context": "CustomLoadOrder",
+      "english": "{0} settings are incomplete. 'Enabled' is required.",
+      "translation": "Ustawienia {0} są niekompletne. Wymagane jest „Enabled”.",
+      "comment": ""
+    },
+    "CustomLoadOrder.8f4b9ff96e7bf098": {
+      "context": "CustomLoadOrder",
+      "english": "Unrecognized setting for mod {0},on line:\n\n{1}",
+      "translation": "Nieznane ustawienie moda {0} w wierszu:\n\n{1}",
+      "comment": ""
+    },
+    "CustomLoadOrder.eff5367d88ee3f15": {
+      "context": "CustomLoadOrder",
+      "english": "The 'Enabled' setting for mod {0} isn't within the valid range of 0 or 1:\n\n{1}",
+      "translation": "Ustawienie „Enabled” moda {0} jest poza prawidłowym zakresem 0 lub 1:\n\n{1}",
+      "comment": ""
+    },
+    "GameLauncher.744da51615e6468e": {
+      "context": "GameLauncher",
+      "english": "The Remastered game executable was not found.",
+      "translation": "Nie znaleziono pliku wykonywalnego gry Remastered.",
+      "comment": ""
+    },
+    "InspectorLaunch.774c25fdbd6eb0b6": {
+      "context": "InspectorLaunch",
+      "english": "Annotation Inspector is missing. Copy Tools/WSAnnoInspector from the matching runtime package.",
+      "translation": "Brak Annotation Inspector. Skopiuj Tools/WSAnnoInspector z odpowiedniego pakietu środowiska.",
+      "comment": ""
+    },
+    "KDiff3.1cd4abb2392b275b": {
+      "context": "KDiff3",
+      "english": "Can't find KDiff3 at this location:\n\n{0}",
+      "translation": "Nie można znaleźć KDiff3 w tej lokalizacji:\n\n{0}",
+      "comment": ""
+    },
+    "KDiff3.503c68eb434b4d4f": {
+      "context": "KDiff3",
+      "english": "Missing KDiff3",
+      "translation": "Brak KDiff3",
+      "comment": ""
+    },
+    "KDiff3.8519381993ada752": {
+      "context": "KDiff3",
+      "english": "You are merging an updated mod file into a merge created with a previous version of the file.\n\nYou should carefully inspect this merge, because KDiff3's auto-solving behavior KEEPS changes from the previous version of the mod file that have been REMOVED in the new version.",
+      "translation": "Scalasz zaktualizowany plik moda ze scaleniem utworzonym na podstawie poprzedniej wersji pliku.\n\nDokładnie przejrzyj to scalenie, ponieważ automatyczne rozwiązywanie w KDiff3 ZACHOWUJE zmiany z poprzedniej wersji pliku moda, które zostały USUNIĘTE w nowej wersji.",
+      "comment": ""
+    },
+    "KDiff3.90d2aa021f975cf0": {
+      "context": "KDiff3",
+      "english": "Warning",
+      "translation": "Ostrzeżenie",
+      "comment": ""
+    },
+    "KeyboardShortcuts.0668216b2297c5bb": {
+      "context": "KeyboardShortcuts",
+      "english": "Search by mod name",
+      "translation": "Szukaj według nazwy moda",
+      "comment": ""
+    },
+    "KeyboardShortcuts.1010db5ddddb487d": {
+      "context": "KeyboardShortcuts",
+      "english": "Locate merged compiled scripts",
+      "translation": "Wskaż scalone skompilowane skrypty",
+      "comment": ""
+    },
+    "KeyboardShortcuts.12f49c368a2d2d07": {
+      "context": "KeyboardShortcuts",
+      "english": "Keyboard shortcuts",
+      "translation": "Skróty klawiszowe",
+      "comment": ""
+    },
+    "KeyboardShortcuts.35d323fcc8b15167": {
+      "context": "KeyboardShortcuts",
+      "english": "Open load order file",
+      "translation": "Otwórz plik kolejności ładowania",
+      "comment": ""
+    },
+    "KeyboardShortcuts.441add4aa6f9919b": {
+      "context": "KeyboardShortcuts",
+      "english": "Open merged bundle content",
+      "translation": "Otwórz zawartość scalonego bundla",
+      "comment": ""
+    },
+    "KeyboardShortcuts.60c3fa6bb777d814": {
+      "context": "KeyboardShortcuts",
+      "english": "Refresh conflicts",
+      "translation": "Odśwież konflikty",
+      "comment": ""
+    },
+    "KeyboardShortcuts.61c4412015afa593": {
+      "context": "KeyboardShortcuts",
+      "english": "Unassigned",
+      "translation": "Nieprzypisany",
+      "comment": ""
+    },
+    "KeyboardShortcuts.650fce42835b83d5": {
+      "context": "KeyboardShortcuts",
+      "english": "Restore temporarily ignored conflicts",
+      "translation": "Przywróć tymczasowo ignorowane konflikty",
+      "comment": ""
+    },
+    "KeyboardShortcuts.7b53c5b2b71b04c7": {
+      "context": "KeyboardShortcuts",
+      "english": "Exit",
+      "translation": "Zakończ",
+      "comment": ""
+    },
+    "KeyboardShortcuts.830aee93a1252a10": {
+      "context": "KeyboardShortcuts",
+      "english": "Choose a valid shortcut for {0}.",
+      "translation": "Wybierz prawidłowy skrót dla: {0}.",
+      "comment": ""
+    },
+    "KeyboardShortcuts.86bf5e58f9e6e071": {
+      "context": "KeyboardShortcuts",
+      "english": "Export conflicts",
+      "translation": "Eksportuj konflikty",
+      "comment": ""
+    },
+    "KeyboardShortcuts.87080b053ff258b6": {
+      "context": "KeyboardShortcuts",
+      "english": "{0} is assigned to more than one operation: {1}.",
+      "translation": "{0} jest przypisany do więcej niż jednej operacji: {1}.",
+      "comment": ""
+    },
+    "KeyboardShortcuts.8ce944c1fbd9083b": {
+      "context": "KeyboardShortcuts",
+      "english": "Create all loose-script merges",
+      "translation": "Utwórz wszystkie scalenia skryptów",
+      "comment": ""
+    },
+    "KeyboardShortcuts.9944f67e7732898a": {
+      "context": "KeyboardShortcuts",
+      "english": "Dependency locations",
+      "translation": "Lokalizacje zależności",
+      "comment": ""
+    },
+    "KeyboardShortcuts.a90d0c0e47b858cd": {
+      "context": "KeyboardShortcuts",
+      "english": "Open merged mod folders",
+      "translation": "Otwórz foldery scalonego moda",
+      "comment": ""
+    },
+    "KeyboardShortcuts.ac806dc7c8b1a688": {
+      "context": "KeyboardShortcuts",
+      "english": "Refresh merges",
+      "translation": "Odśwież scalenia",
+      "comment": ""
+    },
+    "KeyboardShortcuts.c4fb986a31a5e039": {
+      "context": "KeyboardShortcuts",
+      "english": "Delete all merges",
+      "translation": "Usuń wszystkie scalenia",
+      "comment": ""
+    },
+    "KeyboardShortcuts.c5d07702955ea65a": {
+      "context": "KeyboardShortcuts",
+      "english": "Options",
+      "translation": "Opcje",
+      "comment": ""
+    },
+    "KeyboardShortcuts.c975fc8536f8ac55": {
+      "context": "KeyboardShortcuts",
+      "english": "Inspect All",
+      "translation": "Sprawdź wszystko",
+      "comment": ""
+    },
+    "KeyboardShortcuts.c99a1f372a875f99": {
+      "context": "KeyboardShortcuts",
+      "english": "Show diagnostics",
+      "translation": "Pokaż diagnostykę",
+      "comment": ""
+    },
+    "KeyboardShortcuts.d4b9f596f8884636": {
+      "context": "KeyboardShortcuts",
+      "english": "Clear memory caches",
+      "translation": "Wyczyść pamięci podręczne",
+      "comment": ""
+    },
+    "KeyboardShortcuts.db7e8a4ed0f8d48d": {
+      "context": "KeyboardShortcuts",
+      "english": "Permanent ignore rules",
+      "translation": "Stałe reguły ignorowania",
+      "comment": ""
+    },
+    "KeyboardShortcuts.e04835d9a357aca8": {
+      "context": "KeyboardShortcuts",
+      "english": "Search by filename",
+      "translation": "Szukaj według nazwy pliku",
+      "comment": ""
+    },
+    "KeyboardShortcuts.e62cb260eed40372": {
+      "context": "KeyboardShortcuts",
+      "english": "Delete selected merges",
+      "translation": "Usuń wybrane scalenia",
+      "comment": ""
+    },
+    "KeyboardShortcuts.e6dad4c49c653ba1": {
+      "context": "KeyboardShortcuts",
+      "english": "Exit and launch Remastered",
+      "translation": "Zakończ i uruchom Remastered",
+      "comment": ""
+    },
+    "KeyboardShortcuts.ea365e4b6147c03b": {
+      "context": "KeyboardShortcuts",
+      "english": "Create selected merges",
+      "translation": "Utwórz wybrane scalenia",
+      "comment": ""
+    },
+    "KeyboardShortcuts.f6ef0bcd41ac84b4": {
+      "context": "KeyboardShortcuts",
+      "english": "Check for app updates",
+      "translation": "Sprawdź aktualizacje aplikacji",
+      "comment": ""
+    },
+    "ModFileIndex.4e90993bfe6de5e2": {
+      "context": "ModFileIndex",
+      "english": "Reading script and XML definitions",
+      "translation": "Odczytywanie definicji skryptów i XML",
+      "comment": ""
+    },
+    "ModFileIndex.942d5b50dbc6f2f1": {
+      "context": "ModFileIndex",
+      "english": "Reading bundle indexes",
+      "translation": "Odczytywanie indeksów bundlów",
+      "comment": ""
+    },
     "Mods.044adadc5ede0aa3": {
       "context": "Mods",
       "english": "Save mods.settings",
@@ -676,6 +1126,198 @@
       "translation": "Folder instalacji gry",
       "comment": ""
     },
+    "Paths.1fbf4b06121f07c2": {
+      "context": "Paths",
+      "english": "Can't find 'content' directory in the specified game directory.",
+      "translation": "Nie można znaleźć katalogu „content” we wskazanym katalogu gry.",
+      "comment": ""
+    },
+    "Paths.32d35be630d55b8a": {
+      "context": "Paths",
+      "english": "Can't find the Scripts directory specified in the config file.\n\nIt was added in patch 1.08.1 and should contain the game's vanilla scripts.",
+      "translation": "Nie można znaleźć katalogu Scripts wskazanego w pliku konfiguracji.\n\nZostał dodany w poprawce 1.08.1 i powinien zawierać oryginalne skrypty gry.",
+      "comment": ""
+    },
+    "Paths.4941c14fa034f370": {
+      "context": "Paths",
+      "english": "The MergedModName setting isn't configured in the .config file.",
+      "translation": "Ustawienie MergedModName nie jest skonfigurowane w pliku .config.",
+      "comment": ""
+    },
+    "Paths.aaf1013eae782bc5": {
+      "context": "Paths",
+      "english": "Can't find \\content\\content0\\scripts directory in the specified game directory.\n\nIt was added in patch 1.08.1 and should contain the game's vanilla scripts.",
+      "translation": "Nie można znaleźć katalogu \\content\\content0\\scripts we wskazanym katalogu gry.\n\nZostał dodany w poprawce 1.08.1 i powinien zawierać oryginalne skrypty gry.",
+      "comment": ""
+    },
+    "Paths.e2c4b667159c6f5f": {
+      "context": "Paths",
+      "english": "The Witcher 3 won't load the merged file if the mod name isn't \"mod\" followed by numbers, letters, or underscores.\n\nUse this name anyway?\n{0}\n\nTo change the name: Click No, then edit \"MergedModName\" in the .config file.",
+      "translation": "Wiedźmin 3 nie wczyta scalonego pliku, jeśli nazwa moda nie zaczyna się od „mod”, po którym następują cyfry, litery lub podkreślniki.\n\nUżyć tej nazwy mimo to?\n{0}\n\nAby zmienić nazwę: kliknij Nie, a następnie edytuj „MergedModName” w pliku .config.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.039ed0a0fb23f58c": {
+      "context": "PrecompiledConflicts",
+      "english": "The mod.io implementation from {0} skips these conventional mods' compiled additions:",
+      "translation": "Implementacja z mod.io z {0} pomija skompilowane dodatki tych konwencjonalnych modów:",
+      "comment": ""
+    },
+    "PrecompiledConflicts.2e23fff8d59beb08": {
+      "context": "PrecompiledConflicts",
+      "english": "Changing priority cannot restore these loose-script changes.",
+      "translation": "Zmiana priorytetu nie przywróci tych zmian skryptów.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.3471d28c6f83c880": {
+      "context": "PrecompiledConflicts",
+      "english": "Use a compatible mod.io version, or switch to conventional copies before combining these changes.",
+      "translation": "Użyj zgodnej wersji z mod.io lub przełącz się na kopie konwencjonalne przed połączeniem tych zmian.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.380b2be9b033f5f7": {
+      "context": "PrecompiledConflicts",
+      "english": "Priority selects one version. Move your preferred mod ahead of the others in the mod.io load order (a smaller priority number). Combining the versions requires a compatibility patch.",
+      "translation": "Priorytet wybiera jedną wersję. Przesuń preferowany mod przed pozostałymi w kolejności ładowania mod.io (mniejsza liczba priorytetu). Połączenie wersji wymaga łatki zgodności.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.4b53e6d387e38564": {
+      "context": "PrecompiledConflicts",
+      "english": "Use a conventional installation of {0} to put these additions ahead of it.",
+      "translation": "Użyj konwencjonalnej instalacji {0}, aby umieścić te dodatki przed nim.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.7f499ea5ea58d584": {
+      "context": "PrecompiledConflicts",
+      "english": "{0}'s compiled version prevents these loose-script changes from running:",
+      "translation": "Wersja skompilowana moda {0} uniemożliwia uruchomienie tych zmian skryptów:",
+      "comment": ""
+    },
+    "PrecompiledConflicts.849e504ddc52e9dd": {
+      "context": "PrecompiledConflicts",
+      "english": "An enabled mod.io version has priority over conventional versions. To select a conventional version, disable the competing mod.io versions. Combining the versions requires a compatibility patch.",
+      "translation": "Włączona wersja z mod.io ma priorytet nad wersjami konwencjonalnymi. Aby wybrać wersję konwencjonalną, wyłącz konkurujące wersje z mod.io. Połączenie wersji wymaga łatki zgodności.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.8a7c42ca12fdebbd": {
+      "context": "PrecompiledConflicts",
+      "english": "Compiled script conflict — {0}",
+      "translation": "Konflikt skompilowanych skryptów — {0}",
+      "comment": ""
+    },
+    "PrecompiledConflicts.922d8fccad776689": {
+      "context": "PrecompiledConflicts",
+      "english": "These mods supply competing compiled definitions:",
+      "translation": "Te mody dostarczają konkurujące definicje skompilowane:",
+      "comment": ""
+    },
+    "PrecompiledConflicts.aa921970b7a2d144": {
+      "context": "PrecompiledConflicts",
+      "english": "Competing compiled versions — {0}",
+      "translation": "Konkurujące wersje skompilowane — {0}",
+      "comment": ""
+    },
+    "PrecompiledConflicts.aa99ca00fe7df377": {
+      "context": "PrecompiledConflicts",
+      "english": "Alternatively, choose one version by giving its mod higher priority: a smaller Priority number, or an earlier alphabetical folder name when neither has an assigned priority.",
+      "translation": "Alternatywnie wybierz jedną wersję, nadając jej modowi wyższy priorytet: mniejszą liczbę priorytetu lub nazwę folderu wcześniejszą alfabetycznie, gdy żaden nie ma przypisanego priorytetu.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.bab146a2fdcbb413": {
+      "context": "PrecompiledConflicts",
+      "english": "To include these additions, give the listed mods higher priority than {0}: smaller Priority numbers, or folder names that sort earlier alphabetically when neither has an assigned priority.",
+      "translation": "Aby uwzględnić te dodatki, nadaj wymienionym modom wyższy priorytet niż {0}: mniejsze liczby priorytetu lub nazwy folderów sortujące się wcześniej alfabetycznie, gdy żaden nie ma przypisanego priorytetu.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.dde8138b527600d2": {
+      "context": "PrecompiledConflicts",
+      "english": "Alternatively, restore only the compiled additions from {0} by giving those mods higher priority than {1}: smaller Priority numbers, or earlier alphabetical folder names when neither has an assigned priority.",
+      "translation": "Alternatywnie przywróć tylko skompilowane dodatki z {0}, nadając tym modom wyższy priorytet niż {1}: mniejsze liczby priorytetu lub nazwy folderów wcześniejsze alfabetycznie, gdy żaden nie ma przypisanego priorytetu.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.e2c1d622a4b59d19": {
+      "context": "PrecompiledConflicts",
+      "english": "{0} prevents the following mods' compiled additions from running:",
+      "translation": "{0} uniemożliwia uruchomienie skompilowanych dodatków następujących modów:",
+      "comment": ""
+    },
+    "PrecompiledConflicts.f0e7fd5e43736d12": {
+      "context": "PrecompiledConflicts",
+      "english": "To include these additions, move the listed mods ahead of {0} in the mod.io load order (smaller priority numbers).",
+      "translation": "Aby uwzględnić te dodatki, przesuń wymienione mody przed {0} w kolejności ładowania mod.io (mniejsze liczby priorytetu).",
+      "comment": ""
+    },
+    "PrecompiledConflicts.f0fb21c413158a77": {
+      "context": "PrecompiledConflicts",
+      "english": "Priority selects one version. Give your preferred mod higher priority: a smaller Priority number, or an earlier alphabetical folder name when neither has an assigned priority.",
+      "translation": "Priorytet wybiera jedną wersję. Nadaj preferowanemu modowi wyższy priorytet: mniejszą liczbę priorytetu lub nazwę folderu wcześniejszą alfabetycznie, gdy żaden nie ma przypisanego priorytetu.",
+      "comment": ""
+    },
+    "PrecompiledConflicts.fe7320cf62b8c722": {
+      "context": "PrecompiledConflicts",
+      "english": "This priority change does not restore loose-script changes.",
+      "translation": "Ta zmiana priorytetu nie przywraca zmian skryptów.",
+      "comment": ""
+    },
+    "PriorityTradeoffs.07b0f615efec515b": {
+      "context": "PriorityTradeoffs",
+      "english": "Giving {0} higher priority than {1} selects its version of this file and allows these wrappers to run:",
+      "translation": "Nadanie {0} wyższego priorytetu niż {1} wybiera wersję tego pliku i pozwala uruchomić te obwoluty:",
+      "comment": ""
+    },
+    "PriorityTradeoffs.218b4f05eebd1097": {
+      "context": "PriorityTradeoffs",
+      "english": "Giving {0} higher priority than {1} selects its version of this file, but skips {1}'s {2} wrapper.",
+      "translation": "Nadanie {0} wyższego priorytetu niż {1} wybiera wersję tego pliku, ale pomija obwolutę {2} z {1}.",
+      "comment": ""
+    },
+    "PriorityTradeoffs.7cb03b251822ffc1": {
+      "context": "PriorityTradeoffs",
+      "english": "Giving {0} higher priority than {1} selects its version of this file and allows its {2} wrapper to run.",
+      "translation": "Nadanie {0} wyższego priorytetu niż {1} wybiera wersję tego pliku i pozwala uruchomić jego obwolutę {2}.",
+      "comment": ""
+    },
+    "PriorityTradeoffs.883e863a2192adde": {
+      "context": "PriorityTradeoffs",
+      "english": "Giving {0} higher priority than {1} restores this wrapper, but selects its versions of these files instead of {1}'s:",
+      "translation": "Nadanie {0} wyższego priorytetu niż {1} przywraca tę obwolutę, ale wybiera jej wersje tych plików zamiast wersji z {1}:",
+      "comment": ""
+    },
+    "PriorityTradeoffs.d62a5b07e01d20fb": {
+      "context": "PriorityTradeoffs",
+      "english": "Giving {0} higher priority than {1} restores this wrapper, but selects its version of {2} instead of {1}'s.",
+      "translation": "Nadanie {0} wyższego priorytetu niż {1} przywraca tę obwolutę, ale wybiera jej wersję pliku {2} zamiast wersji z {1}.",
+      "comment": ""
+    },
+    "PriorityTradeoffs.f4cb0c231cb423b6": {
+      "context": "PriorityTradeoffs",
+      "english": "Giving {0} higher priority than {1} selects its version of this file, but skips these wrappers from {1}:",
+      "translation": "Nadanie {0} wyższego priorytetu niż {1} wybiera wersję tego pliku, ale pomija te obwoluty z {1}:",
+      "comment": ""
+    },
+    "ScopedMembers.039a536cc2b10943": {
+      "context": "ScopedMembers",
+      "english": "Competing script fields — {0}",
+      "translation": "Konkurujące pola skryptów — {0}",
+      "comment": ""
+    },
+    "ScopedMembers.191feacfd6051769": {
+      "context": "ScopedMembers",
+      "english": "These mods define the same field differently, or add it more than once. Independent fields can coexist; these definitions need resolving.",
+      "translation": "Te mody definiują to samo pole w różny sposób albo dodają je więcej niż raz. Niezależne pola mogą współistnieć; te definicje wymagają rozwiązania.",
+      "comment": ""
+    },
+    "ScopedMembers.1c30e7c1c5760fcb": {
+      "context": "ScopedMembers",
+      "english": "Competing script starting values — {0}",
+      "translation": "Konkurujące wartości początkowe skryptów — {0}",
+      "comment": ""
+    },
+    "ScopedMembers.726d4ff75e24bdf7": {
+      "context": "ScopedMembers",
+      "english": "These mods set different starting values for the same field. Both values cannot be used together.",
+      "translation": "Te mody ustawiają różne wartości początkowe tego samego pola. Obydwie wartości nie mogą być użyte razem.",
+      "comment": ""
+    },
     "Settings.1e52eca6cfca6c65": {
       "context": "Settings",
       "english": "The portable settings file could not be loaded.",
@@ -890,6 +1532,84 @@
       "context": "Tools",
       "english": "Game launch",
       "translation": "Uruchamianie gry",
+      "comment": ""
+    },
+    "WccLite.02ba5926471fbafe": {
+      "context": "WccLite",
+      "english": "Error generating metadata.store for the new merged bundle.\nThe bundle packer's output is below.",
+      "translation": "Błąd generowania metadata.store dla nowego scalonego bundla.\nWynik pakowacza bundli znajduje się poniżej.",
+      "comment": ""
+    },
+    "WccLite.1a844790e453e438": {
+      "context": "WccLite",
+      "english": "The selected file must be named W3Bundle.exe or wcc_lite.exe.",
+      "translation": "Wybrany plik musi nosić nazwę W3Bundle.exe lub wcc_lite.exe.",
+      "comment": ""
+    },
+    "WccLite.23e686e29bfc8891": {
+      "context": "WccLite",
+      "english": "Error packing merged content into a new bundle.\nThe bundle packer's output is below.",
+      "translation": "Błąd pakowania scalonej zawartości do nowego bundla.\nWynik pakowacza bundli znajduje się poniżej.",
+      "comment": ""
+    },
+    "WccLite.4e721011f8939050": {
+      "context": "WccLite",
+      "english": "Can't find content directory to pack into bundle:\n\n{0}",
+      "translation": "Nie można znaleźć katalogu content do spakowania w bundl:\n\n{0}",
+      "comment": ""
+    },
+    "WccLite.5e681038752e96c1": {
+      "context": "WccLite",
+      "english": "The selected WCC installation is incomplete because wcc_eula.rtf is not beside wcc_lite.exe.",
+      "translation": "Wybrana instalacja WCC jest niekompletna, ponieważ plik wcc_eula.rtf nie znajduje się obok wcc_lite.exe.",
+      "comment": ""
+    },
+    "WccLite.60dcd03d7d565658": {
+      "context": "WccLite",
+      "english": "{0} exited with code {1}.",
+      "translation": "{0} zakończył działanie kodem {1}.",
+      "comment": ""
+    },
+    "WccLite.77c9f4f2f4435feb": {
+      "context": "WccLite",
+      "english": "The bundle packer exited without creating a non-empty metadata.store.",
+      "translation": "Pakowacz bundli zakończył działanie bez utworzenia niepustego pliku metadata.store.",
+      "comment": ""
+    },
+    "WccLite.815a4f3a8f66ba97": {
+      "context": "WccLite",
+      "english": "The bundle packer exited without creating a non-empty blob0.bundle.",
+      "translation": "Pakowacz bundli zakończył działanie bez utworzenia niepustego pliku blob0.bundle.",
+      "comment": ""
+    },
+    "WccLite.aed09b7fde6858c3": {
+      "context": "WccLite",
+      "english": "Select W3Bundle.exe or a Remastered-compatible wcc_lite.exe.",
+      "translation": "Wybierz W3Bundle.exe lub zgodną z Remastered wersję wcc_lite.exe.",
+      "comment": ""
+    },
+    "WccLite.bfd1cb92f580173c": {
+      "context": "WccLite",
+      "english": "Configure W3Bundle.exe or wcc_lite.exe in Menu > Dependency Locations, then retry.\n\n{0}",
+      "translation": "Skonfiguruj W3Bundle.exe lub wcc_lite.exe w Menu > Lokalizacje zależności, a następnie spróbuj ponownie.\n\n{0}",
+      "comment": ""
+    },
+    "WccTermsConsent.1e4f6d609ec6830b": {
+      "context": "WccTermsConsent",
+      "english": "Script Merger Remastered could not verify the WCC terms state.\n\n{0}",
+      "translation": "Script Merger Remastered nie mógł zweryfikować stanu warunków WCC.\n\n{0}",
+      "comment": ""
+    },
+    "WccTermsConsent.79a0e1504bf8675b": {
+      "context": "WccTermsConsent",
+      "english": "The CD Projekt RED WCC terms file is missing:\n\n{0}\n\nSelect a complete Remastered-compatible WCC installation before packing merged XML files.",
+      "translation": "Brakuje pliku warunków WCC firmy CD Projekt RED:\n\n{0}\n\nWybierz kompletną instalację WCC zgodną z Remastered przed pakowaniem scalonych plików XML.",
+      "comment": ""
+    },
+    "WccTermsConsent.83669873227c0ca6": {
+      "context": "WccTermsConsent",
+      "english": "Your acceptance could not be saved to Script Merger Remastered's portable data folder. No WCC operation was started.\n\n{0}",
+      "translation": "Nie można zapisać akceptacji w folderze danych przenośnych Script Merger Remastered. Nie uruchomiono żadnej operacji WCC.\n\n{0}",
       "comment": ""
     }
   }

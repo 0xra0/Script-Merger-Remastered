@@ -630,20 +630,26 @@ pub mod tests {
     #[test]
     fn bundled_packs_translate_the_shell() {
         let _guard = LANGUAGE_STATE_LOCK.lock().unwrap();
-        for (code, _name, overview, scan_mods, showing) in [
+        for (code, overview, scan_mods, showing, shortcut, category, phase, warning) in [
             (
                 "pl",
-                "Polski",
                 "Przegląd",
                 "Skanuj mody",
                 "Wyświetlanie konfliktów: 12.",
+                "Odśwież konflikty",
+                "Skrypty",
+                "Odczytywanie indeksów bundlów",
+                "Ostrzeżenie",
             ),
             (
                 "uk",
-                "Українська",
                 "Огляд",
                 "Сканувати моди",
                 "Показано конфліктів: 12.",
+                "Оновити конфлікти",
+                "Скрипти",
+                "Читання індексів бандлів",
+                "Попередження",
             ),
         ] {
             let directory =
@@ -666,6 +672,15 @@ pub mod tests {
                 ui_text::format_text("Conflicts", "Showing {0} conflicts.", &["12".to_owned()],),
                 showing
             );
+            // Engine-side strings that render in the shell: shortcut
+            // captions, conflict categories, scan phases and tool messages.
+            assert_eq!(
+                ui_text::t("KeyboardShortcuts", "Refresh conflicts"),
+                shortcut
+            );
+            assert_eq!(ui_text::t("Categories", "Scripts"), category);
+            assert_eq!(ui_text::t("ModFileIndex", "Reading bundle indexes"), phase);
+            assert_eq!(ui_text::t("KDiff3", "Warning"), warning);
 
             ui_text::set_language(ui_text::LanguagePack::english());
             ui_text::override_language_directory(None);
