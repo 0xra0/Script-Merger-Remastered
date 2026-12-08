@@ -9,6 +9,7 @@ name = "script-merger-remastered"
 path = "src/main.rs"
 
 [dependencies]
+rfd = "0.15"
 eframe.workspace = true
 egui.workspace = true
 smr-engine.workspace = true

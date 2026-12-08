@@ -13,7 +13,7 @@ use blob_merges_screen::BlobMergesScreen;
 use compiler_screen::CompilerScreen;
 use conflicts_screen::ConflictsScreen;
 use eframe::egui;
-use localization::LocalizationState;
+use localization::{tr, LocalizationState};
 use mods_screen::ModsScreen;
 use scan_state::ScanState;
 use settings_screen::SettingsScreen;
@@ -23,6 +23,9 @@ use smr_engine::PRODUCT_NAME;
 use tools_screen::ToolsScreen;
 
 fn main() -> eframe::Result<()> {
+    // Make the shell strings translatable before any UI renders.
+    localization::register();
+
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1280.0, 820.0])
@@ -130,21 +133,25 @@ impl eframe::App for SmrApp {
             .exact_height(64.0)
             .frame(
                 egui::Frame::default()
-                    .fill(if light { theme::colors::LIGHT_PANEL } else { theme::colors::PANEL })
+                    .fill(if light {
+                        theme::colors::LIGHT_PANEL
+                    } else {
+                        theme::colors::PANEL
+                    })
                     .inner_margin(egui::Margin::symmetric(16, 0)),
             )
             .show(context, |ui| {
                 ui.horizontal_centered(|ui| {
                     theme::medallion(ui, 34.0);
                     ui.add_space(6.0);
-                    ui.label(
-                        egui::RichText::new(PRODUCT_NAME)
-                            .heading()
-                            .color(if light { theme::colors::LIGHT_GOLD } else { theme::colors::GOLD }),
-                    );
+                    ui.label(egui::RichText::new(PRODUCT_NAME).heading().color(if light {
+                        theme::colors::LIGHT_GOLD
+                    } else {
+                        theme::colors::GOLD
+                    }));
                     ui.add_space(10.0);
                     ui.label(
-                        egui::RichText::new("Witcher 3 · script merge toolkit")
+                        egui::RichText::new(tr("Shell", "Witcher 3 · script merge toolkit"))
                             .small()
                             .color(theme::colors::TEXT_WEAK),
                     );
@@ -161,29 +168,34 @@ impl eframe::App for SmrApp {
             });
 
         egui::CentralPanel::default()
-            .frame(egui::Frame::default().fill(if light {
-                theme::colors::LIGHT_BACKGROUND
-            } else {
-                theme::colors::BACKGROUND
-            }).inner_margin(egui::Margin::same(18)))
+            .frame(
+                egui::Frame::default()
+                    .fill(if light {
+                        theme::colors::LIGHT_BACKGROUND
+                    } else {
+                        theme::colors::BACKGROUND
+                    })
+                    .inner_margin(egui::Margin::same(18)),
+            )
             .show(context, |ui| match self.page {
-            Page::Overview => self.show_overview(ui),
-            Page::Mods => self.mods.show(ui, &mut self.scan, self.settings.as_ref()),
-            Page::Conflicts => self.conflicts.show(ui, &self.scan),
-            Page::BlobMerges => self
-                .blob_merges
-                .show(ui, &mut self.scan, self.settings.as_ref()),
-            Page::Compiler => self.compiler.show(ui, context),
-            Page::Tools => self.tools.show(ui, self.settings.as_ref()),
-            Page::Settings => {
-                self.localization.apply_setting(self.settings.as_ref());
-                self.settings_screen.show(ui, &mut self.settings);
-                ui.add_space(14.0);
-                self.shortcuts.show(ui, &mut self.settings);
-                ui.add_space(14.0);
-                self.localization.show(ui, &mut self.settings);
-            }
-        });
+                Page::Overview => self.show_overview(ui),
+                Page::Mods => self.mods.show(ui, &mut self.scan, self.settings.as_ref()),
+                Page::Conflicts => self.conflicts.show(ui, &self.scan),
+                Page::BlobMerges => {
+                    self.blob_merges
+                        .show(ui, &mut self.scan, self.settings.as_ref())
+                }
+                Page::Compiler => self.compiler.show(ui, context),
+                Page::Tools => self.tools.show(ui, self.settings.as_ref()),
+                Page::Settings => {
+                    self.localization.apply_setting(self.settings.as_ref());
+                    self.settings_screen.show(ui, &mut self.settings);
+                    ui.add_space(14.0);
+                    self.shortcuts.show(ui, &mut self.settings);
+                    ui.add_space(14.0);
+                    self.localization.show(ui, &mut self.settings);
+                }
+            });
     }
 }
 
@@ -215,7 +227,7 @@ impl SmrApp {
             .show(context, |ui| {
                 ui.add_space(6.0);
                 ui.label(
-                    egui::RichText::new("N A V I G A T I O N")
+                    egui::RichText::new(tr("Shell", "N A V I G A T I O N"))
                         .small()
                         .strong()
                         .color(theme::colors::GOLD),
@@ -225,7 +237,7 @@ impl SmrApp {
                 ui.add_space(6.0);
                 for (page, title) in Page::ALL {
                     let selected = self.page == page;
-                    if theme::nav_item(ui, page.icon(), title, selected).clicked() {
+                    if theme::nav_item(ui, page.icon(), &tr("Shell", title), selected).clicked() {
                         self.page = page;
                     }
                     ui.add_space(2.0);
@@ -234,7 +246,7 @@ impl SmrApp {
                     theme::ornament(ui);
                     ui.add_space(4.0);
                     ui.label(
-                        egui::RichText::new("Aurum est potentia")
+                        egui::RichText::new(tr("Shell", "Aurum est potentia"))
                             .small()
                             .color(theme::colors::TEXT_WEAK),
                     );
@@ -243,7 +255,7 @@ impl SmrApp {
     }
 
     fn show_overview(&mut self, ui: &mut egui::Ui) {
-        ui.heading("Project overview");
+        ui.heading(tr("Overview", "Project overview"));
         ui.add_space(4.0);
         theme::ornament(ui);
         ui.add_space(14.0);
@@ -254,25 +266,25 @@ impl SmrApp {
                 .num_columns(2)
                 .spacing([16.0, 12.0])
                 .show(ui, |ui| {
-                    ui.label("Witcher 3 game folder");
+                    ui.label(tr("Overview", "Witcher 3 game folder"));
                     ui.add_sized(
                         [440.0, 30.0],
                         egui::TextEdit::singleline(&mut self.game_path)
-                            .hint_text("Game installation folder"),
+                            .hint_text(tr("Overview", "Game installation folder")),
                     );
                     ui.end_row();
-                    ui.label("Mods folder");
+                    ui.label(tr("Overview", "Mods folder"));
                     ui.add_sized(
                         [440.0, 30.0],
                         egui::TextEdit::singleline(&mut self.mods_path)
-                            .hint_text("Mods directory"),
+                            .hint_text(tr("Overview", "Mods directory")),
                     );
                     ui.end_row();
-                    ui.label("Merged output folder");
+                    ui.label(tr("Overview", "Merged output folder"));
                     ui.add_sized(
                         [440.0, 30.0],
                         egui::TextEdit::singleline(&mut self.output_path)
-                            .hint_text("Merged mods output"),
+                            .hint_text(tr("Overview", "Merged mods output")),
                     );
                     ui.end_row();
                 });

@@ -1,6 +1,7 @@
 //! Tools screen: the game launcher, the KDiff3 path and the W3Bundle/
 //! wcc_lite tool state, all through the ported engine modules.
 
+use crate::localization::{tr, trf};
 use eframe::egui;
 use smr_engine::app_settings::AppSettings;
 use smr_engine::game_tools;
@@ -21,14 +22,16 @@ impl ToolsScreen {
         self.launch_message = None;
 
         if self.game_executable.trim().is_empty() {
-            self.launch_error =
-                Some("Select the game executable first (bin/x64/witcher3.exe).".to_owned());
+            self.launch_error = Some(tr(
+                "Tools",
+                "Select the game executable first (bin/x64/witcher3.exe).",
+            ));
             return;
         }
 
         match game_tools::launch_game(self.game_executable.trim()) {
             Ok(()) => {
-                self.launch_message = Some("The game launch request was dispatched.".to_owned());
+                self.launch_message = Some(tr("Tools", "The game launch request was dispatched."));
                 let _ = settings;
             }
             Err(error) => self.launch_error = Some(error),
@@ -39,7 +42,7 @@ impl ToolsScreen {
         self.wcc_error = None;
         self.wcc_message = None;
         let Some(settings) = settings else {
-            self.wcc_error = Some("The settings file is unavailable.".to_owned());
+            self.wcc_error = Some(tr("Tools", "The settings file is unavailable."));
             return;
         };
 
@@ -65,8 +68,10 @@ impl ToolsScreen {
             &application_directory,
         ) {
             Ok(()) => {
-                self.wcc_message = Some(format!(
-                    "wcc_lite validated. Bundled tool: {bundled}. KDiff3 path: {configured}."
+                self.wcc_message = Some(trf(
+                    "Tools",
+                    "wcc_lite validated. Bundled tool: {0}. KDiff3 path: {1}.",
+                    &[bundled, configured],
                 ));
             }
             Err(error) => self.wcc_error = Some(error),
@@ -74,22 +79,22 @@ impl ToolsScreen {
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui, settings: Option<&AppSettings>) {
-        ui.heading("Tools and recovery");
-        ui.label(
-            "The game launcher, KDiff3 path and W3Bundle/wcc_lite state are \
-             managed here.",
-        );
+        ui.heading(tr("Shell", "Tools and recovery"));
+        ui.label(tr(
+            "Tools",
+            "The game launcher, KDiff3 path and W3Bundle/wcc_lite state are managed here.",
+        ));
         ui.add_space(10.0);
 
         ui.group(|ui| {
-            ui.label("Game launch");
+            ui.label(tr("Tools", "Game launch"));
             ui.add_sized(
                 [440.0, 24.0],
                 egui::TextEdit::singleline(&mut self.game_executable)
-                    .hint_text("bin/x64/witcher3.exe inside the game folder"),
+                    .hint_text(tr("Tools", "bin/x64/witcher3.exe inside the game folder")),
             );
             ui.horizontal(|ui| {
-                if ui.button("Launch game").clicked() {
+                if ui.button(tr("Tools", "Launch game")).clicked() {
                     self.launch_game(settings);
                 }
                 if let Some(message) = &self.launch_message {
@@ -103,19 +108,21 @@ impl ToolsScreen {
 
         ui.add_space(10.0);
         ui.group(|ui| {
-            ui.label("Merge and bundle tools");
+            ui.label(tr("Tools", "Merge and bundle tools"));
             if let Some(settings) = settings {
-                ui.label(format!(
-                    "KDiff3: {}",
-                    settings.get(game_tools::K_DIFF3_PATH_KEY)
+                ui.label(trf(
+                    "Tools",
+                    "KDiff3: {0}",
+                    &[settings.get(game_tools::K_DIFF3_PATH_KEY)],
                 ));
-                ui.label(format!(
-                    "WccLite: {}",
-                    settings.get(wcc_lite::W_CC_LITE_PATH_KEY)
+                ui.label(trf(
+                    "Tools",
+                    "WccLite: {0}",
+                    &[settings.get(wcc_lite::W_CC_LITE_PATH_KEY)],
                 ));
             }
             ui.horizontal(|ui| {
-                if ui.button("Validate wcc_lite").clicked() {
+                if ui.button(tr("Tools", "Validate wcc_lite")).clicked() {
                     self.check_wcc_lite(settings);
                 }
                 if let Some(message) = &self.wcc_message {

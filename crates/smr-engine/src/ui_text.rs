@@ -14,8 +14,7 @@ use std::sync::RwLock;
 pub const APPLICATION_ID: &str = "script-merger-remastered";
 pub const FORMAT_VERSION: i32 = 1;
 pub const MAXIMUM_PACK_BYTES: u64 = 8 * 1024 * 1024;
-const CATALOG_RESOURCE: &str =
-    include_str!("../../../src/WitcherScriptMerger.Engine/Localization/ui_text_catalog.json");
+const CATALOG_RESOURCE: &str = include_str!("../ui_text_catalog.json");
 
 /// `LanguageChoice`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -141,12 +140,33 @@ pub fn catalog() -> &'static HashMap<String, TextEntry> {
     CATALOG.get_or_init(read_catalog)
 }
 
+/// Register additional catalog entries before the first `catalog()` use.
+/// The application shell adds its own screen strings this way so language
+/// packs can translate them, exactly like entries the C# app declares in
+/// code (`BlobMergeEntries`/`ReviewEntries`). Returns `false` when the
+/// catalog was already built (the additions are then ignored).
+pub fn extend_catalog(entries: Vec<(String, String, bool)>) -> bool {
+    if CATALOG.get().is_some() {
+        return false;
+    }
+    let mut map = read_catalog();
+    for (context, english, formatted) in entries {
+        let key = key(&context, &english);
+        map.entry(key).or_insert(TextEntry {
+            context,
+            english,
+            formatted,
+        });
+    }
+    CATALOG.set(map).is_ok()
+}
+
 /// `UiText.Key`: the context plus the first 16 lowercase hex characters of
 /// the SHA-256 over `context + "\0" + english`.
 pub fn key(context: &str, english: &str) -> String {
     let digest = sha2::Sha256::digest(format!("{context}\0{english}").as_bytes());
     let hex = crate::merge_build::hex_digest(&digest);
-    hex[..16].to_ascii_lowercase()
+    format!("{context}.{}", hex[..16].to_ascii_lowercase())
 }
 
 use sha2::Digest;
@@ -1381,8 +1401,12 @@ mod tests {
         let first = key("BlobMerge", "Close");
         let second = key("BlobMerge", "Close");
         assert_eq!(first, second);
-        assert_eq!(first.len(), 16);
-        assert!(first
+        // `UiText.Key`: the context, a dot, then 16 lowercase hex characters.
+        let digest = first
+            .strip_prefix("BlobMerge.")
+            .expect("the key carries the context prefix");
+        assert_eq!(digest.len(), 16);
+        assert!(digest
             .chars()
             .all(|character| character.is_ascii_hexdigit() && !character.is_ascii_uppercase()));
         assert_ne!(key("BlobMerge", "Close"), key("MainForm", "Close"));

@@ -1,6 +1,7 @@
 //! Blob merges screen: readiness for every precompiled-script conflict the
 //! scan registered, through the ported preflight-scan module.
 
+use crate::localization::{tr, trf};
 use eframe::egui;
 use smr_engine::app_settings::AppSettings;
 use smr_engine::blob_merge_preflight_scan as preflight;
@@ -31,25 +32,29 @@ impl BlobMergesScreen {
         scan: &mut crate::scan_state::ScanState,
         settings: Option<&AppSettings>,
     ) {
-        ui.heading("Script blob merges");
+        ui.heading(tr("Shell", "Script blob merges"));
         let Some(index) = scan.index.as_mut() else {
-            ui.label(
-                "No scan results yet. Open \"Mods and load order\" and run a scan; \
-                 blob-merge readiness is evaluated over the scanned conflicts.",
-            );
+            ui.label(tr(
+                "BlobMerges",
+                "No scan results yet. Open \"Mods and load order\" and run a scan; blob-merge readiness is evaluated over the scanned conflicts.",
+            ));
             return;
         };
 
-        if index.merge_preflight.is_none() && ui.button("Prepare merge checks").clicked() {
+        if index.merge_preflight.is_none()
+            && ui
+                .button(tr("BlobMerges", "Prepare merge checks"))
+                .clicked()
+        {
             index.prepare_merge_checks(&[]);
-            self.message = Some("Merge checks prepared.".to_owned());
+            self.message = Some(tr("BlobMerges", "Merge checks prepared."));
         }
 
         let Some(preflight_scan) = index.merge_preflight.as_deref_mut() else {
-            ui.label(
-                "No compiled-script conflicts were found, so there is nothing \
-                 to merge on the blob side.",
-            );
+            ui.label(tr(
+                "BlobMerges",
+                "No compiled-script conflicts were found, so there is nothing to merge on the blob side.",
+            ));
             if let Some(message) = &self.message {
                 ui.label(egui::RichText::new(message).weak());
             }
@@ -57,29 +62,35 @@ impl BlobMergesScreen {
         };
 
         ui.group(|ui| {
-            ui.label(format!(
-                "Merge plans evaluated: {} (reused from cache: {})",
-                preflight_scan.plan_count(),
-                if preflight_scan.reused() { "yes" } else { "no" }
+            ui.label(trf(
+                "BlobMerges",
+                "Merge plans evaluated: {0} (reused from cache: {1})",
+                &[
+                    preflight_scan.plan_count().to_string(),
+                    tr("Mods", if preflight_scan.reused() { "yes" } else { "no" }),
+                ],
             ));
-            ui.label(format!(
-                "Conflict candidates: {}, recovery candidates: {}",
-                preflight_scan.conflict_candidate_count(),
-                preflight_scan.recovery_candidate_count()
+            ui.label(trf(
+                "BlobMerges",
+                "Conflict candidates: {0}, recovery candidates: {1}",
+                &[
+                    preflight_scan.conflict_candidate_count().to_string(),
+                    preflight_scan.recovery_candidate_count().to_string(),
+                ],
             ));
-            ui.label(format!(
-                "Preparation took {:.2}s.",
-                preflight_scan.preparation_seconds()
+            ui.label(trf(
+                "BlobMerges",
+                "Preparation took {0}s.",
+                &[format!("{:.2}", preflight_scan.preparation_seconds())],
             ));
         });
 
         ui.add_space(8.0);
         ui.label(
-            egui::RichText::new(
-                "Readiness per precompiled-script conflict (single conflicts \
-                 and connected groups are evaluated the same way the C# \
-                 preflight does):",
-            )
+            egui::RichText::new(tr(
+                "BlobMerges",
+                "Readiness per precompiled-script conflict (single conflicts and connected groups are evaluated the same way the C# preflight does):",
+            ))
             .weak(),
         );
 
@@ -107,27 +118,33 @@ impl BlobMergesScreen {
                 ui.add_space(8.0);
                 ui.group(|ui| {
                     ui.label(egui::RichText::new(&file.relative_path).strong());
-                    ui.label(format!(
-                        "Merge available: {}",
-                        if readiness.available { "yes" } else { "no" }
+                    ui.label(trf(
+                        "BlobMerges",
+                        "Merge available: {0}",
+                        &[tr("Mods", if readiness.available { "yes" } else { "no" })],
                     ));
                     if let Some(failure) = &readiness.failure {
                         ui.colored_label(egui::Color32::LIGHT_RED, failure.text.clone());
                     }
                     if let Some(blocking) = &readiness.blocking_enum {
-                        ui.label(format!("Blocking enum: {blocking}"));
+                        ui.label(trf(
+                            "BlobMerges",
+                            "Blocking enum: {0}",
+                            std::slice::from_ref(blocking),
+                        ));
                     }
                     if let Some(inputs) = &readiness.merge_inputs {
-                        ui.label(format!("Merge inputs: {}", inputs.join(", ")));
+                        ui.label(trf("BlobMerges", "Merge inputs: {0}", &[inputs.join(", ")]));
                     }
                     if let Some(inputs) = &readiness.blob_inputs {
-                        ui.label(format!("Blob inputs: {}", inputs.join(", ")));
+                        ui.label(trf("BlobMerges", "Blob inputs: {0}", &[inputs.join(", ")]));
                     }
-                    ui.label("Source mods:");
+                    ui.label(tr("BlobMerges", "Source mods:"));
                     for source in file.active_sources() {
                         ui.label(format!("    - {}", source.name));
                     }
-                    if readiness.available && ui.button("Create merge").clicked() {
+                    if readiness.available && ui.button(tr("BlobMerges", "Create merge")).clicked()
+                    {
                         self.execute_merge(scan, settings);
                     }
                 });
@@ -163,7 +180,10 @@ impl BlobMergesScreen {
             return;
         };
         let Some(merge_scan) = index.merge_preflight.as_deref_mut() else {
-            self.error = Some("Prepare the merge checks before creating a merge.".to_owned());
+            self.error = Some(tr(
+                "BlobMerges",
+                "Prepare the merge checks before creating a merge.",
+            ));
             return;
         };
         let Some(selected) = self.selected else {
@@ -178,8 +198,10 @@ impl BlobMergesScreen {
                 file.active_sources(),
             );
         if names.is_empty() {
-            self.error =
-                Some("The conflict has no conventional compiled sources to merge.".to_owned());
+            self.error = Some(tr(
+                "BlobMerges",
+                "The conflict has no conventional compiled sources to merge.",
+            ));
             return;
         }
 
@@ -189,8 +211,10 @@ impl BlobMergesScreen {
         let Some(mut loaded) = preflight::prepare_execution(merge_scan, &names, &sources, &current)
             .filter(|loaded| !loaded.selected.is_empty())
         else {
-            self.error =
-                Some("The merge cannot be prepared. Refresh conflicts and try again.".to_owned());
+            self.error = Some(tr(
+                "BlobMerges",
+                "The merge cannot be prepared. Refresh conflicts and try again.",
+            ));
             return;
         };
 
@@ -278,15 +302,18 @@ impl BlobMergesScreen {
 
         match applied {
             Ok(Some(applied)) => {
-                self.message = Some(format!(
-                    "Merge {} applied ({} inputs, {} outputs).",
-                    applied.manifest.id,
-                    applied.manifest.inputs.len(),
-                    applied.manifest.outputs.len()
+                self.message = Some(trf(
+                    "BlobMerges",
+                    "Merge {0} applied ({1} inputs, {2} outputs).",
+                    &[
+                        applied.manifest.id.clone(),
+                        applied.manifest.inputs.len().to_string(),
+                        applied.manifest.outputs.len().to_string(),
+                    ],
                 ));
             }
             Ok(None) => {
-                self.message = Some("The merge was canceled.".to_owned());
+                self.message = Some(tr("BlobMerges", "The merge was canceled."));
             }
             Err(error) => self.error = Some(error.0),
         }

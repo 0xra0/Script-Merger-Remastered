@@ -6,6 +6,7 @@ use eframe::egui;
 use smr_engine::conflict_search;
 use smr_engine::mod_file::ModFile;
 
+use crate::localization::{tr, trf};
 use crate::scan_state::ScanState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,38 +58,40 @@ impl ConflictsScreen {
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui, scan: &ScanState) {
-        ui.heading("Conflict analysis");
+        ui.heading(tr("Conflicts", "Conflict analysis"));
         let Some(index) = scan.index.as_ref() else {
-            ui.label(
-                "No scan results yet. Open \"Mods and load order\" and run a scan; \
-                 this screen lists the conflicts the scan registered.",
-            );
+            ui.label(tr(
+                "Conflicts",
+                "No scan results yet. Open \"Mods and load order\" and run a scan; this screen lists the conflicts the scan registered.",
+            ));
             return;
         };
 
         let conflicts = scan.conflict_files();
-        ui.label(format!(
-            "{} conflicting files out of {} indexed files.",
-            conflicts.len(),
-            index.files.len()
+        ui.label(trf(
+            "Conflicts",
+            "{0} conflicting files out of {1} indexed files.",
+            &[conflicts.len().to_string(), index.files.len().to_string()],
         ));
         ui.add_space(8.0);
 
         ui.horizontal(|ui| {
             ui.add_sized(
                 [360.0, 24.0],
-                egui::TextEdit::singleline(&mut self.query)
-                    .hint_text("Search by mod or file — wildcards like * are supported"),
+                egui::TextEdit::singleline(&mut self.query).hint_text(tr(
+                    "Conflicts",
+                    "Search by mod or file — wildcards like * are supported",
+                )),
             );
             if ui
-                .selectable_label(self.mode == SearchMode::Mods, "Mods")
+                .selectable_label(self.mode == SearchMode::Mods, tr("Conflicts", "Mods"))
                 .clicked()
             {
                 self.mode = SearchMode::Mods;
                 self.selected = None;
             }
             if ui
-                .selectable_label(self.mode == SearchMode::Files, "Files")
+                .selectable_label(self.mode == SearchMode::Files, tr("Conflicts", "Files"))
                 .clicked()
             {
                 self.mode = SearchMode::Files;
@@ -99,10 +102,22 @@ impl ConflictsScreen {
         ui.add_space(6.0);
         let visible = self.visible(scan);
         if self.query.trim().is_empty() {
-            ui.label(egui::RichText::new(format!("Showing {} conflicts.", visible.len())).weak());
+            ui.label(
+                egui::RichText::new(trf(
+                    "Conflicts",
+                    "Showing {0} conflicts.",
+                    &[visible.len().to_string()],
+                ))
+                .weak(),
+            );
         } else {
             ui.label(
-                egui::RichText::new(format!("{} matches for the query.", visible.len())).weak(),
+                egui::RichText::new(trf(
+                    "Conflicts",
+                    "{0} matches for the query.",
+                    &[visible.len().to_string()],
+                ))
+                .weak(),
             );
         }
 
@@ -138,19 +153,24 @@ impl ConflictsScreen {
 
 fn show_details(ui: &mut egui::Ui, file: &ModFile) {
     ui.label(egui::RichText::new(&file.relative_path).strong());
-    ui.label(format!(
-        "Category: {}",
-        file.category_definition().display_name()
+    ui.label(trf(
+        "Conflicts",
+        "Category: {0}",
+        &[file.category_definition().display_name().to_owned()],
     ));
     if let Some(bundle) = &file.bundle_name {
-        ui.label(format!("Bundle: {bundle}"));
+        ui.label(trf(
+            "Conflicts",
+            "Bundle: {0}",
+            std::slice::from_ref(bundle),
+        ));
     }
 
     ui.add_space(4.0);
-    ui.label("Source mods:");
+    ui.label(tr("Conflicts", "Source mods:"));
     let sources = conflict_search::ConflictSearchItem::display_source_names(file);
     if sources.is_empty() {
-        ui.label(egui::RichText::new("(none)").weak());
+        ui.label(egui::RichText::new(tr("Conflicts", "(none)")).weak());
     } else {
         for source in sources {
             ui.label(format!("    - {source}"));
@@ -175,9 +195,15 @@ fn show_details(ui: &mut egui::Ui, file: &ModFile) {
                 .map(|(_, name)| *name)
                 .collect();
             if active.is_empty() {
-                ui.label(egui::RichText::new("No conflict flags recorded.").weak());
+                ui.label(
+                    egui::RichText::new(tr("Conflicts", "No conflict flags recorded.")).weak(),
+                );
             } else {
-                ui.label(format!("Conflict kinds: {}", active.join(", ")));
+                ui.label(trf(
+                    "Conflicts",
+                    "Conflict kinds: {0}",
+                    &[active.join(", ")],
+                ));
             }
         }
         Err(error) => {

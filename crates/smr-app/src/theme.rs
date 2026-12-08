@@ -7,7 +7,9 @@
 //! (0 system, 1 light, 2 dark): both modes are themed, dark is the default.
 
 use eframe::egui;
-use egui::{Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Stroke, TextStyle};
+use egui::{
+    Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Stroke, TextStyle,
+};
 
 /// Palette. Dark mode is the canonical look; light mode is a parchment
 /// variation of the same accents.
@@ -69,18 +71,19 @@ pub fn install_fonts(context: &egui::Context) {
         "cinzel".to_owned(),
         std::sync::Arc::new(FontData::from_static(CINZEL)),
     );
-    fonts
-        .families
-        .insert(FontFamily::Name(DISPLAY_FAMILY.into()), vec!["cinzel".to_owned()]);
+    fonts.families.insert(
+        FontFamily::Name(DISPLAY_FAMILY.into()),
+        vec!["cinzel".to_owned()],
+    );
     context.set_fonts(fonts);
 
     context.all_styles_mut(|style| {
         style.text_styles = [
-            (TextStyle::Heading, FontId::new(24.0, FontFamily::Name(DISPLAY_FAMILY.into()))),
             (
-                TextStyle::Body,
-                FontId::new(15.0, FontFamily::Proportional),
+                TextStyle::Heading,
+                FontId::new(24.0, FontFamily::Name(DISPLAY_FAMILY.into())),
             ),
+            (TextStyle::Body, FontId::new(15.0, FontFamily::Proportional)),
             (
                 TextStyle::Button,
                 FontId::new(15.0, FontFamily::Proportional),
@@ -205,7 +208,10 @@ pub fn nav_item(ui: &mut egui::Ui, icon: &str, label: &str, selected: bool) -> e
         // Gold left rail marks the active chapter.
         let rect = response.rect;
         ui.painter().rect_filled(
-            egui::Rect::from_min_size(rect.left_top() + egui::vec2(-6.0, 2.0), egui::vec2(3.0, rect.height() - 4.0)),
+            egui::Rect::from_min_size(
+                rect.left_top() + egui::vec2(-6.0, 2.0),
+                egui::vec2(3.0, rect.height() - 4.0),
+            ),
             2.0,
             colors::GOLD,
         );
@@ -222,8 +228,10 @@ pub fn ornament(ui: &mut egui::Ui) {
     let right = rect.right() - 4.0;
     let mid = rect.center().x;
     let stroke = Stroke::new(1.0_f32, colors::GOLD_DIM);
-    ui.painter().line_segment([egui::pos2(left, y), egui::pos2(mid - 10.0, y)], stroke);
-    ui.painter().line_segment([egui::pos2(mid + 10.0, y), egui::pos2(right, y)], stroke);
+    ui.painter()
+        .line_segment([egui::pos2(left, y), egui::pos2(mid - 10.0, y)], stroke);
+    ui.painter()
+        .line_segment([egui::pos2(mid + 10.0, y), egui::pos2(right, y)], stroke);
     // Diamond centrepiece.
     let d = 5.0;
     let points = [
@@ -246,10 +254,18 @@ pub fn medallion(ui: &mut egui::Ui, size: f32) {
     let center = rect.center();
     let r = size * 0.42;
     // Outer ring and recessed face.
-    ui.painter()
-        .circle(center, r, colors::RECESSED, Stroke::new(2.0_f32, colors::GOLD));
-    ui.painter()
-        .circle(center, r * 0.78, Color32::TRANSPARENT, Stroke::new(1.0_f32, colors::GOLD_DIM));
+    ui.painter().circle(
+        center,
+        r,
+        colors::RECESSED,
+        Stroke::new(2.0_f32, colors::GOLD),
+    );
+    ui.painter().circle(
+        center,
+        r * 0.78,
+        Color32::TRANSPARENT,
+        Stroke::new(1.0_f32, colors::GOLD_DIM),
+    );
     // Three diagonal claw scratches across the face.
     let scratch = Stroke::new(1.6_f32, colors::GOLD);
     for i in -1..=1 {
@@ -266,8 +282,16 @@ pub fn medallion(ui: &mut egui::Ui, size: f32) {
 
 /// Gold card frame used to group content on the overview.
 pub fn card(ui: &mut egui::Ui, light: bool, add: impl FnOnce(&mut egui::Ui)) {
-    let fill = if light { colors::LIGHT_CARD } else { colors::CARD };
-    let stroke = if light { colors::LIGHT_GOLD_DIM } else { colors::GOLD_DIM };
+    let fill = if light {
+        colors::LIGHT_CARD
+    } else {
+        colors::CARD
+    };
+    let stroke = if light {
+        colors::LIGHT_GOLD_DIM
+    } else {
+        colors::GOLD_DIM
+    };
     egui::Frame::default()
         .fill(fill)
         .stroke(Stroke::new(1.0_f32, stroke))

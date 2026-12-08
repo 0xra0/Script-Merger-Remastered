@@ -1,6 +1,7 @@
 //! Settings screen: edits the portable `AppSettings` XML through the
 //! ported engine module, mirroring the original settings tabs.
 
+use crate::localization::tr;
 use eframe::egui;
 use smr_engine::app_settings::AppSettings;
 
@@ -72,7 +73,7 @@ impl SettingsScreen {
 
         match draft.save() {
             Ok(()) => {
-                self.message = Some("Settings saved.".to_owned());
+                self.message = Some(tr("Settings", "Settings saved."));
                 *live = Some(draft);
             }
             Err(error) => {
@@ -90,11 +91,14 @@ impl SettingsScreen {
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui, live: &mut Option<AppSettings>) {
-        ui.heading("Settings");
+        ui.heading(tr("Shell", "Settings"));
         if live.is_none() {
             ui.colored_label(
                 egui::Color32::LIGHT_RED,
-                "The portable settings file could not be loaded.",
+                tr(
+                    "Settings",
+                    "The portable settings file could not be loaded.",
+                ),
             );
             return;
         }
@@ -108,7 +112,7 @@ impl SettingsScreen {
                     .spacing([12.0, 6.0])
                     .show(ui, |ui| {
                         for (key, label) in TEXT_KEYS {
-                            ui.label(*label);
+                            ui.label(tr("Settings", label));
                             let mut value = draft.get(key);
                             if ui
                                 .add_sized([420.0, 22.0], egui::TextEdit::singleline(&mut value))
@@ -119,7 +123,7 @@ impl SettingsScreen {
                             ui.end_row();
                         }
                         for (key, label) in BOOL_KEYS {
-                            ui.label(*label);
+                            ui.label(tr("Settings", label));
                             let mut value = draft.get_bool(key).unwrap_or(false);
                             if ui.checkbox(&mut value, "").changed() {
                                 draft.set(key, value);
@@ -127,7 +131,7 @@ impl SettingsScreen {
                             ui.end_row();
                         }
                         for (key, label) in NUMERIC_KEYS {
-                            ui.label(*label);
+                            ui.label(tr("Settings", label));
                             let mut value = draft.get_typed::<i32>(key).unwrap_or(0);
                             if ui
                                 .add(egui::DragValue::new(&mut value).range(0..=10000))
@@ -142,10 +146,10 @@ impl SettingsScreen {
 
         ui.add_space(10.0);
         ui.horizontal(|ui| {
-            if ui.button("Save settings").clicked() {
+            if ui.button(tr("Settings", "Save settings")).clicked() {
                 self.save(live);
             }
-            if ui.button("Discard changes").clicked() {
+            if ui.button(tr("Settings", "Discard changes")).clicked() {
                 self.discard();
             }
             if let Some(message) = &self.message {

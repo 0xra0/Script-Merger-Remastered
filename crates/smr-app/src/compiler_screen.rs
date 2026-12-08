@@ -3,6 +3,7 @@ use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use crate::localization::{tr, trf};
 use eframe::egui;
 use smr_engine::CompilerRequest;
 use wscompiler_cli::write_output;
@@ -43,8 +44,11 @@ impl CompilerScreen {
         self.poll_worker(context);
 
         egui::ScrollArea::vertical().show(ui, |ui| {
-            ui.heading("WitcherScript compiler");
-            ui.label("Compile a project scripts folder into a native .rsblob file, or run the same pipeline without writing output.");
+            ui.heading(tr("Shell", "WitcherScript compiler"));
+            ui.label(tr(
+                "Compiler",
+                "Compile a project scripts folder into a native .rsblob file, or run the same pipeline without writing output.",
+            ));
             ui.add_space(12.0);
 
             self.show_inputs(ui);
@@ -60,29 +64,29 @@ impl CompilerScreen {
     fn show_inputs(&mut self, ui: &mut egui::Ui) {
         ui.add_enabled_ui(!self.running, |ui| {
             ui.group(|ui| {
-                ui.heading("Compilation inputs");
+                ui.heading(tr("Compiler", "Compilation inputs"));
                 ui.add_space(6.0);
                 egui::Grid::new("compiler_input_grid")
                     .num_columns(2)
                     .spacing([12.0, 9.0])
                     .show(ui, |ui| {
-                        ui.label("Project scripts directory");
+                        ui.label(tr("Compiler", "Project scripts directory"));
                         ui.add_sized(
                             [520.0, 28.0],
                             egui::TextEdit::singleline(&mut self.scripts_directory)
-                                .hint_text("Path to the mod's uncooked scripts directory"),
+                                .hint_text(tr("Compiler", "Path to the mod's uncooked scripts directory")),
                         );
                         ui.end_row();
 
-                        ui.label("Vanilla scripts directory");
+                        ui.label(tr("Compiler", "Vanilla scripts directory"));
                         ui.add_sized(
                             [520.0, 28.0],
                             egui::TextEdit::singleline(&mut self.vanilla_directory)
-                                .hint_text("Path to the game's vanilla scripts directory"),
+                                .hint_text(tr("Compiler", "Path to the game's vanilla scripts directory")),
                         );
                         ui.end_row();
 
-                        ui.label("RTTI file (optional)");
+                        ui.label(tr("Compiler", "RTTI file (optional)"));
                         ui.add_sized(
                             [520.0, 28.0],
                             egui::TextEdit::singleline(&mut self.rtti_path)
@@ -90,24 +94,30 @@ impl CompilerScreen {
                         );
                         ui.end_row();
 
-                        ui.label("Output .rsblob");
+                        ui.label(tr("Compiler", "Output .rsblob"));
                         ui.add_sized(
                             [520.0, 28.0],
                             egui::TextEdit::singleline(&mut self.output_path)
-                                .hint_text("Required for Compile; not used by Check only"),
+                                .hint_text(tr("Compiler", "Required for Compile; not used by Check only")),
                         );
                         ui.end_row();
                     });
 
                 ui.add_space(8.0);
-                ui.label("Additional references (one path per line; folders, .ws files or .rsblob files):");
+                ui.label(tr(
+                    "Compiler",
+                    "Additional references (one path per line; folders, .ws files or .rsblob files):",
+                ));
                 ui.add(
                     egui::TextEdit::multiline(&mut self.references)
                         .desired_rows(3)
                         .desired_width(640.0)
-                        .hint_text("Optional dependency paths"),
+                        .hint_text(tr("Compiler", "Optional dependency paths")),
                 );
-                ui.checkbox(&mut self.overwrite_existing, "Allow replacing an existing output file");
+                ui.checkbox(
+                    &mut self.overwrite_existing,
+                    tr("Compiler", "Allow replacing an existing output file"),
+                );
             });
         });
     }
@@ -119,13 +129,19 @@ impl CompilerScreen {
 
         ui.horizontal_wrapped(|ui| {
             compile_clicked = ui
-                .add_enabled(!self.running, egui::Button::new("Compile to .rsblob"))
+                .add_enabled(
+                    !self.running,
+                    egui::Button::new(tr("Compiler", "Compile to .rsblob")),
+                )
                 .clicked();
             check_clicked = ui
-                .add_enabled(!self.running, egui::Button::new("Check only"))
+                .add_enabled(
+                    !self.running,
+                    egui::Button::new(tr("Compiler", "Check only")),
+                )
                 .clicked();
             cancel_clicked = ui
-                .add_enabled(self.running, egui::Button::new("Cancel"))
+                .add_enabled(self.running, egui::Button::new(tr("Compiler", "Cancel")))
                 .clicked();
         });
 
@@ -146,7 +162,10 @@ impl CompilerScreen {
         if self.running {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label("Compiler running in the background. The window remains responsive.");
+                ui.label(tr(
+                    "Compiler",
+                    "Compiler running in the background. The window remains responsive.",
+                ));
             });
         }
         if let Some(status) = &self.status {
@@ -160,35 +179,53 @@ impl CompilerScreen {
         };
 
         ui.group(|ui| {
-            ui.heading("Last run");
+            ui.heading(tr("Compiler", "Last run"));
             let (label, color) = if result.cancelled {
-                ("Cancelled", egui::Color32::YELLOW)
+                (tr("Compiler", "Cancelled"), egui::Color32::YELLOW)
             } else if result.output_error.is_some() {
-                ("Output write failed", egui::Color32::LIGHT_RED)
+                (
+                    tr("Compiler", "Output write failed"),
+                    egui::Color32::LIGHT_RED,
+                )
             } else if result.success {
                 (
                     if result.check_only {
-                        "Check passed"
+                        tr("Compiler", "Check passed")
                     } else {
-                        "Compilation succeeded"
+                        tr("Compiler", "Compilation succeeded")
                     },
                     egui::Color32::LIGHT_GREEN,
                 )
             } else {
-                ("Compilation failed", egui::Color32::LIGHT_RED)
+                (
+                    tr("Compiler", "Compilation failed"),
+                    egui::Color32::LIGHT_RED,
+                )
             };
             ui.colored_label(color, egui::RichText::new(label).strong());
-            ui.label(format!("Elapsed: {:.3}s", result.elapsed.as_secs_f64()));
+            ui.label(trf(
+                "Compiler",
+                "Elapsed: {0}s",
+                &[format!("{:.3}", result.elapsed.as_secs_f64())],
+            ));
             if result.byte_count > 0 {
-                ui.label(format!("Generated blob size: {} bytes", result.byte_count));
+                ui.label(trf(
+                    "Compiler",
+                    "Generated blob size: {0} bytes",
+                    &[result.byte_count.to_string()],
+                ));
             }
             if let Some(path) = &result.output_path {
-                ui.label(format!("Output: {}", path.display()));
+                ui.label(trf(
+                    "Compiler",
+                    "Output: {0}",
+                    &[path.display().to_string()],
+                ));
             }
             if let Some(error) = &result.output_error {
                 ui.colored_label(
                     egui::Color32::LIGHT_RED,
-                    format!("Output write failed: {error}"),
+                    format!("{}: {error}", tr("Compiler", "Output write failed")),
                 );
             }
 
@@ -202,11 +239,15 @@ impl CompilerScreen {
                 .iter()
                 .filter(|item| item.severity == "warning")
                 .count();
-            ui.label(format!("{errors} error(s), {warnings} warning(s)"));
+            ui.label(trf(
+                "Compiler",
+                "{0} error(s), {1} warning(s)",
+                &[errors.to_string(), warnings.to_string()],
+            ));
 
             ui.add_space(6.0);
             if result.diagnostics.is_empty() {
-                ui.label("No diagnostics.");
+                ui.label(tr("Compiler", "No diagnostics."));
             } else {
                 egui::ScrollArea::vertical()
                     .id_salt("compiler_diagnostics")
@@ -240,16 +281,16 @@ impl CompilerScreen {
 
     fn start(&mut self, check_only: bool) {
         self.result = None;
-        let scripts_directory = match required_directory(&self.scripts_directory, "Project scripts")
-        {
-            Ok(path) => path,
-            Err(message) => return self.set_validation_error(message),
-        };
-        let vanilla_directory = match required_directory(&self.vanilla_directory, "Vanilla scripts")
-        {
-            Ok(path) => path,
-            Err(message) => return self.set_validation_error(message),
-        };
+        let scripts_directory =
+            match required_directory(&self.scripts_directory, &tr("Compiler", "Project scripts")) {
+                Ok(path) => path,
+                Err(message) => return self.set_validation_error(message),
+            };
+        let vanilla_directory =
+            match required_directory(&self.vanilla_directory, &tr("Compiler", "Vanilla scripts")) {
+                Ok(path) => path,
+                Err(message) => return self.set_validation_error(message),
+            };
 
         let references = self
             .references
@@ -259,9 +300,10 @@ impl CompilerScreen {
             .map(|line| PathBuf::from(line.trim_matches('"')))
             .collect::<Vec<_>>();
         if let Some(path) = references.iter().find(|path| !path.exists()) {
-            return self.set_validation_error(format!(
-                "Reference path does not exist: {}",
-                path.display()
+            return self.set_validation_error(trf(
+                "Compiler",
+                "Reference path does not exist: {0}",
+                &[path.display().to_string()],
             ));
         }
 
@@ -270,8 +312,11 @@ impl CompilerScreen {
         } else {
             let path = PathBuf::from(self.rtti_path.trim().trim_matches('"'));
             if !path.is_file() {
-                return self
-                    .set_validation_error(format!("RTTI file does not exist: {}", path.display()));
+                return self.set_validation_error(trf(
+                    "Compiler",
+                    "RTTI file does not exist: {0}",
+                    &[path.display().to_string()],
+                ));
             }
             Some(path)
         };
@@ -280,21 +325,24 @@ impl CompilerScreen {
             None
         } else {
             if self.output_path.trim().is_empty() {
-                return self.set_validation_error(
-                    "Specify an output .rsblob path before compiling.".to_owned(),
-                );
+                return self.set_validation_error(tr(
+                    "Compiler",
+                    "Specify an output .rsblob path before compiling.",
+                ));
             }
             let path = PathBuf::from(self.output_path.trim().trim_matches('"'));
             if path.is_dir() {
-                return self.set_validation_error(format!(
-                    "Output path is a directory: {}",
-                    path.display()
+                return self.set_validation_error(trf(
+                    "Compiler",
+                    "Output path is a directory: {0}",
+                    &[path.display().to_string()],
                 ));
             }
             if path.exists() && !self.overwrite_existing {
-                return self.set_validation_error(format!(
-                    "Output already exists: {}. Enable overwrite to replace it.",
-                    path.display()
+                return self.set_validation_error(trf(
+                    "Compiler",
+                    "Output already exists: {0}. Enable overwrite to replace it.",
+                    &[path.display().to_string()],
                 ));
             }
             Some(path)
@@ -313,9 +361,9 @@ impl CompilerScreen {
 
         self.running = true;
         self.status = Some(if check_only {
-            "Checking project scripts…".to_owned()
+            tr("Compiler", "Checking project scripts…")
         } else {
-            "Compiling project scripts…".to_owned()
+            tr("Compiler", "Compiling project scripts…")
         });
         self.result = None;
         self.cancellation = Some(cancellation);

@@ -41,6 +41,30 @@ cargo test --workspace
 
 The GUI application is `target/release/script-merger-remastered`.
 
+## Languages
+
+The interface is translated through the same system as the original C#
+application: language packs are JSON files in a `Languages/` folder next to
+the executable, the `UiLanguage` setting selects the pack at startup, and
+switching the language in *Settings* re-renders the whole UI live.
+
+- **Export translation template…** writes a JSON (or CSV) template with every
+  translatable string; blank translations fall back to English.
+- **Import language pack…** validates and installs a completed JSON pack.
+- **Import translated CSV…** installs a filled CSV template after asking for
+  the language code and name.
+
+A complete Polish pack ships with the sources in [`language-packs/pl.json`](language-packs/pl.json);
+copy it into `Languages/` (next to the executable) and pick *Polski* in
+Settings:
+
+![The Polish interface](assets/screenshot-polish.png)
+
+Packs are validated strictly, exactly like the C# reader: the file size,
+format version, application id, language code, key hashes and the numbered
+`{0}` placeholders of formatted strings are all checked, and a damaged pack
+falls back to English instead of breaking the startup.
+
 ## Compiler CLI
 
 ```

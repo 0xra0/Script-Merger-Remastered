@@ -12,6 +12,7 @@ use smr_engine::game_settings_location;
 use smr_engine::load_order::ModLoadSetting;
 use smr_engine::mod_file_index::{ModFileIndex, ScanSettings};
 
+use crate::localization::{tr, trf};
 use crate::scan_state::{ScanState, ScanSummary};
 
 pub struct ModsScreen {
@@ -94,7 +95,7 @@ impl ModsScreen {
 
         let mods = self.mods_directory.trim().to_owned();
         if !app_paths::validate_mods_directory(&mods) {
-            scan.error = Some("The mods directory could not be created.".to_owned());
+            scan.error = Some(tr("Mods", "The mods directory could not be created."));
             return;
         }
 
@@ -171,7 +172,7 @@ impl ModsScreen {
 
         match custom_load_order::save(&self.load_order, &directory) {
             Ok(()) => {
-                self.load_order_message = Some("mods.settings saved.".to_owned());
+                self.load_order_message = Some(tr("Mods", "mods.settings saved."));
                 self.reload_load_order();
             }
             Err(error) => self.load_order_error = Some(error),
@@ -193,43 +194,45 @@ impl ModsScreen {
                 self.check_bundles = settings.get_bool("CheckBundles").unwrap_or(true);
             }
         }
-        ui.heading("Mods and load order");
-        ui.label("Paths come from the portable settings file.");
+        ui.heading(tr("Shell", "Mods and load order"));
+        ui.label(tr("Mods", "Paths come from the portable settings file."));
         ui.add_space(10.0);
 
         egui::Grid::new("mods_paths")
             .num_columns(2)
             .spacing([12.0, 8.0])
             .show(ui, |ui| {
-                ui.label("Game folder");
+                ui.label(tr("Mods", "Game folder"));
                 ui.add_sized(
                     [440.0, 24.0],
                     egui::TextEdit::singleline(&mut self.game_directory),
                 );
                 ui.end_row();
-                ui.label("Mods folder");
+                ui.label(tr("Mods", "Mods folder"));
                 ui.add_sized(
                     [440.0, 24.0],
                     egui::TextEdit::singleline(&mut self.mods_directory),
                 );
                 ui.end_row();
-                ui.label("Game settings folder");
+                ui.label(tr("Mods", "Game settings folder"));
                 ui.add_sized(
                     [440.0, 24.0],
-                    egui::TextEdit::singleline(&mut self.game_settings_directory)
-                        .hint_text("Empty resolves the Witcher 3 folder in Documents"),
+                    egui::TextEdit::singleline(&mut self.game_settings_directory).hint_text(tr(
+                        "Mods",
+                        "Empty resolves the Witcher 3 folder in Documents",
+                    )),
                 );
                 ui.end_row();
             });
 
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            ui.checkbox(&mut self.check_scripts, "Check scripts");
-            ui.checkbox(&mut self.check_bundles, "Check bundles");
-            if ui.button("Scan mods").clicked() {
+            ui.checkbox(&mut self.check_scripts, tr("Mods", "Check scripts"));
+            ui.checkbox(&mut self.check_bundles, tr("Mods", "Check bundles"));
+            if ui.button(tr("Mods", "Scan mods")).clicked() {
                 self.run_scan(scan, settings);
             }
-            if ui.button("Reload load order").clicked() {
+            if ui.button(tr("Mods", "Reload load order")).clicked() {
                 self.reload_load_order();
             }
         });
@@ -241,18 +244,35 @@ impl ModsScreen {
         if let Some(summary) = &scan.summary {
             ui.add_space(8.0);
             ui.group(|ui| {
-                ui.label(format!("Discovered mods: {}", summary.mod_count));
-                ui.label(format!("Indexed files: {}", summary.file_count));
-                ui.label(format!("Conflicting files: {}", summary.conflict_count));
-                ui.label(format!(
-                    "Script content scanned: {}",
-                    if summary.scripts_scanned { "yes" } else { "no" }
+                ui.label(trf(
+                    "Mods",
+                    "Discovered mods: {0}",
+                    &[summary.mod_count.to_string()],
+                ));
+                ui.label(trf(
+                    "Mods",
+                    "Indexed files: {0}",
+                    &[summary.file_count.to_string()],
+                ));
+                ui.label(trf(
+                    "Mods",
+                    "Conflicting files: {0}",
+                    &[summary.conflict_count.to_string()],
+                ));
+                ui.label(trf(
+                    "Mods",
+                    "Script content scanned: {0}",
+                    &[tr(
+                        "Mods",
+                        if summary.scripts_scanned { "yes" } else { "no" },
+                    )],
                 ));
                 if let Some(progress) = &scan.progress {
                     ui.label(
-                        egui::RichText::new(format!(
-                            "Last phase: {} ({}%)",
-                            progress.phase, progress.percent
+                        egui::RichText::new(trf(
+                            "Mods",
+                            "Last phase: {0} ({1}%)",
+                            &[progress.phase.clone(), progress.percent.to_string()],
                         ))
                         .weak(),
                     );
@@ -261,7 +281,7 @@ impl ModsScreen {
         }
 
         ui.add_space(14.0);
-        ui.heading("Load order (mods.settings)");
+        ui.heading(tr("Mods", "Load order (mods.settings)"));
         if let Some(error) = &self.load_order_error {
             ui.colored_label(egui::Color32::LIGHT_RED, error);
         }
@@ -269,7 +289,11 @@ impl ModsScreen {
             ui.label(egui::RichText::new(file).weak());
         } else {
             ui.label(
-                egui::RichText::new("No mods.settings found for the configured folders.").weak(),
+                egui::RichText::new(tr(
+                    "Mods",
+                    "No mods.settings found for the configured folders.",
+                ))
+                .weak(),
             );
         }
 
@@ -289,14 +313,20 @@ impl ModsScreen {
                                 setting.is_enabled = Some(enabled);
                                 changed = true;
                             }
-                            ui.label(if setting.is_external {
-                                "external"
-                            } else {
-                                "conventional"
-                            });
+                            ui.label(tr(
+                                "Mods",
+                                if setting.is_external {
+                                    "external"
+                                } else {
+                                    "conventional"
+                                },
+                            ));
                             let mut priority = setting.priority.unwrap_or(0);
                             if ui
-                                .add(egui::DragValue::new(&mut priority).prefix("Priority "))
+                                .add(
+                                    egui::DragValue::new(&mut priority)
+                                        .prefix(tr("Mods", "Priority ")),
+                                )
                                 .changed()
                             {
                                 setting.priority = Some(priority);
@@ -310,7 +340,7 @@ impl ModsScreen {
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             if ui
-                .add_enabled(changed, egui::Button::new("Save mods.settings"))
+                .add_enabled(changed, egui::Button::new(tr("Mods", "Save mods.settings")))
                 .clicked()
             {
                 self.save_load_order();

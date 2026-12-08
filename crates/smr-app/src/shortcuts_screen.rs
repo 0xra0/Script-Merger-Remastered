@@ -2,6 +2,7 @@
 //! read the effective bindings, capture new keys and save all-or-none with
 //! the C# validation and rollback behavior.
 
+use crate::localization::tr;
 use eframe::egui;
 use smr_engine::app_settings::AppSettings;
 use smr_engine::keyboard_shortcuts::{
@@ -183,26 +184,26 @@ impl ShortcutsScreen {
         self.error = None;
         self.message = None;
         let Some(settings) = settings else {
-            self.error = Some("The settings file is unavailable.".to_owned());
+            self.error = Some(tr("Tools", "The settings file is unavailable."));
             return;
         };
 
         match keyboard_shortcuts::save(&mut settings.as_shortcut_settings(), &self.values) {
-            Ok(()) => self.message = Some("Shortcuts saved.".to_owned()),
+            Ok(()) => self.message = Some(tr("Shortcuts", "Shortcuts saved.")),
             Err(error) => self.error = Some(error),
         }
     }
 
     fn reset_defaults(&mut self) {
         self.values = keyboard_shortcuts::defaults();
-        self.message = Some("Defaults restored (not saved yet).".to_owned());
+        self.message = Some(tr("Shortcuts", "Defaults restored (not saved yet)."));
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui, settings: &mut Option<AppSettings>) {
-        ui.heading("Keyboard shortcuts");
+        ui.heading(tr("Shortcuts", "Keyboard shortcuts"));
         self.capture_from_input(ui);
 
-        if ui.button("Reset to defaults").clicked() {
+        if ui.button(tr("Shortcuts", "Reset to defaults")).clicked() {
             self.reset_defaults();
         }
         ui.add_space(4.0);
@@ -219,7 +220,7 @@ impl ShortcutsScreen {
                             ui.label(operation.caption);
                             let capturing = self.capturing == Some(operation.id);
                             let button = if capturing {
-                                egui::Button::new("Press a key… (Esc cancels)")
+                                egui::Button::new(tr("Shortcuts", "Press a key… (Esc cancels)"))
                             } else {
                                 egui::Button::new(keyboard_shortcuts::display(keys))
                             };
@@ -227,11 +228,12 @@ impl ShortcutsScreen {
                                 self.capturing = Some(operation.id);
                             }
                             ui.label(if keyboard_shortcuts::valid(keys) && keys != KEYS_NONE {
-                                egui::RichText::new("valid").weak()
+                                egui::RichText::new(tr("Shortcuts", "valid")).weak()
                             } else if keys == KEYS_NONE {
-                                egui::RichText::new("unassigned").weak()
+                                egui::RichText::new(tr("Shortcuts", "unassigned")).weak()
                             } else {
-                                egui::RichText::new("invalid").color(egui::Color32::LIGHT_RED)
+                                egui::RichText::new(tr("Shortcuts", "invalid"))
+                                    .color(egui::Color32::LIGHT_RED)
                             });
                             ui.end_row();
                         }
@@ -240,7 +242,7 @@ impl ShortcutsScreen {
 
         ui.add_space(8.0);
         ui.horizontal(|ui| {
-            if ui.button("Save shortcuts").clicked() {
+            if ui.button(tr("Shortcuts", "Save shortcuts")).clicked() {
                 self.save(settings);
             }
             if let Some(message) = &self.message {

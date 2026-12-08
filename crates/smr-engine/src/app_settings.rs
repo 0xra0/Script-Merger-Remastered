@@ -21,7 +21,7 @@ const LEGACY_PRIORITY_TOOL_TIPS_KEY: &str = "PrioTooltips";
 
 /// The embedded defaults, matching the C# `ScriptMergerRemastered.DefaultSettings`
 /// embedded resource.
-pub const DEFAULT_SETTINGS: &str = include_str!("../../../src/WitcherScriptMerger/app.config");
+pub const DEFAULT_SETTINGS: &str = include_str!("../app.config");
 
 /// Errors matching the C# exceptions.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -305,8 +305,16 @@ fn read_settings(
                 }
                 destination.insert(key, value);
             }
-            Ok(Event::End(_)) => {
+            Ok(Event::End(end)) => {
                 depth = depth.saturating_sub(1);
+                // Leave the settings section when it closes: a .NET
+                // configuration file contains more `<add>` elements in other
+                // sections (membership providers), which the C#
+                // ConfigurationManager never treats as settings.
+                if inside_settings && depth <= 1 {
+                    inside_settings = false;
+                }
+                let _ = end;
             }
             Ok(Event::Eof) => break,
             Ok(_) => {}
