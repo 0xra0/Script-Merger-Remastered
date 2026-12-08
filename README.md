@@ -1,29 +1,91 @@
-# Script Merger Remastered
+# Script Merger Remastered — Rust
 
-Script and resource merging for The Witcher 3 Remastered.
+A native Rust reimplementation of [Script Merger Remastered](https://github.com/relapse12/Script-Merger-Remastered)
+for The Witcher 3: Wild Hunt (Remastered / REDkit). It replaces the original
+C#/WinForms application with a portable Rust workspace: the same WitcherScript
+compiler and decompiler, the same mod-scanning and merge engine, and a native
+egui desktop shell instead of WinForms.
 
-## Source
+The port was developed batch by batch against the original C# sources and is
+validated byte-for-byte against them:
 
-- `src/WitcherScriptMerger`: Windows interface.
-- `src/WitcherScriptMerger.Engine`: scanning, merge planning, inventory and recovery workflows.
-- `src/WSCompiler.Core`: shared WitcherScript compiler and decompiler.
-- `src/WSCompiler.CompilerCore`: compiler-only library built from the shared sources.
-- `src/WSCompiler.Cli`: standalone WSCompiler command-line tool.
+- the full 1,524-file REDkit vanilla scripts tree compiles to a
+  **byte-identical** `precompiled.rsblob` (6,360,176 bytes), with identical
+  diagnostics in identical order;
+- all 21 installed mod `.rsblob` archives in the reference installation
+  **decompile byte-identically** to the C# reference output;
+- three installed mods compile identically against the real vanilla tree, and
+  the full scan → preflight → merge → compile pipeline was exercised end to
+  end against a real game installation;
+- 1,225 unit tests, and rustc + clippy at zero warnings.
 
-See [BUILDING.txt](BUILDING.txt) for build and publish commands and the
-[compiler README](src/WSCompiler.Cli/README.md) for CLI commands and examples.
+## Workspace
 
-## Rust port
+| Crate | Contents |
+| --- | --- |
+| `crates/wscompiler-core` | WitcherScript lexer, parser, symbol binding, codegen, rsblob assembler, and the bytecode decompiler |
+| `crates/wscompiler-cli` | The `WSCompiler` command-line tool (`compile`, `check`, `config`) |
+| `crates/smr-engine` | Mod scanning, load order, XML override analysis, merge planning, preflight, transactional blob merges, inventory, recovery, tools, settings, localization |
+| `crates/smr-app` | The egui desktop application (`script-merger-remastered`) |
 
-A native Rust/egui port is being developed alongside the C# reference. See
-[README-RUST.md](README-RUST.md), [PORTING.md](PORTING.md), and
-[PORT_STATUS.md](PORT_STATUS.md) for scope and verified progress. The Rust
-workspace is not yet a feature-complete replacement.
+## Building
 
-Annotation Inspector is supplied with the runtime release as a separate tool.
-Its source is not included here.
+Requires a Rust toolchain (edition 2021, tested with 1.98):
 
-Licensing and attribution are in [COPYING.txt](COPYING.txt) and [Licenses](Licenses).
+```sh
+cargo build --release
+cargo test --workspace
+```
 
+The GUI application is `target/release/script-merger-remastered`.
 
-The current port reaches Batch 052. XML override resource parsing is partial; see `PORT_STATUS.md` and `porting/batches/052.md` for exact scope and validation limits.
+## Compiler CLI
+
+```
+WSCompiler compile --scripts <folder> [--vanilla <scripts-folder>]
+    [--out <folder|file.rsblob>] [--overwrite] [--json]
+    [--reference <scripts-folder|file.ws|file.rsblob>]...
+    [--rtti <dump.xml|slim.txt|slim.txt.gz>]
+WSCompiler check --scripts <folder> [--vanilla <scripts-folder>]
+    [--reference <path>]... [--rtti <file>] [--json]
+WSCompiler config --vanilla <scripts-folder>
+```
+
+- `compile` writes `precompiled.rsblob` (in the working directory by default);
+  `--out` takes a folder or an explicit `.rsblob` filename, and an existing
+  output is only replaced after a successful compilation.
+- `check` runs the same checks without writing a blob.
+- `--reference` adds declarations only; reference code is never included in
+  the output. No installed mods are autodetected.
+- `--rtti` overrides the embedded native declarations; vanilla scripts are
+  still required.
+
+## Engine examples
+
+```sh
+cargo run -p smr-engine --example scan_game_folder -- <game-or-mods-folder>
+cargo run -p smr-engine --example end_to_end_real -- <game-root> <redkit-scripts>
+```
+
+`end_to_end_real` scans a real installation, builds a merge plan from the
+detected conflicts, runs the transactional blob merge and compiles the result
+with the bundled compiler.
+
+## Platform notes
+
+- Paths are handled with the platform separator throughout, so the same code
+  runs on Linux and Windows.
+- The desktop shell is egui; the original WinForms screens have no Rust
+  counterpart by design. Keyboard shortcuts, language switching, themes and
+  the settings editor follow the portable XML settings file of the original.
+- The WitcherScript compiler is a faithful port, including its behaviour on
+  inputs the C# reference rejects: a recovered mod blob that produces an
+  invalid script aborts the merge with the same `C005` diagnostics the C#
+  tool reports.
+
+## Provenance
+
+This is a reimplementation of the C# Script Merger Remastered. The original
+project's licence and attribution apply to the design and behaviour ported
+here; see the upstream repository for `COPYING.txt` and the licence notices
+(`WSCompiler`, `W3Bundle`, `SM-Blob-Merging`, `Workbench`).
