@@ -99,6 +99,8 @@ with the bundled compiler.
 
 ## Platform notes
 
+The GUI renders with OpenGL 2.0+ (glow) and falls back to wgpu (DirectX on Windows) when no OpenGL context is available. GPU-less virtual machines offer neither: putting Mesa for Windows' `x64/opengl32.dll` and companion DLLs next to the executable provides software rendering.
+
 - Paths are handled with the platform separator throughout, so the same code
   runs on Linux and Windows.
 - The desktop shell is egui; the original WinForms screens have no Rust

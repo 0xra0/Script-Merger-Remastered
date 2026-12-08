@@ -29,21 +29,32 @@ fn main() -> eframe::Result<()> {
     localization::register();
     localization::install_bundled_packs();
 
-    let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size([1280.0, 820.0])
-            .with_min_inner_size([960.0, 640.0]),
-        ..Default::default()
+    // The default glow renderer needs OpenGL 2.0+, which virtual machines
+    // without GPU passthrough often lack (QEMU's display adapter reports no
+    // usable context). When glow fails at startup, retry once with wgpu,
+    // which can fall back to DirectX over the Windows software adapter.
+    let run = |renderer: eframe::Renderer| {
+        let options = eframe::NativeOptions {
+            viewport: egui::ViewportBuilder::default()
+                .with_inner_size([1280.0, 820.0])
+                .with_min_inner_size([960.0, 640.0]),
+            renderer,
+            ..Default::default()
+        };
+        eframe::run_native(
+            PRODUCT_NAME,
+            options,
+            Box::new(|creation_context| {
+                theme::install_fonts(&creation_context.egui_ctx);
+                Ok(Box::new(SmrApp::default()))
+            }),
+        )
     };
 
-    eframe::run_native(
-        PRODUCT_NAME,
-        options,
-        Box::new(|creation_context| {
-            theme::install_fonts(&creation_context.egui_ctx);
-            Ok(Box::new(SmrApp::default()))
-        }),
-    )
+    match run(eframe::Renderer::Glow) {
+        Err(eframe::Error::OpenGL(_)) => run(eframe::Renderer::Wgpu),
+        other => other,
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

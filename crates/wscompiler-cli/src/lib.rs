@@ -18,7 +18,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use wscompiler_core::{CancellationToken, Compiler, Diagnostic};
 
-pub const VERSION: &str = "WSCompiler 0.1.5";
+pub const VERSION: &str = concat!("WSCompiler ", env!("CARGO_PKG_VERSION"));
 
 pub const HELP: &str = r#"WitcherScript compiler for Remastered 5.x
 
