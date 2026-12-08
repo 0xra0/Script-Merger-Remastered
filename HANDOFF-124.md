@@ -1,4 +1,4 @@
-# Script Merger Remastered — Rust port handoff (through batch 128)
+# Script Merger Remastered — Rust port handoff (through batch 129)
 
 ## State
 - Repo: `/mnt/sata/projects/Script-Merger-Remastered-batch-022` (branch `master`),
@@ -6,6 +6,7 @@
 - 1,225 workspace tests / 0 failed.
 - `cargo build --workspace` and `cargo clippy --workspace --all-targets`: zero warnings.
 - Full sweep (`REDKIT_COMPILE_FULL_TREE=1 bash scripts/verify-diff-csharp.sh`): 84/84 PASS after the lint pass.
+- GitHub: github.com/0xra0/Script-Merger-Remastered, default branch `main`, Rust-only index and history (C# reference, zips and patches untracked but kept on disk for validation).
 - Differential suite: 84/84 PASS with the full-tree case
   (`REDKIT_COMPILE_FULL_TREE=1 bash scripts/verify-diff-csharp.sh`).
 - Verifiers `scripts/verify-batch-040.py` … `124.py` all pass.
