@@ -104,45 +104,40 @@ impl SettingsScreen {
         }
 
         let draft = self.draft(live.as_mut());
-        egui::ScrollArea::vertical()
-            .id_salt("settings_scroll")
-            .max_height(430.0)
+        egui::Grid::new("settings_rows")
+            .num_columns(2)
+            .spacing([12.0, 6.0])
             .show(ui, |ui| {
-                egui::Grid::new("settings_rows")
-                    .num_columns(2)
-                    .spacing([12.0, 6.0])
-                    .show(ui, |ui| {
-                        for (key, label) in TEXT_KEYS {
-                            ui.label(tr("Settings", label));
-                            let mut value = draft.get(key);
-                            if ui
-                                .add_sized([420.0, 22.0], egui::TextEdit::singleline(&mut value))
-                                .changed()
-                            {
-                                draft.set(key, value);
-                            }
-                            ui.end_row();
-                        }
-                        for (key, label) in BOOL_KEYS {
-                            ui.label(tr("Settings", label));
-                            let mut value = draft.get_bool(key).unwrap_or(false);
-                            if ui.checkbox(&mut value, "").changed() {
-                                draft.set(key, value);
-                            }
-                            ui.end_row();
-                        }
-                        for (key, label) in NUMERIC_KEYS {
-                            ui.label(tr("Settings", label));
-                            let mut value = draft.get_typed::<i32>(key).unwrap_or(0);
-                            if ui
-                                .add(egui::DragValue::new(&mut value).range(0..=10000))
-                                .changed()
-                            {
-                                draft.set(key, value);
-                            }
-                            ui.end_row();
-                        }
-                    });
+                for (key, label) in TEXT_KEYS {
+                    ui.label(tr("Settings", label));
+                    let mut value = draft.get(key);
+                    if ui
+                        .add_sized([420.0, 22.0], egui::TextEdit::singleline(&mut value))
+                        .changed()
+                    {
+                        draft.set(key, value);
+                    }
+                    ui.end_row();
+                }
+                for (key, label) in BOOL_KEYS {
+                    ui.label(tr("Settings", label));
+                    let mut value = draft.get_bool(key).unwrap_or(false);
+                    if ui.checkbox(&mut value, "").changed() {
+                        draft.set(key, value);
+                    }
+                    ui.end_row();
+                }
+                for (key, label) in NUMERIC_KEYS {
+                    ui.label(tr("Settings", label));
+                    let mut value = draft.get_typed::<i32>(key).unwrap_or(0);
+                    if ui
+                        .add(egui::DragValue::new(&mut value).range(0..=10000))
+                        .changed()
+                    {
+                        draft.set(key, value);
+                    }
+                    ui.end_row();
+                }
             });
 
         ui.add_space(10.0);

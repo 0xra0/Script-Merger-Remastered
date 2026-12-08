@@ -199,12 +199,19 @@ impl SmrApp {
                 Page::Compiler => self.compiler.show(ui, context),
                 Page::Tools => self.tools.show(ui, self.settings.as_ref()),
                 Page::Settings => {
-                    self.localization.apply_setting(self.settings.as_ref());
-                    self.settings_screen.show(ui, &mut self.settings);
-                    ui.add_space(14.0);
-                    self.shortcuts.show(ui, &mut self.settings);
-                    ui.add_space(14.0);
-                    self.localization.show(ui, &mut self.settings);
+                    // One page-level scroll so every section stays reachable;
+                    // the language selector comes first, like the language
+                    // section of the C# options.
+                    egui::ScrollArea::vertical()
+                        .id_salt("settings_page_scroll")
+                        .show(ui, |ui| {
+                            self.localization.apply_setting(self.settings.as_ref());
+                            self.localization.show(ui, &mut self.settings);
+                            ui.add_space(14.0);
+                            self.settings_screen.show(ui, &mut self.settings);
+                            ui.add_space(14.0);
+                            self.shortcuts.show(ui, &mut self.settings);
+                        });
                 }
             });
     }

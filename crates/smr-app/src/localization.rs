@@ -346,6 +346,7 @@ impl LocalizationState {
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui, settings: &mut Option<AppSettings>) {
+        ui.heading(tr("OptionsForm.Localization", "Language"));
         ui.label(tr("OptionsForm.Localization", "Interface language"));
 
         // The combo box lists English plus every installed pack; a configured

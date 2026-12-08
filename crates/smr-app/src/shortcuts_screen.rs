@@ -208,37 +208,32 @@ impl ShortcutsScreen {
         }
         ui.add_space(4.0);
 
-        egui::ScrollArea::vertical()
-            .id_salt("shortcuts_scroll")
-            .max_height(360.0)
+        egui::Grid::new("shortcut_rows")
+            .num_columns(3)
+            .spacing([12.0, 4.0])
             .show(ui, |ui| {
-                egui::Grid::new("shortcut_rows")
-                    .num_columns(3)
-                    .spacing([12.0, 4.0])
-                    .show(ui, |ui| {
-                        for operation in OPERATIONS {
-                            let keys = self.values[operation.id];
-                            ui.label(operation.caption);
-                            let capturing = self.capturing == Some(operation.id);
-                            let button = if capturing {
-                                egui::Button::new(tr("Shortcuts", "Press a key… (Esc cancels)"))
-                            } else {
-                                egui::Button::new(keyboard_shortcuts::display(keys))
-                            };
-                            if ui.add(button).clicked() {
-                                self.capturing = Some(operation.id);
-                            }
-                            ui.label(if keyboard_shortcuts::valid(keys) && keys != KEYS_NONE {
-                                egui::RichText::new(tr("Shortcuts", "valid")).weak()
-                            } else if keys == KEYS_NONE {
-                                egui::RichText::new(tr("Shortcuts", "unassigned")).weak()
-                            } else {
-                                egui::RichText::new(tr("Shortcuts", "invalid"))
-                                    .color(egui::Color32::LIGHT_RED)
-                            });
-                            ui.end_row();
-                        }
+                for operation in OPERATIONS {
+                    let keys = self.values[operation.id];
+                    ui.label(operation.caption);
+                    let capturing = self.capturing == Some(operation.id);
+                    let button = if capturing {
+                        egui::Button::new(tr("Shortcuts", "Press a key… (Esc cancels)"))
+                    } else {
+                        egui::Button::new(keyboard_shortcuts::display(keys))
+                    };
+                    if ui.add(button).clicked() {
+                        self.capturing = Some(operation.id);
+                    }
+                    ui.label(if keyboard_shortcuts::valid(keys) && keys != KEYS_NONE {
+                        egui::RichText::new(tr("Shortcuts", "valid")).weak()
+                    } else if keys == KEYS_NONE {
+                        egui::RichText::new(tr("Shortcuts", "unassigned")).weak()
+                    } else {
+                        egui::RichText::new(tr("Shortcuts", "invalid"))
+                            .color(egui::Color32::LIGHT_RED)
                     });
+                    ui.end_row();
+                }
             });
 
         ui.add_space(8.0);
