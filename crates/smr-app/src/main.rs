@@ -119,6 +119,14 @@ impl Default for SmrApp {
 
 impl eframe::App for SmrApp {
     fn update(&mut self, context: &egui::Context, _frame: &mut eframe::Frame) {
+        self.ui(context);
+    }
+}
+
+impl SmrApp {
+    /// One frame of the whole interface, split from `eframe::App::update` so
+    /// headless tests can render the pages without an `eframe::Frame`.
+    fn ui(&mut self, context: &egui::Context) {
         // `ColorTheme`: 0 system (kept dark until an OS probe is ported),
         // 1 light, 2 dark — like the C# ThemeManager switch.
         let theme = self
@@ -294,5 +302,56 @@ impl SmrApp {
         });
 
         ui.add_space(18.0);
+    }
+}
+
+#[cfg(test)]
+mod id_clash_tests {
+    use super::*;
+
+    /// Render every page for a few frames in a headless egui context and
+    /// assert egui never paints its "First use of / Double use of ID"
+    /// duplicate-widget warnings (they appear as painted tooltips).
+    #[test]
+    fn no_page_paints_duplicate_widget_id_warnings() {
+        let _guard = crate::localization::tests::LANGUAGE_STATE_LOCK
+            .lock()
+            .unwrap();
+        // The catalog must include the shell strings before any pack is
+        // inspected: `SmrApp::default` already lists installed languages.
+        crate::localization::register();
+        for page in Page::ALL.map(|(page, _)| page) {
+            let context = egui::Context::default();
+            theme::install_fonts(&context);
+
+            let mut app = SmrApp {
+                page,
+                ..SmrApp::default()
+            };
+
+            let mut warnings = Vec::<String>::new();
+            for _ in 0..3 {
+                let output = context.run(egui::RawInput::default(), |context| {
+                    app.ui(context);
+                });
+                for shape in &output.shapes {
+                    if let egui::Shape::Text(text) = &shape.shape {
+                        let text = text.galley.text();
+                        if text.contains("First use of")
+                            || text.contains("Double use of")
+                            || text.contains("Second use of")
+                            || text.contains("ID clashes happens")
+                        {
+                            warnings.push(text.to_owned());
+                        }
+                    }
+                }
+            }
+
+            assert!(
+                warnings.is_empty(),
+                "page {page:?} painted duplicate-ID warnings: {warnings:#?}"
+            );
+        }
     }
 }

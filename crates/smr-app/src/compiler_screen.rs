@@ -43,7 +43,9 @@ impl CompilerScreen {
     pub fn show(&mut self, ui: &mut egui::Ui, context: &egui::Context) {
         self.poll_worker(context);
 
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        egui::ScrollArea::vertical()
+            .id_salt("compiler_scroll")
+            .show(ui, |ui| {
             ui.heading(tr("Shell", "WitcherScript compiler"));
             ui.label(tr(
                 "Compiler",

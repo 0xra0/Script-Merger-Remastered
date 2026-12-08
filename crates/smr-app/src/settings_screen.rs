@@ -105,6 +105,7 @@ impl SettingsScreen {
 
         let draft = self.draft(live.as_mut());
         egui::ScrollArea::vertical()
+            .id_salt("settings_scroll")
             .max_height(430.0)
             .show(ui, |ui| {
                 egui::Grid::new("settings_rows")

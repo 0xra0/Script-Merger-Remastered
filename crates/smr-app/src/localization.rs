@@ -581,8 +581,12 @@ impl LocalizationState {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
+
+    /// The engine language state (`UiText` active pack and directory
+    /// override) is global, so the tests that touch it must not interleave.
+    pub(crate) static LANGUAGE_STATE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     /// Dump the shell string table for the pack-generation tooling:
     /// `cargo test -p smr-app dump_shell_strings -- --ignored --nocapture`.
@@ -602,6 +606,7 @@ mod tests {
     /// translations and a formatted message come out in Polish.
     #[test]
     fn polish_pack_translates_the_shell() {
+        let _guard = LANGUAGE_STATE_LOCK.lock().unwrap();
         let directory = std::env::temp_dir().join(format!("smr-lang-test-{}", std::process::id()));
         std::fs::create_dir_all(&directory).expect("temp languages dir");
         let pack_source =

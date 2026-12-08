@@ -96,6 +96,7 @@ impl BlobMergesScreen {
 
         ui.add_space(4.0);
         egui::ScrollArea::vertical()
+            .id_salt("blob_merges_scroll")
             .max_height(280.0)
             .show(ui, |ui| {
                 let files = preflight_scan.files.clone();

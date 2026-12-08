@@ -123,6 +123,7 @@ impl ConflictsScreen {
 
         ui.add_space(4.0);
         egui::ScrollArea::vertical()
+            .id_salt("conflicts_scroll")
             .max_height(240.0)
             .show(ui, |ui| {
                 for position in &visible {

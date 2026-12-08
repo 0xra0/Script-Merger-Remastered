@@ -209,6 +209,7 @@ impl ShortcutsScreen {
         ui.add_space(4.0);
 
         egui::ScrollArea::vertical()
+            .id_salt("shortcuts_scroll")
             .max_height(360.0)
             .show(ui, |ui| {
                 egui::Grid::new("shortcut_rows")

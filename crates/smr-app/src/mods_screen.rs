@@ -300,6 +300,7 @@ impl ModsScreen {
         ui.add_space(6.0);
         let mut changed = false;
         egui::ScrollArea::vertical()
+            .id_salt("load_order_scroll")
             .max_height(280.0)
             .show(ui, |ui| {
                 egui::Grid::new("load_order_rows")
