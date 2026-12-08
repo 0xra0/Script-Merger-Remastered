@@ -76,8 +76,8 @@ impl ToolsScreen {
     pub fn show(&mut self, ui: &mut egui::Ui, settings: Option<&AppSettings>) {
         ui.heading("Tools and recovery");
         ui.label(
-            "The game launcher, KDiff3 path and W3Bundle/wcc_lite state run on \
-             the ported engine tool modules.",
+            "The game launcher, KDiff3 path and W3Bundle/wcc_lite state are \
+             managed here.",
         );
         ui.add_space(10.0);
 

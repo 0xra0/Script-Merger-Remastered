@@ -194,10 +194,7 @@ impl ModsScreen {
             }
         }
         ui.heading("Mods and load order");
-        ui.label(
-            "Paths come from the portable settings file; the scan and the \
-             load-order editor run on the ported engine modules.",
-        );
+        ui.label("Paths come from the portable settings file.");
         ui.add_space(10.0);
 
         egui::Grid::new("mods_paths")
