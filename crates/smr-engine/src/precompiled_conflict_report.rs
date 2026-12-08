@@ -199,7 +199,7 @@ fn blocked_group_report(group: &BlockedGroup, files: &[PrecompiledConflictReport
     let mut sections = vec![crate::ui_text::format_text(
         "PrecompiledConflicts",
         "Compiled script conflict — {0}",
-        &[body.clone()],
+        std::slice::from_ref(&body),
     )];
 
     if group.key.merge_available && mixed {
@@ -478,7 +478,7 @@ fn competing_versions_report(
         crate::ui_text::format_text(
             "PrecompiledConflicts",
             "Competing compiled versions — {0}",
-            &[file.input.relative_path.clone()],
+            std::slice::from_ref(&file.input.relative_path),
         ),
         crate::ui_text::t(
             "PrecompiledConflicts",
@@ -512,13 +512,13 @@ fn scoped_member_report(
         crate::ui_text::format_text(
             "ScopedMembers",
             "Competing script starting values — {0}",
-            &[file.input.relative_path.clone()],
+            std::slice::from_ref(&file.input.relative_path),
         )
     } else {
         crate::ui_text::format_text(
             "ScopedMembers",
             "Competing script fields — {0}",
-            &[file.input.relative_path.clone()],
+            std::slice::from_ref(&file.input.relative_path),
         )
     };
     let explanation = if defaults {

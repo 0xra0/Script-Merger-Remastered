@@ -204,7 +204,9 @@ pub fn format_text(context: &str, english: &str, values: &[String]) -> String {
 }
 
 /// The `.NET` composite-format subset the catalog uses: `{{`, `}}`,
-/// `{index}` and `{index:format}` with the value inserted as text.
+/// `{index}` and `{index:format}` with the value inserted as text. Failures
+/// carry no payload, like the `FormatException` the C# throws here.
+#[allow(clippy::result_unit_err)]
 pub fn dotnet_format(template: &str, values: &[String]) -> Result<String, ()> {
     let characters: Vec<char> = template.chars().collect();
     let mut output = String::new();
@@ -1620,7 +1622,7 @@ mod tests {
         let text = std::fs::read_to_string(&template_path).unwrap();
         assert!(text.starts_with('\u{feff}'));
 
-        let rows = read_csv(&text.trim_start_matches('\u{feff}')).unwrap();
+        let rows = read_csv(text.trim_start_matches('\u{feff}')).unwrap();
         assert_eq!(rows[0], CSV_COLUMNS.map(str::to_owned));
         // Section headings stay in the file but ReadCsv skips them.
         assert!(text.contains("# Script Merger Remastered"));

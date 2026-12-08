@@ -92,9 +92,7 @@ impl XmlCoverageResult {
     }
 
     /// `XmlCoverageResult.CombineStatus`.
-    pub fn combine_status<'a>(
-        statuses: impl Iterator<Item = XmlCoverageStatus>,
-    ) -> XmlCoverageStatus {
+    pub fn combine_status(statuses: impl Iterator<Item = XmlCoverageStatus>) -> XmlCoverageStatus {
         let mut result = XmlCoverageStatus::Covered;
         for status in statuses {
             if status == XmlCoverageStatus::NotCovered {
@@ -583,7 +581,7 @@ fn parse_document(text: &str, max_element_depth: usize) -> Result<ParsedXml, Str
     })
 }
 
-fn flush_text(stack: &mut Vec<CoverageElement>, pending: &mut String) {
+fn flush_text(stack: &mut [CoverageElement], pending: &mut String) {
     if !pending.is_empty() {
         if let Some(top) = stack.last_mut() {
             top.children
@@ -611,9 +609,6 @@ fn quick_xml_error_message(error: &quick_xml::Error) -> String {
         _ => error.to_string(),
     }
 }
-
-/// Resolve the namespace URI for an element or attribute name. Attribute
-/// names without a prefix have no namespace.
 
 /// `XmlCoverageAnalyzer.MeasureDepth`: an explicit stack so deeply nested
 /// XML cannot exhaust the call stack.
@@ -1141,7 +1136,7 @@ impl XmlCoverageAnalyzer {
                     "The candidate winner is missing a keyed subtree added by the source.",
                 )),
                 Some(winner_element) => {
-                    if semantically_equal(&source_by_key[key.as_str()], winner_element) {
+                    if semantically_equal(source_by_key[key.as_str()], winner_element) {
                         findings.push(covered_finding(
                             source_path,
                             &keyed_path,
@@ -1642,7 +1637,7 @@ fn canonicalize(element: &CoverageElement, preserve_whitespace: bool) -> String 
 
     let mut attributes: Vec<(&String, &String)> =
         element.attributes_without_declarations().collect();
-    attributes.sort_by(|left, right| left.0.cmp(&right.0));
+    attributes.sort_by(|left, right| left.0.cmp(right.0));
     for (name, value) in attributes {
         builder.push('A');
         append_length_prefixed(&mut builder, name);

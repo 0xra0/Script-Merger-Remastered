@@ -26,7 +26,7 @@ pub fn rename(
     old_name: &str,
     requested_name: &str,
     operation_in_progress: bool,
-    load_order: &mut Vec<crate::load_order::ModLoadSetting>,
+    load_order: &mut [crate::load_order::ModLoadSetting],
 ) -> ModFolderRenameResult {
     if load_order
         .iter()
@@ -99,14 +99,12 @@ pub fn rename(
         );
     }
 
-    let folder_renamed;
-
     let mods_directory = session.game_paths().mods_directory().unwrap_or_default();
     let rename_directory_result = rename_directory(&mods_directory, old_name, &new_name);
-    match rename_directory_result {
-        Ok(()) => folder_renamed = true,
+    let folder_renamed = match rename_directory_result {
+        Ok(()) => true,
         Err(error) => return result(None, Some(error), false),
-    }
+    };
 
     let order_contains = load_order
         .iter()
@@ -167,7 +165,7 @@ fn result(
 /// error so the caller receives all failures.
 fn roll_back(
     session: &mut MergeSession,
-    load_order: &mut Vec<crate::load_order::ModLoadSetting>,
+    load_order: &mut [crate::load_order::ModLoadSetting],
     old_name: &str,
     new_name: &str,
     inventory_renamed: bool,

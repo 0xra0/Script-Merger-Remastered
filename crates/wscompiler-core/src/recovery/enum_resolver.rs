@@ -74,7 +74,7 @@ impl EnumResolver {
                 _ => None,
             }));
         }
-        Ok(Self::read_enums(&declarations)?)
+        Self::read_enums(&declarations)
     }
 
     /// Later declarations extend earlier ones. Unnumbered members receive the

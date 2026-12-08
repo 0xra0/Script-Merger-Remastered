@@ -636,7 +636,7 @@ fn relative_to(path: &Path, base: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::process_contracts::ProcessEnvironment;
+
     use crate::workflow_contracts::EngineSettings;
     use std::cell::RefCell;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -781,7 +781,7 @@ mod tests {
 
         assert_eq!(
             setting_path(&tool.to_string_lossy(), &root.to_string_lossy()),
-            format!("Tools/W3Bundle/W3Bundle.exe")
+            "Tools/W3Bundle/W3Bundle.exe".to_string()
         );
 
         // Paths outside the folder stay absolute.

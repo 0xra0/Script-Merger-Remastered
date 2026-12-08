@@ -341,7 +341,7 @@ fn check_literal(value: &str, delimiter: char) -> Result<(), String> {
     let quoted = quote(value, delimiter);
     let tokens = tokenize(&quoted, false)
         .map_err(|_| "A compiled literal cannot be preserved in source.".to_owned())?;
-    if tokens.len() != 2 || tokens.first().map_or(true, |token| token.text != value) {
+    if tokens.len() != 2 || tokens.first().is_none_or(|token| token.text != value) {
         return Err("A compiled literal cannot be preserved in source.".into());
     }
     Ok(())

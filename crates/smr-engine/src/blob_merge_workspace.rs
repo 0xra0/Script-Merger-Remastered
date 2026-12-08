@@ -768,7 +768,7 @@ pub fn load(
 
     let mut inputs = ModInputs::new(reads, vanilla_enums, snapshot);
 
-    for (_order, source) in ordered.iter().enumerate() {
+    for source in ordered.iter() {
         if let Some(progress) = progress {
             progress("Reading mod scripts and dependencies", &source.name);
         }
@@ -1427,8 +1427,7 @@ fn recover_selected_blobs(
     let worker_count = std::thread::available_parallelism()
         .map(|value| value.get())
         .unwrap_or(1)
-        .min(4)
-        .max(1);
+        .clamp(1, 4);
     let chunks: Vec<Vec<BlobMergeSource>> = candidates
         .chunks(candidates.len().div_ceil(worker_count).max(1))
         .map(|chunk| chunk.iter().map(|source| (*source).clone()).collect())
@@ -1444,10 +1443,7 @@ fn recover_selected_blobs(
                 > = HashMap::new();
                 for source in chunk {
                     let blob = &source.blobs[0];
-                    let outcome = match recover_blob(&source, blob, &shared) {
-                        Ok(files) => Ok(files),
-                        Err(error) => Err(error),
-                    };
+                    let outcome = recover_blob(&source, blob, &shared);
                     results.insert(blob.clone(), outcome);
                 }
                 results
@@ -2035,7 +2031,7 @@ pub fn recover_additional(
 #[cfg(test)]
 mod load_tests {
     use super::*;
-    use crate::blob_merge_transaction::{apply, AppliedBlobMerge};
+    use crate::blob_merge_transaction::apply;
     use crate::load_order::ModLoadSetting;
     use crate::merge_build::{MergeBuildResult, MergeOutputFile};
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -2116,7 +2112,7 @@ mod load_tests {
         let base = unique_root("load");
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap();
-        let vanilla_dir = base.join("vanilla");
+        let _vanilla_dir = base.join("vanilla");
         let mods_root = base.join("Mods");
         std::fs::create_dir_all(&mods_root).unwrap();
         let mods_root_text = mods_root.to_string_lossy().into_owned();
@@ -2218,7 +2214,7 @@ mod load_tests {
         std::fs::write(compile_root.join("mod.ws"), b"function Bravo() {}").unwrap();
         let compiled = wscompiler_core::Compiler::compile_directory(
             &compile_root,
-            &compile_root.join("content/content0/scripts"),
+            compile_root.join("content/content0/scripts"),
             &[],
             None,
         );

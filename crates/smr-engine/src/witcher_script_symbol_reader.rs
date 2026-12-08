@@ -267,13 +267,15 @@ fn decode_utf16(
     data: &[u8],
     little_endian: bool,
 ) -> Result<String, WitcherScriptSymbolReaderError> {
-    if data.len() % 2 != 0 {
+    if !data.len().is_multiple_of(2) {
         return Err(WitcherScriptSymbolReaderError::InvalidEncoding(
             "The WitcherScript file contains invalid UTF-16.".to_owned(),
         ));
     }
     let units: Vec<u16> = data
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|chunk| {
             if little_endian {
                 u16::from_le_bytes([chunk[0], chunk[1]])
@@ -561,9 +563,11 @@ impl<'a> SymbolScan<'a> {
                             "An @addField declaration has no target class.".to_owned(),
                         )
                     })?;
-                let mut declaration = ClassDecl::default();
-                declaration.name = owner;
-                declaration.fields.push(field);
+                let declaration = ClassDecl {
+                    name: owner,
+                    fields: vec![field],
+                    ..ClassDecl::default()
+                };
                 for member in ScopedScriptMember::from_class(&declaration, None)? {
                     self.members.insert(member)?;
                 }
@@ -978,14 +982,10 @@ fn tokenize(text: &str, for_merge: bool) -> Result<Vec<LexToken>, WitcherScriptS
 }
 
 fn starts_with_operator(chars: &[char], start: usize, operator: &str) -> bool {
-    let mut index = start;
-    for expected in operator.chars() {
-        if chars.get(index) != Some(&expected) {
-            return false;
-        }
-        index += 1;
-    }
-    true
+    operator
+        .chars()
+        .enumerate()
+        .all(|(offset, expected)| chars.get(start + offset) == Some(&expected))
 }
 
 fn create_definition_fingerprint(

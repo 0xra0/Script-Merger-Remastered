@@ -32,6 +32,8 @@
 //! Each mode prints one SHA-256 per line (or one relative path per line for
 //! `discovery`) so outputs can be compared with the C# harness byte-for-byte.
 
+// The harness mirrors the C# entry points, whose parameter lists are wide.
+#![allow(clippy::too_many_arguments)]
 use sha2::{Digest, Sha256};
 use smr_engine::{
     analyze_mod_file_conflicts, analyze_precompiled_conflicts, build_enum_conflict_report,
@@ -50,11 +52,10 @@ use smr_engine::{
     ModFileSource, PrecompiledConflictSource, RsBlobEnumDefinition, RsBlobEnumMember,
     RsBlobSymbolCache, RsBlobSymbolReader, ScopedScriptMember, ScriptSemanticSymbol,
     ScriptSymbolKind, VanillaBaseline, WitcherScriptSymbolReadOptions, WitcherScriptSymbolReader,
-    XmlDefinitionOrderInput, XmlDefinitionOrderLoadSetting, XmlDefinitionOrderOutcome,
-    XmlDefinitionOrderSource, XmlDefinitionOrderTooltipInfo, XmlEquipmentRule,
-    XmlEquipmentVariants, XmlOverrideDefinition, XmlOverrideDefinitionKey, XmlOverrideSource,
-    XmlOverrideTooltipFile, XmlOverrideTooltipInfo, XmlOverrideTooltipSource, XmlParameterMap,
-    XmlVariantCompetition, XmlVariantInteraction,
+    XmlDefinitionOrderInput, XmlDefinitionOrderLoadSetting, XmlDefinitionOrderSource,
+    XmlDefinitionOrderTooltipInfo, XmlEquipmentRule, XmlEquipmentVariants, XmlOverrideDefinition,
+    XmlOverrideDefinitionKey, XmlOverrideSource, XmlOverrideTooltipFile, XmlOverrideTooltipInfo,
+    XmlOverrideTooltipSource, XmlParameterMap, XmlVariantCompetition, XmlVariantInteraction,
 };
 use std::path::{Path, PathBuf};
 

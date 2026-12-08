@@ -12,6 +12,7 @@ use wscompiler_core::{CancellationToken, Diagnostic};
 ///
 /// Compilation runs on a worker thread. The UI owns only the cancellation
 /// token and receives an immutable result snapshot when the worker finishes.
+#[derive(Default)]
 pub struct CompilerScreen {
     scripts_directory: String,
     vanilla_directory: String,
@@ -24,24 +25,6 @@ pub struct CompilerScreen {
     cancellation: Option<CancellationToken>,
     receiver: Option<Receiver<CompilerUiResult>>,
     result: Option<CompilerUiResult>,
-}
-
-impl Default for CompilerScreen {
-    fn default() -> Self {
-        Self {
-            scripts_directory: String::new(),
-            vanilla_directory: String::new(),
-            references: String::new(),
-            rtti_path: String::new(),
-            output_path: String::new(),
-            overwrite_existing: false,
-            running: false,
-            status: None,
-            cancellation: None,
-            receiver: None,
-            result: None,
-        }
-    }
 }
 
 struct CompilerUiResult {

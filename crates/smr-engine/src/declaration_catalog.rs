@@ -538,12 +538,12 @@ impl<'a> DeclarationCatalog<'a> {
                 .machines
                 .get(owner)
                 .and_then(|machine| machine.as_ref())
-                .map(|machine| TypeRef::new(machine)),
+                .map(TypeRef::new),
             ExprKind::SuperExpr => self
                 .parents
                 .get(owner)
                 .and_then(|parent| parent.as_ref())
-                .map(|parent| TypeRef::new(parent)),
+                .map(TypeRef::new),
             ExprKind::Cast { type_ref, .. } | ExprKind::New { type_ref, .. } => {
                 Some(type_ref.clone())
             }

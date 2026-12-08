@@ -73,8 +73,9 @@ impl XmlDefinitionOrderLoadSetting {
 }
 
 /// Outcomes used by the C# `XmlOverrideOutcome` policy resolver.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum XmlDefinitionOrderOutcome {
+    #[default]
     Unresolved,
     NoEnabledSource,
     SingleSource,
@@ -86,12 +87,6 @@ pub enum XmlDefinitionOrderOutcome {
     Extended,
     ExtensionBeforeDefault,
     DisabledDefaultDefinition,
-}
-
-impl Default for XmlDefinitionOrderOutcome {
-    fn default() -> Self {
-        Self::Unresolved
-    }
 }
 
 impl XmlDefinitionOrderOutcome {

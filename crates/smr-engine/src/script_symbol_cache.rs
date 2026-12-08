@@ -643,8 +643,8 @@ fn serialize_json<T: Serialize>(value: &T) -> Result<String, ScriptSymbolCacheEr
             .serialize(&mut serializer)
             .map_err(|error| ScriptSymbolCacheError::InvalidData(error.to_string()))?;
     }
-    Ok(String::from_utf8(buffer)
-        .map_err(|error| ScriptSymbolCacheError::InvalidData(error.to_string()))?)
+    String::from_utf8(buffer)
+        .map_err(|error| ScriptSymbolCacheError::InvalidData(error.to_string()))
 }
 
 fn digest_hex(bytes: impl AsRef<[u8]>) -> String {

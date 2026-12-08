@@ -175,7 +175,7 @@ pub fn read_index_from<R: Read + Seek>(
 
     let mut valid_indexes = Vec::new();
     for layout in RECORD_LAYOUTS {
-        if table_size % layout.record_size as u32 != 0 {
+        if !table_size.is_multiple_of(layout.record_size as u32) {
             continue;
         }
         stream.seek(SeekFrom::Start(HEADER_SIZE))?;
@@ -386,7 +386,7 @@ fn read_index_for_layout<R: Read + Seek>(
         if length < 0
             || packed_length < 0
             || offset < table_end as i64
-            || payload_end.map_or(true, |end| end > stream_length)
+            || payload_end.is_none_or(|end| end > stream_length)
         {
             return Err(BundleFileError::InvalidData(format!(
                 "Bundle record {index} has invalid payload bounds."

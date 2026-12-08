@@ -642,7 +642,7 @@ impl<'a> Decompiler<'a> {
                 }
                 StatementKind::Return => {
                     let expression = statement.expression.as_ref();
-                    if expression.map_or(true, Expr::is_empty) {
+                    if expression.is_none_or(Expr::is_empty) {
                         lines.push(format!("{pad}return;"));
                     } else {
                         lines.push(format!("{pad}return {};", expression.unwrap().text));
@@ -751,8 +751,8 @@ impl<'a> Decompiler<'a> {
                             let first = else_lines.remove(0);
                             lines.push(format!("{pad}else {}", &first[inner_pad.len()..]));
                             for line in else_lines {
-                                lines.push(if line.starts_with('\t') {
-                                    line[1..].to_owned()
+                                lines.push(if let Some(stripped) = line.strip_prefix('\t') {
+                                    stripped.to_owned()
                                 } else {
                                     line
                                 });
@@ -795,7 +795,7 @@ impl<'a> Decompiler<'a> {
                             break;
                         }
                         let next = self.index_at(self.statements[current].target);
-                        if next.map_or(true, |value| {
+                        if next.is_none_or(|value| {
                             value >= end
                                 || !matches!(
                                     self.statements[value].kind,

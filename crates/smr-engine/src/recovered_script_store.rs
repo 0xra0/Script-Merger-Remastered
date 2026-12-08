@@ -94,8 +94,8 @@ fn hash_of_text(text: &str) -> String {
 
 /// The output group for one item: annotated function or field declarations
 /// go to the local file; everything else lands beside its vanilla original.
-fn output_group<'a>(
-    item: &'a Item,
+fn output_group(
+    item: &Item,
     name: &str,
     vanilla_paths: &HashMap<String, String>,
 ) -> Result<String, String> {

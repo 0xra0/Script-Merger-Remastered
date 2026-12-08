@@ -775,7 +775,7 @@ mod tests {
             FileHash::new("modB"),
         ];
 
-        assert_eq!(file.is_bundle_content(), true);
+        assert!(file.is_bundle_content());
         assert_eq!(
             file.get_bundle_name("modA").as_deref(),
             Some("override.bundle")
@@ -814,14 +814,11 @@ mod tests {
         );
 
         let missing = ModFile::new("missing.ws", None);
-        assert_eq!(
-            missing
-                .get_vanilla_file(&game)
-                .unwrap()
-                .replace('\\', "/")
-                .ends_with("DLC/ep1/missing.ws"),
-            false
-        );
+        assert!(!missing
+            .get_vanilla_file(&game)
+            .unwrap()
+            .replace('\\', "/")
+            .ends_with("DLC/ep1/missing.ws"));
 
         let xml = ModFile::new(r"items\sword.xml", None);
         assert_eq!(

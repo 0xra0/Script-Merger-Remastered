@@ -222,7 +222,7 @@ fn format_f32_roundtrip(value: f32) -> String {
     }
 
     let exponent = decimal_position - 1;
-    let body = if exponent < -4 || exponent >= 7 {
+    let body = if !(-4..7).contains(&exponent) {
         let mut scientific = String::new();
         scientific.push(digits.as_bytes()[0] as char);
         if digits.len() > 1 {

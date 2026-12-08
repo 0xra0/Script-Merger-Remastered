@@ -48,7 +48,7 @@ impl DeferredText {
             && self
                 .arguments
                 .as_ref()
-                .map_or(true, |values| values.iter().all(Self::is_valid))
+                .is_none_or(|values| values.iter().all(Self::is_valid))
     }
 }
 
@@ -79,7 +79,7 @@ impl BlobMergeReadiness {
     /// Mirrors C# `BlobMergeReadiness.Includes`.
     pub fn includes(&self, source: Option<&str>) -> bool {
         self.available
-            && source.map_or(true, |name| {
+            && source.is_none_or(|name| {
                 self.merge_inputs.as_ref().is_some_and(|inputs| {
                     inputs.iter().any(|input| input.eq_ignore_ascii_case(name))
                 })
@@ -87,20 +87,20 @@ impl BlobMergeReadiness {
     }
 
     fn is_valid(&self) -> bool {
-        self.failure.as_ref().map_or(true, DeferredText::is_valid)
+        self.failure.as_ref().is_none_or(DeferredText::is_valid)
             && self
                 .blocking_enum
                 .as_ref()
-                .map_or(true, |value| !value.is_empty())
+                .is_none_or(|value| !value.is_empty())
             && self
                 .merge_inputs
                 .as_ref()
-                .map_or(true, |values| values.iter().all(|value| !value.is_empty()))
+                .is_none_or(|values| values.iter().all(|value| !value.is_empty()))
             && self
                 .blob_inputs
                 .as_ref()
-                .map_or(true, |values| values.iter().all(|value| !value.is_empty()))
-            && self.source_files.as_ref().map_or(true, |values| {
+                .is_none_or(|values| values.iter().all(|value| !value.is_empty()))
+            && self.source_files.as_ref().is_none_or(|values| {
                 values
                     .iter()
                     .all(|value| !value.mod_name.is_empty() && !value.path.is_empty())
@@ -108,8 +108,8 @@ impl BlobMergeReadiness {
             && self
                 .output_paths
                 .as_ref()
-                .map_or(true, |values| values.iter().all(|value| !value.is_empty()))
-            && self.symbol_outputs.as_ref().map_or(true, |values| {
+                .is_none_or(|values| values.iter().all(|value| !value.is_empty()))
+            && self.symbol_outputs.as_ref().is_none_or(|values| {
                 values.iter().all(|(key, paths)| {
                     !key.is_empty() && paths.iter().all(|path| !path.is_empty())
                 })
@@ -174,7 +174,7 @@ impl SavedBlobMergeChecks {
             && self.inputs.iter().all(valid_input)
             && self.vanilla_paths.iter().all(|path| !path.is_empty())
             && unique_case_insensitive_keys(&self.sources)
-            && self.sources.values().all(|source| valid_source(source))
+            && self.sources.values().all(valid_source)
             && self.recovered.iter().all(|name| !name.is_empty())
             && self.recovery_failures.values().all(DeferredText::is_valid)
             && !self.results.is_empty()
@@ -612,11 +612,8 @@ fn valid_input(input: &MergeInputFile) -> bool {
         && input
             .suppressed_path
             .as_ref()
-            .map_or(true, |path| !path.is_empty())
-        && input
-            .read_path
-            .as_ref()
-            .map_or(true, |path| !path.is_empty())
+            .is_none_or(|path| !path.is_empty())
+        && input.read_path.as_ref().is_none_or(|path| !path.is_empty())
 }
 
 fn valid_source(source: &SavedBlobMergeSource) -> bool {
@@ -663,9 +660,9 @@ fn unique_case_insensitive_keys<T>(values: &BTreeMap<String, T>) -> bool {
     values.keys().all(|key| seen.insert(case_key(key)))
 }
 
-fn unique_current_sources<'a>(
-    sources: &'a [CurrentPlanSource],
-) -> Option<HashMap<String, &'a CurrentPlanSource>> {
+fn unique_current_sources(
+    sources: &[CurrentPlanSource],
+) -> Option<HashMap<String, &CurrentPlanSource>> {
     let mut result = HashMap::with_capacity(sources.len());
     for source in sources {
         if source.name.is_empty()
@@ -1043,7 +1040,7 @@ mod tests {
         let current = context(&saved, &root, &[], &settings, &inventories, &outputs);
         assert!(saved.filter(&current).is_none());
 
-        let (settings, inventories) = fingerprints();
+        let (settings, _inventories) = fingerprints();
         let changed_inventory = BTreeMap::from([("modA\nmodB".into(), "Y".repeat(64))]);
         let current = context(&saved, &root, &[], &settings, &changed_inventory, &outputs);
         assert!(saved.filter(&current).is_none());

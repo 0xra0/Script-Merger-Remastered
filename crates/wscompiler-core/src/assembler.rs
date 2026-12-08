@@ -359,9 +359,7 @@ impl<'a> AssemblerRun<'a> {
         }
 
         let parent_key = |declaration: &ClassDecl| -> Option<String> {
-            if declaration.parent.is_none() {
-                return None;
-            }
+            declaration.parent.as_ref()?;
             if declaration.state_machine_of.is_some() {
                 self.symbols
                     .classes

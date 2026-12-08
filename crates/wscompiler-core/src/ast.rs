@@ -161,6 +161,7 @@ pub struct DefaultAssignment {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]
+#[derive(Default)]
 pub struct ClassDecl {
     pub name: String,
     pub line: i32,
@@ -178,28 +179,6 @@ pub struct ClassDecl {
     pub hints: Vec<(String, String)>,
     pub binary_defaults: Vec<ScriptDefault>,
     pub requires_binary_defaults: bool,
-}
-
-impl Default for ClassDecl {
-    fn default() -> Self {
-        Self {
-            name: String::new(),
-            line: 0,
-            has_auto_state_default: false,
-            parent: None,
-            state_machine_of: None,
-            is_import: false,
-            is_abstract: false,
-            is_state_machine: false,
-            is_struct: false,
-            fields: Vec::new(),
-            methods: Vec::new(),
-            defaults: Vec::new(),
-            hints: Vec::new(),
-            binary_defaults: Vec::new(),
-            requires_binary_defaults: false,
-        }
-    }
 }
 
 impl ClassDecl {

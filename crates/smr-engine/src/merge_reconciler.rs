@@ -331,7 +331,7 @@ impl<'session, 'host> MergeReconciler<'session, 'host> {
         let inventory = self.session.inventory().cloned().unwrap_or_default();
         let blocked = crate::merge_output_folder::find_blocked_bundle_removals(
             &inventory,
-            &merges_to_delete,
+            merges_to_delete,
             &self.mods_directory(),
         );
 
@@ -614,15 +614,13 @@ impl<'session, 'host> MergeReconciler<'session, 'host> {
                     })
                     .cloned()
                     .collect();
-                let reason = format!(
-                    "Merge recovery information is incomplete: {0}",
-                    error.to_string()
-                );
+                let reason = format!("Merge recovery information is incomplete: {0}", error);
 
-                if !entries.is_empty() && self.host.auto_delete_old_merges() {
-                    if self.remove_blob_merges(&entries) {
-                        return None;
-                    }
+                if !entries.is_empty()
+                    && self.host.auto_delete_old_merges()
+                    && self.remove_blob_merges(&entries)
+                {
+                    return None;
                 }
 
                 for entry in &entries {
@@ -795,7 +793,10 @@ impl<'session, 'host> MergeReconciler<'session, 'host> {
         for source in merge.mods.iter().filter(|source| !is_disabled_copy(source)) {
             let source_path = self.source_path(merge, source);
 
-            for kind in source_problems_readonly(source, &source_path, source_hashes) {
+            if let Some(kind) = source_problems_readonly(source, &source_path, source_hashes)
+                .into_iter()
+                .next()
+            {
                 return Some(BlobMergeChange {
                     kind,
                     mod_name: source.name.clone(),
@@ -1270,6 +1271,7 @@ mod tests {
         root
     }
 
+    #[allow(dead_code)]
     struct StubHost {
         auto_delete: bool,
         confirm_prune: bool,
@@ -1336,7 +1338,7 @@ mod tests {
 
         fn confirm_remove_unregistered(
             &self,
-            files: &[UnregisteredMergeOutput],
+            _files: &[UnregisteredMergeOutput],
             _originals: &[String],
         ) -> bool {
             self.confirm_unregistered
@@ -1410,7 +1412,7 @@ mod tests {
         inventory.merges.push(script_merge("game/gone.ws", "modA"));
         session.set_inventory(Some(inventory));
 
-        let mut host = StubHost::new();
+        let host = StubHost::new();
         let mut reconciler = MergeReconciler::new(&mut session, &host);
         let result = reconciler.run(ReconcileLoadOrder::default());
 
@@ -1452,7 +1454,7 @@ mod tests {
         inventory.merges[0].mods[0].hash = Some(crate::merge_build::hash_file(&source).unwrap());
         session.set_inventory(Some(inventory));
 
-        let mut host = StubHost::new();
+        let host = StubHost::new();
         let mut reconciler = MergeReconciler::new(&mut session, &host);
         let result = reconciler.run(ReconcileLoadOrder::default());
 
@@ -1533,7 +1535,7 @@ mod tests {
             std::fs::write(&output, b"merged").unwrap();
         }
 
-        let mut host = StubHost::new();
+        let host = StubHost::new();
         let mut reconciler = MergeReconciler::new(&mut session, &host);
         let result = reconciler.run(ReconcileLoadOrder::default());
 
@@ -1575,7 +1577,7 @@ mod tests {
         std::fs::create_dir_all(disabled.parent().unwrap()).unwrap();
         std::fs::write(&disabled, b"disabled").unwrap();
 
-        let mut host = StubHost::new();
+        let host = StubHost::new();
         {
             let mut reconciler = MergeReconciler::new(&mut session, &host);
             let removed = reconciler.check_unregistered_outputs(None);
@@ -1602,7 +1604,7 @@ mod tests {
     fn check_unregistered_outputs_refuses_when_the_game_is_clean() {
         let root = unique_root("clean");
         let mut session = session_with(&root);
-        let mut host = StubHost::new();
+        let host = StubHost::new();
         let mut reconciler = MergeReconciler::new(&mut session, &host);
         assert!(reconciler.check_unregistered_outputs(None));
         assert!(!reconciler.has_retained_unowned_files());

@@ -897,7 +897,7 @@ fn read_scripts(
         }
         return Err(error);
     }
-    paths.sort_by(|left, right| ordinal_ignore_case_key(left).cmp(&ordinal_ignore_case_key(right)));
+    paths.sort_by_key(|left| ordinal_ignore_case_key(left));
 
     let mut files = Vec::new();
     let mut problems = Vec::new();

@@ -224,7 +224,7 @@ impl ScriptWriter {
         if !globals.is_empty() {
             let mut body = String::new();
             for function in &globals {
-                write_function(&mut body, *function, 0, &mut decompiler, false)?;
+                write_function(&mut body, function, 0, &mut decompiler, false)?;
             }
             let bytecode_size = globals.iter().map(|function| function.code.len()).sum();
             add_document(
@@ -256,7 +256,7 @@ impl ScriptWriter {
             }
         }
         // C# OrderBy(StringComparer.OrdinalIgnoreCase) is stable for equal keys.
-        targets.sort_by(|left, right| left.to_ascii_lowercase().cmp(&right.to_ascii_lowercase()));
+        targets.sort_by_key(|left| left.to_ascii_lowercase());
 
         for target in targets {
             let mut body = String::new();
@@ -280,7 +280,7 @@ impl ScriptWriter {
                 .filter(|function| function.owner == target)
                 .collect();
             for function in &functions {
-                write_function(&mut body, *function, 0, &mut decompiler, false)?;
+                write_function(&mut body, function, 0, &mut decompiler, false)?;
             }
             let bytecode_size = functions.iter().map(|function| function.code.len()).sum();
             add_document(

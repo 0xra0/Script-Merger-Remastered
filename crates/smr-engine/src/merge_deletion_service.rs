@@ -199,7 +199,7 @@ impl<'a> MergeDeletionService<'a> {
         };
 
         let game_running_owned: Option<Box<dyn Fn() -> bool>> = game_running.map(|check| {
-            let check: Box<dyn Fn() -> bool> = Box::new(move || check());
+            let check: Box<dyn Fn() -> bool> = Box::new(check);
             check
         });
 
@@ -778,19 +778,13 @@ mod tests {
         session.set_inventory(Some(inventory));
         let host = StubHost::new();
 
-        let mut merges: Vec<InventoryMerge> = session
-            .inventory()
-            .unwrap()
-            .merges
-            .iter()
-            .cloned()
-            .collect();
+        let mut merges: Vec<InventoryMerge> = session.inventory().unwrap().merges.to_vec();
         let mut service = MergeDeletionService::new(&mut session, &host);
         let repacked = service.delete_merges(&mut merges).unwrap();
 
         assert!(!repacked);
         assert!(!output.exists());
-        assert_eq!(host.refreshed.load(Ordering::SeqCst), true);
+        assert!(host.refreshed.load(Ordering::SeqCst));
         assert_eq!(session.inventory().unwrap().merges.len(), 0);
 
         std::fs::remove_dir_all(&root).unwrap();

@@ -76,7 +76,7 @@ impl AppSettings {
 
         let directory = Path::new(assembly_path)
             .parent()
-            .map(|parent| absolute(parent))
+            .map(absolute)
             .unwrap_or_else(|| PathBuf::from("."));
         let file_path = directory.join(PORTABLE_FILE_NAME);
 
@@ -379,6 +379,16 @@ fn absolute(path: &Path) -> PathBuf {
     }
 }
 
+impl crate::workflow_contracts::EngineSettings for AppSettings {
+    fn get(&self, key: &str) -> Option<String> {
+        if self.contains_key(key) {
+            Some(self.get(key))
+        } else {
+            None
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -549,15 +559,5 @@ mod tests {
         assert_eq!(settings.get("OddValue"), "a&b<c>\"d\"'e'\nf");
 
         std::fs::remove_dir_all(&root).unwrap();
-    }
-}
-
-impl crate::workflow_contracts::EngineSettings for AppSettings {
-    fn get(&self, key: &str) -> Option<String> {
-        if self.contains_key(key) {
-            Some(self.get(key))
-        } else {
-            None
-        }
     }
 }

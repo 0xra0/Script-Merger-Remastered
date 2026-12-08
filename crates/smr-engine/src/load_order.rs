@@ -145,108 +145,6 @@ fn ordering_to_i32(ordering: std::cmp::Ordering) -> i32 {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn setting(name: &str, priority: Option<i32>, is_enabled: Option<bool>) -> ModLoadSetting {
-        ModLoadSetting {
-            priority,
-            is_enabled,
-            ..ModLoadSetting::new(name)
-        }
-    }
-
-    #[test]
-    fn groups_order_mod_io_then_priorities_then_alphabetical() {
-        // Mod.io (group 0) loads ahead of prioritized (1) and alphabetical (2).
-        let mut mod_io = ModLoadSetting::new("package [Mod.io #7]");
-        mod_io.is_external = true;
-        mod_io.priority = Some(5);
-
-        let prioritized = setting("modB", Some(10), Some(true));
-        let alphabetical = setting("modA", None, Some(true));
-
-        assert_eq!(
-            compare_runtime_order(
-                "package [Mod.io #7]",
-                Some(&mod_io),
-                "modB",
-                Some(&prioritized)
-            ),
-            -1
-        );
-        assert_eq!(
-            compare_runtime_order("modB", Some(&prioritized), "modA", Some(&alphabetical)),
-            -1
-        );
-        assert_eq!(
-            compare_runtime_order(
-                "modA",
-                Some(&alphabetical),
-                "package [Mod.io #7]",
-                Some(&mod_io)
-            ),
-            1
-        );
-    }
-
-    #[test]
-    fn disabled_settings_load_last() {
-        let disabled = setting("modA", Some(1), Some(false));
-        let enabled = setting("modZ", Some(9), Some(true));
-
-        assert_eq!(
-            compare_runtime_order("modZ", Some(&enabled), "modA", Some(&disabled)),
-            -1
-        );
-        // A disabled mod with unknown state still behaves by group rules.
-        let mut unknown = setting("modA", Some(1), Some(false));
-        unknown.state_known = false;
-        assert_eq!(
-            compare_runtime_order("modZ", Some(&enabled), "modA", Some(&unknown)),
-            1
-        );
-    }
-
-    #[test]
-    fn priorities_and_names_break_ties() {
-        let low = setting("modB", Some(1), Some(true));
-        let high = setting("modA", Some(2), Some(true));
-        assert_eq!(
-            compare_runtime_order("modA", Some(&high), "modB", Some(&low)),
-            1
-        );
-
-        let same_priority = setting("modB", Some(2), Some(true));
-        assert_eq!(
-            compare_runtime_order("modA", Some(&high), "modB", Some(&same_priority)),
-            -1
-        );
-
-        // Case-insensitive alphabetical fallback.
-        assert_eq!(compare_alphabetical_order("modAlpha", "modALPHA"), 0);
-        assert_eq!(compare_alphabetical_order("modbeta", "modAlpha"), 1);
-    }
-
-    fn compare_alphabetical_order(first: &str, second: &str) -> i32 {
-        compare_runtime_order(first, None, second, None)
-    }
-
-    #[test]
-    fn display_renders_the_localized_summary() {
-        let setting = ModLoadSetting {
-            priority: Some(3),
-            is_enabled: Some(false),
-            ..ModLoadSetting::new("modX")
-        };
-        assert_eq!(setting.display(), "modX, priority 3, disabled");
-
-        let unprioritized = ModLoadSetting::new("modX");
-        assert_eq!(unprioritized.display(), "modX, priority none, enabled");
-    }
-}
-
 /// `CustomLoadOrder.ParseSettings`: parse `mods.settings` content. Returns
 /// `None` after warning when the file is malformed.
 pub fn parse_settings(
@@ -267,7 +165,7 @@ pub fn parse_settings(
         Some(ui_text::format_text(
             "CustomLoadOrder",
             "{0} settings are incomplete. 'Enabled' is required.",
-            &[current.mod_name.clone()],
+            std::slice::from_ref(&current.mod_name),
         ))
     };
 
@@ -387,4 +285,106 @@ pub fn parse_settings(
     }
 
     Some(mods)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn setting(name: &str, priority: Option<i32>, is_enabled: Option<bool>) -> ModLoadSetting {
+        ModLoadSetting {
+            priority,
+            is_enabled,
+            ..ModLoadSetting::new(name)
+        }
+    }
+
+    #[test]
+    fn groups_order_mod_io_then_priorities_then_alphabetical() {
+        // Mod.io (group 0) loads ahead of prioritized (1) and alphabetical (2).
+        let mut mod_io = ModLoadSetting::new("package [Mod.io #7]");
+        mod_io.is_external = true;
+        mod_io.priority = Some(5);
+
+        let prioritized = setting("modB", Some(10), Some(true));
+        let alphabetical = setting("modA", None, Some(true));
+
+        assert_eq!(
+            compare_runtime_order(
+                "package [Mod.io #7]",
+                Some(&mod_io),
+                "modB",
+                Some(&prioritized)
+            ),
+            -1
+        );
+        assert_eq!(
+            compare_runtime_order("modB", Some(&prioritized), "modA", Some(&alphabetical)),
+            -1
+        );
+        assert_eq!(
+            compare_runtime_order(
+                "modA",
+                Some(&alphabetical),
+                "package [Mod.io #7]",
+                Some(&mod_io)
+            ),
+            1
+        );
+    }
+
+    #[test]
+    fn disabled_settings_load_last() {
+        let disabled = setting("modA", Some(1), Some(false));
+        let enabled = setting("modZ", Some(9), Some(true));
+
+        assert_eq!(
+            compare_runtime_order("modZ", Some(&enabled), "modA", Some(&disabled)),
+            -1
+        );
+        // A disabled mod with unknown state still behaves by group rules.
+        let mut unknown = setting("modA", Some(1), Some(false));
+        unknown.state_known = false;
+        assert_eq!(
+            compare_runtime_order("modZ", Some(&enabled), "modA", Some(&unknown)),
+            1
+        );
+    }
+
+    #[test]
+    fn priorities_and_names_break_ties() {
+        let low = setting("modB", Some(1), Some(true));
+        let high = setting("modA", Some(2), Some(true));
+        assert_eq!(
+            compare_runtime_order("modA", Some(&high), "modB", Some(&low)),
+            1
+        );
+
+        let same_priority = setting("modB", Some(2), Some(true));
+        assert_eq!(
+            compare_runtime_order("modA", Some(&high), "modB", Some(&same_priority)),
+            -1
+        );
+
+        // Case-insensitive alphabetical fallback.
+        assert_eq!(compare_alphabetical_order("modAlpha", "modALPHA"), 0);
+        assert_eq!(compare_alphabetical_order("modbeta", "modAlpha"), 1);
+    }
+
+    fn compare_alphabetical_order(first: &str, second: &str) -> i32 {
+        compare_runtime_order(first, None, second, None)
+    }
+
+    #[test]
+    fn display_renders_the_localized_summary() {
+        let setting = ModLoadSetting {
+            priority: Some(3),
+            is_enabled: Some(false),
+            ..ModLoadSetting::new("modX")
+        };
+        assert_eq!(setting.display(), "modX, priority 3, disabled");
+
+        let unprioritized = ModLoadSetting::new("modX");
+        assert_eq!(unprioritized.display(), "modX, priority none, enabled");
+    }
 }

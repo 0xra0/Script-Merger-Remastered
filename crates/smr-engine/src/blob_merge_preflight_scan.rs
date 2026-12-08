@@ -206,11 +206,9 @@ fn run_load(
     report_planning(scan);
     scan.recovery_load_count += 1;
 
-    let settings = if scan.fingerprint.is_empty() {
-        scan.settings.clone()
-    } else {
-        scan.settings.clone()
-    };
+    // The settings carry the fingerprint, so the unresolved subset always
+    // starts from the scan's own settings.
+    let settings = scan.settings.clone();
     let progress = scan.report_progress.take();
     let recovered_failures: std::sync::Mutex<HashMap<String, DeferredText>> =
         std::sync::Mutex::new(HashMap::new());
@@ -548,8 +546,8 @@ fn can_reuse(scan: &BlobMergePreflightScan, inputs: &ScanInputs<'_>) -> bool {
 
     let mut before: Vec<String> = scan.source_inputs.iter().map(source_identity).collect();
     let mut after: Vec<String> = inputs.sources.iter().map(source_identity).collect();
-    before.sort_by(|left, right| left.to_ascii_lowercase().cmp(&right.to_ascii_lowercase()));
-    after.sort_by(|left, right| left.to_ascii_lowercase().cmp(&right.to_ascii_lowercase()));
+    before.sort_by_key(|left| left.to_ascii_lowercase());
+    after.sort_by_key(|left| left.to_ascii_lowercase());
     if before != after {
         return false;
     }
@@ -813,8 +811,8 @@ pub fn prepare_execution(
 
     let mut before: Vec<String> = scan.source_inputs.iter().map(source_identity).collect();
     let mut after: Vec<String> = sources.iter().map(source_identity).collect();
-    before.sort_by(|left, right| left.to_ascii_lowercase().cmp(&right.to_ascii_lowercase()));
-    after.sort_by(|left, right| left.to_ascii_lowercase().cmp(&right.to_ascii_lowercase()));
+    before.sort_by_key(|left| left.to_ascii_lowercase());
+    after.sort_by_key(|left| left.to_ascii_lowercase());
     if scan.failure.is_some() || before != after {
         return None;
     }
@@ -1136,8 +1134,7 @@ fn validation_context_owned(
     scan: &BlobMergePreflightScan,
     inputs: &ScanInputs<'_>,
 ) -> crate::blob_merge_check_cache::BlobMergeCheckValidationContext<'static> {
-    let context = validation_context(scan, inputs);
-    context
+    validation_context(scan, inputs)
 }
 
 /// `BlobMergePreflight.Inspect(IEnumerable<string>)`: parallel callers share
@@ -1153,7 +1150,7 @@ pub fn inspect(scan: &mut BlobMergePreflightScan, names: &[String]) -> BlobMerge
         };
     }
 
-    let mut ordered: Vec<String> = names.iter().map(|name| fold(name)).collect();
+    let mut ordered: Vec<String> = names.iter().map(fold).collect();
     ordered.sort();
     ordered.dedup();
     let key = ordered.join("\n");
@@ -1496,7 +1493,7 @@ fn connected_sources(
     if plan.needs_compilation() {
         for output in &existing.manifest.outputs {
             if output.path.to_ascii_lowercase().ends_with(".rsblob") {
-                paths.insert(fold(&output.path.replace('\\', "/")));
+                paths.insert(fold(output.path.replace('\\', "/")));
             }
         }
     }
@@ -1504,7 +1501,7 @@ fn connected_sources(
         .manifest
         .outputs
         .iter()
-        .filter(|output| paths.contains(&fold(&output.path.replace('\\', "/"))))
+        .filter(|output| paths.contains(&fold(output.path.replace('\\', "/"))))
         .map(|output| output.path.clone())
         .collect();
 
@@ -1987,13 +1984,13 @@ pub fn report(scan: &mut BlobMergePreflightScan, excluded_paths: &HashSet<String
 
     let mut reports = Vec::new();
     for (reason, group) in groups {
-        let mut first = group[0].clone();
-        let extra = additional_selection(scan, &mut first);
+        let first = group[0].clone();
+        let extra = additional_selection(scan, &first);
         let mut paths: Vec<String> = group
             .iter()
             .map(|file| file.relative_path.clone())
             .collect();
-        paths.sort_by(|left, right| left.to_ascii_lowercase().cmp(&right.to_ascii_lowercase()));
+        paths.sort_by_key(|left| left.to_ascii_lowercase());
         paths.dedup();
         let listed = paths
             .iter()
@@ -2172,7 +2169,7 @@ mod tests {
             None,
             None,
         );
-        let mut unavailable = |file: &mut BlobConflictFile, reason: &str| {
+        let unavailable = |file: &mut BlobConflictFile, reason: &str| {
             file.readiness = Some(BlobMergeReadiness {
                 available: false,
                 failure: Some(DeferredText::new(reason)),

@@ -48,20 +48,11 @@ const BOOL_KEYS: &[(&str, &str)] = &[
     ("StartMaximized", "Start maximized"),
 ];
 
+#[derive(Default)]
 pub struct SettingsScreen {
     draft: Option<AppSettings>,
     message: Option<String>,
     error: Option<String>,
-}
-
-impl Default for SettingsScreen {
-    fn default() -> Self {
-        Self {
-            draft: None,
-            message: None,
-            error: None,
-        }
-    }
 }
 
 impl SettingsScreen {

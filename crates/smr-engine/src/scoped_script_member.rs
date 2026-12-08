@@ -294,8 +294,7 @@ fn default_node(value: &Expr) -> Result<ScriptDefaultNode, ScopedScriptMemberErr
 
 fn normalize_value(type_name: &str, value: &str) -> Result<String, ScopedScriptMemberError> {
     if type_name == "float" {
-        let without_suffix =
-            value.trim_end_matches(|character| character == 'f' || character == 'F');
+        let without_suffix = value.trim_end_matches(['f', 'F']);
         if let Ok(number) = without_suffix.trim().parse::<f32>() {
             return Ok(format!("{:08X}", number.to_bits()));
         }
@@ -422,8 +421,8 @@ fn serialize_dotnet_json<T: Serialize>(value: &T) -> Result<String, ScopedScript
             .serialize(&mut serializer)
             .map_err(|error| ScopedScriptMemberError::Serialization(error.to_string()))?;
     }
-    Ok(String::from_utf8(buffer)
-        .map_err(|error| ScopedScriptMemberError::Serialization(error.to_string()))?)
+    String::from_utf8(buffer)
+        .map_err(|error| ScopedScriptMemberError::Serialization(error.to_string()))
 }
 
 /// Serialize plain JSON with real quotes, matching the inner C#

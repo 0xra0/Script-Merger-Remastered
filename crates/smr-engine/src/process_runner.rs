@@ -339,6 +339,9 @@ where
     })
 }
 
+// The explicit `match` names the three read outcomes (`line`, end of input,
+// read error) that the C# loop distinguishes inside the body.
+#[allow(clippy::while_let_loop)]
 fn pump_output<R>(
     reader: R,
     destination: Arc<Mutex<String>>,
@@ -544,7 +547,7 @@ fn exit_code(status: &ExitStatus) -> i32 {
     #[cfg(unix)]
     {
         use std::os::unix::process::ExitStatusExt;
-        return status.signal().map(|signal| 128 + signal).unwrap_or(-1);
+        status.signal().map(|signal| 128 + signal).unwrap_or(-1)
     }
     #[cfg(not(unix))]
     {
@@ -573,7 +576,7 @@ fn native_newline() -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::process_contracts::ProcessEnvironment;
+
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     fn run_shell(

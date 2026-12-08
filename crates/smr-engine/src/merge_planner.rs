@@ -178,11 +178,11 @@ impl<'a> PlannerState<'a> {
         };
         let options = alternatives
             .iter()
-            .map(|entry| option_for(entry))
+            .map(&option_for)
             .collect::<Result<Vec<_>, _>>()?;
         let inputs = entries
             .iter()
-            .map(|entry| option_for(entry))
+            .map(option_for)
             .collect::<Result<Vec<_>, _>>()?;
         let decision = MergeConflict {
             key: key.to_owned(),
@@ -1563,7 +1563,7 @@ impl MergePlanner {
             .filter(|symbol| !vanilla_definitions.contains(*symbol))
             .map(|symbol| {
                 symbol
-                    .rsplit(|character| character == ':' || character == '.')
+                    .rsplit([':', '.'])
                     .next()
                     .unwrap_or(symbol)
                     .to_owned()
@@ -1583,7 +1583,7 @@ impl MergePlanner {
                 .iter()
                 .map(|path| fold_case(&normalize_path(path)))
                 .collect();
-            let unknown = module.unparsed_paths.as_ref().map_or(true, |paths| {
+            let unknown = module.unparsed_paths.as_ref().is_none_or(|paths| {
                 paths
                     .iter()
                     .any(|path| !inspected.contains(&fold_case(&normalize_path(path))))
@@ -1603,9 +1603,10 @@ impl MergePlanner {
                 .flatten()
                 .flatten()
                 .any(|symbol| binary_definitions.contains(&symbol));
-            let identifier_match = module.unparsed_identifiers.as_ref().map_or(true, |names| {
-                names.iter().any(|name| binary_names.contains(name))
-            });
+            let identifier_match = module
+                .unparsed_identifiers
+                .as_ref()
+                .is_none_or(|names| names.iter().any(|name| binary_names.contains(name)));
             if inspected_dependency || (unknown && !binary_names.is_empty() && identifier_match) {
                 return Err(MergePlannerError::Message(format!(
                     "A possible loose-script consumer could not be preserved: {}\n{}",
@@ -1740,14 +1741,13 @@ fn keep_metadata(edited: &mut Item, original: &Item) {
                 }
             }
         }
-        (Item::FunctionItem(function), Item::FunctionItem(previous)) => {
+        (Item::FunctionItem(function), Item::FunctionItem(previous))
             if function.annotation == previous.annotation
                 && function.specifiers == previous.specifiers
                 && function.params == previous.params
-                && function.return_type == previous.return_type
-            {
-                function.compiled_flags = previous.compiled_flags;
-            }
+                && function.return_type == previous.return_type =>
+        {
+            function.compiled_flags = previous.compiled_flags;
         }
         _ => {}
     }
@@ -2027,10 +2027,7 @@ fn normalize_default_node(node: &mut ScriptDefaultNode, ty: &str) {
     let value = node.value.trim();
     match ty {
         "float" => {
-            if let Ok(parsed) = value
-                .trim_end_matches(|character| character == 'f' || character == 'F')
-                .parse::<f32>()
-            {
+            if let Ok(parsed) = value.trim_end_matches(['f', 'F']).parse::<f32>() {
                 node.value = format!("{:08X}", parsed.to_bits());
             }
         }

@@ -692,9 +692,9 @@ impl<'a> FileMerger<'a> {
                 .map(|bundle| bundle.to_string_lossy().into_owned())
                 .unwrap_or_default();
             let unpacked = self.unpack_file(&bundle, content_relative_path, &source1.name);
-            match unpacked {
-                Some(path) => source1.text_file = Some(PathBuf::from(path)),
-                None => return None,
+            {
+                let path = unpacked?;
+                source1.text_file = Some(PathBuf::from(path))
             }
         }
 
@@ -732,7 +732,7 @@ impl<'a> FileMerger<'a> {
             Err(error) => {
                 self.prompts.show_unpack_error(&format!(
                     "Error unpacking Remastered bundle content.\n\n{0}",
-                    error.to_string()
+                    error
                 ));
                 None
             }

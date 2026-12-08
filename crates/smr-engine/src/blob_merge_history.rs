@@ -470,7 +470,7 @@ fn planned_file_inputs(
 ) -> Result<Vec<MergeSourceFile>, BlobMergeHistoryError> {
     let mut keys: HashSet<String> = HashSet::new();
     for item in &file.items {
-        keys.insert(item_key(item).map_err(|error| invalid_data(error))?);
+        keys.insert(item_key(item).map_err(invalid_data)?);
     }
 
     let mut result: Vec<MergeSourceFile> = Vec::new();
@@ -599,19 +599,21 @@ fn normalize_baseline(baseline: &PlannedFile, merged: &PlannedFile) -> PlannedFi
         }
     }
 
-    for index in 0..items.len() {
-        if let Item::FunctionItem(function) = &items[index] {
-            let replacement = merged.items.iter().find_map(|candidate| match candidate {
-                Item::FunctionItem(actual)
-                    if actual.name == function.name && actual.annotation == function.annotation =>
-                {
-                    Some(actual.clone())
-                }
-                _ => None,
-            });
-            if let Some(replacement) = replacement {
-                items[index] = Item::FunctionItem(FunctionDecl { ..replacement });
+    for item in items.iter_mut() {
+        let (name, annotation) = match item {
+            Item::FunctionItem(function) => (function.name.clone(), function.annotation.clone()),
+            _ => continue,
+        };
+        let replacement = merged.items.iter().find_map(|candidate| match candidate {
+            Item::FunctionItem(actual)
+                if actual.name == name && actual.annotation == annotation =>
+            {
+                Some(actual.clone())
             }
+            _ => None,
+        });
+        if let Some(replacement) = replacement {
+            *item = Item::FunctionItem(FunctionDecl { ..replacement });
         }
     }
 
@@ -878,7 +880,7 @@ mod tests {
 
     #[test]
     fn save_writes_recipe_files_and_flags_manual_edits() {
-        use crate::merge_plan::{MergeModule, MergeOption};
+        use crate::merge_plan::MergeOption;
 
         let base = std::env::temp_dir().join(format!(
             "smr-history-{}-{}",
@@ -1010,9 +1012,9 @@ mod tests {
             source_files: None,
             decisions: Some(vec![MergeConflict {
                 key: "function:GetLevel".to_owned(),
-                options: vec![option(source_b.clone())],
+                options: vec![option(source_b)],
                 original: None,
-                inputs: Some(vec![option(source_b.clone())]),
+                inputs: Some(vec![option(source_b)]),
             }]),
         };
         let loaded = LoadedBlobMerge::default();

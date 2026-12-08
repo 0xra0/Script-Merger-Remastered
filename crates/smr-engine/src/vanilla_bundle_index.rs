@@ -271,13 +271,10 @@ impl VanillaBundleIndex {
             .iter()
             .filter(|path| is_indexable_resource(path))
             .map(|path| {
-                crate::bundle_file::normalize_resource_path(path)
-                    .map(|normalized| normalized)
-                    .unwrap_or_else(|_| path.clone())
+                crate::bundle_file::normalize_resource_path(path).unwrap_or_else(|_| path.clone())
             })
             .collect();
-        resource_paths
-            .sort_by(|left, right| left.to_ascii_lowercase().cmp(&right.to_ascii_lowercase()));
+        resource_paths.sort_by_key(|left| left.to_ascii_lowercase());
         resource_paths.dedup_by(|left, right| left.eq_ignore_ascii_case(right));
 
         let entry = match position {

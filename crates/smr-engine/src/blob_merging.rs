@@ -719,7 +719,7 @@ mod tests {
         let changed = prepare(&empty_request(), &plan, &mut cache, |_| {
             panic!("no eligible conflict")
         });
-        assert_eq!(changed.unwrap(), false);
+        assert!(!changed.unwrap());
         assert_eq!(cache.attempt_count(), 1);
     }
 

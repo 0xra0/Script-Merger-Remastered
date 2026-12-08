@@ -128,7 +128,7 @@ fn child_text(element_text: &[u8], path: &[&str]) -> Option<String> {
             Ok(Event::Empty(start)) => {
                 let name = String::from_utf8_lossy(start.name().as_ref()).into_owned();
                 if depth_path.len() == path.len()
-                    && path.len() >= 1
+                    && !path.is_empty()
                     && depth_path
                         .get(1..)
                         .is_some_and(|tail| tail == &path[..path.len() - 1])

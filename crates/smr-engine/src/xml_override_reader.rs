@@ -502,13 +502,15 @@ pub fn decode_xml(bytes: &[u8]) -> Result<String, XmlOverrideReadError> {
 }
 
 fn decode_utf16(bytes: &[u8], little_endian: bool) -> Result<String, XmlOverrideReadError> {
-    if bytes.len() % 2 != 0 {
+    if !bytes.len().is_multiple_of(2) {
         return Err(XmlOverrideReadError::InvalidEncoding(
             "UTF-16 input has an odd byte count".to_owned(),
         ));
     }
     let units: Vec<u16> = bytes
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|pair| {
             if little_endian {
                 u16::from_le_bytes([pair[0], pair[1]])

@@ -793,7 +793,7 @@ pub fn describe_xml_override_priority(
         return vec![localized_format(
             translate,
             "{0} is the only enabled source.",
-            &[winner.name.clone()],
+            std::slice::from_ref(&winner.name),
         )];
     }
 

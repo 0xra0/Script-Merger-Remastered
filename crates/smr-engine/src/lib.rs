@@ -3,6 +3,19 @@
 //! The engine is deliberately independent of egui. UI code sends commands and
 //! receives snapshots/events; filesystem and merge semantics live here.
 
+// The port keeps the C# delegate, constructor and error shapes verbatim, which
+// leaves some signatures wide and a few error enums carrying full diagnostic
+// text. Splitting them would obscure the correspondence with the reference, so
+// these style lints are accepted deliberately.
+#![allow(
+    clippy::too_many_arguments,
+    clippy::type_complexity,
+    clippy::result_large_err
+)]
+// Test fixtures build a default value and then set the fields the C# sets, in
+// the same order, which reads better than a struct-update literal there.
+#![cfg_attr(test, allow(clippy::field_reassign_with_default))]
+
 use std::path::PathBuf;
 pub use wscompiler_core::CancellationToken;
 use wscompiler_core::{CompilationResult, Compiler};

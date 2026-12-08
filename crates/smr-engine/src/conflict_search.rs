@@ -117,8 +117,7 @@ pub fn matches_wildcard(text: &str, pattern: &str) -> bool {
 
     while input < text.len() {
         if token < pattern.len()
-            && (pattern[token] == '?'
-                || pattern[token].to_ascii_uppercase() == text[input].to_ascii_uppercase())
+            && (pattern[token] == '?' || pattern[token].eq_ignore_ascii_case(&text[input]))
         {
             input += 1;
             token += 1;

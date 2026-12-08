@@ -214,7 +214,7 @@ pub fn select_release(
             .copied()
             .filter(|candidate| try_version(&candidate.version) == Some(version))
             .collect();
-        group.sort_by(|left, right| right.uploaded_at.cmp(&left.uploaded_at));
+        group.sort_by_key(|candidate| std::cmp::Reverse(candidate.uploaded_at));
 
         let chosen = group
             .iter()
@@ -309,8 +309,8 @@ pub fn html_decode(text: &str) -> String {
             .filter(|code| *code != 0 && *code <= 0x10FFFF);
 
             let character = code.and_then(char::from_u32);
-            if terminated && character.is_some() {
-                result.push(character.unwrap());
+            if let (true, Some(character)) = (terminated, character) {
+                result.push(character);
                 index = digits_end + 1;
                 continue;
             }
@@ -339,8 +339,8 @@ pub fn html_decode(text: &str) -> String {
             _ => None,
         };
 
-        if terminated && decoded.is_some() {
-            result.push(decoded.unwrap());
+        if let (true, Some(decoded)) = (terminated, decoded) {
+            result.push(decoded);
             index = end + 1;
             continue;
         }
@@ -500,12 +500,10 @@ struct CheckerState {
 
 impl ApplicationUpdateChecker {
     pub fn new(
-        client_placeholder: (),
+        _client_placeholder: (),
         store: ApplicationUpdateStore,
         installed_version: &str,
     ) -> Self {
-        let _ = client_placeholder;
-
         Self {
             gate: Mutex::new(CheckerState { state: None }),
             store,
@@ -681,7 +679,7 @@ impl NexusApplicationClient {
                 .get("data")
                 .and_then(|data| data.get("game"))
                 .and_then(|game| game.get("id"))
-                .map(|id| json_text(id))
+                .map(json_text)
                 .unwrap_or_default();
             let numeric = game_id.parse::<i64>().unwrap_or(0);
             if numeric <= 0 {

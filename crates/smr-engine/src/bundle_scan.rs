@@ -633,7 +633,6 @@ impl BundleScanCoordinator {
                 let completed = &completed;
                 let cache = &self.cache;
                 let listing_factory = &listing_factory;
-                let progress = progress;
                 handles.push(scope.spawn(move || loop {
                     let index = next_index.fetch_add(1, Ordering::Relaxed);
                     if index >= requests.len() {

@@ -435,6 +435,19 @@ fn ordinal_ignore_case_cmp(left: &str, right: &str) -> std::cmp::Ordering {
         .then_with(|| left.encode_utf16().cmp(right.encode_utf16()))
 }
 
+/// `BlobMergePlanCache.Dependencies`: the dependency scope for a prepared
+/// plan. The C# memoizes per plan object through a `ConditionalWeakTable`;
+/// the Rust engine recomputes the scope because plan identity is not
+/// pointer-stable across deserialization (a documented platform difference
+/// that cannot change results).
+pub fn plan_dependencies(
+    loaded: &crate::loaded_blob_merge::LoadedBlobMerge,
+    plan: &crate::merge_plan::MergePlan,
+    selected: &HashSet<String>,
+) -> Result<crate::merge_plan_cache::MergeDependencyScope, String> {
+    MergeDependencyScope::create(&loaded.modules, &loaded.vanilla, selected, Some(plan))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -645,17 +658,4 @@ mod tests {
             .unwrap()
             .contains(&"function:CActor.Run".to_owned()));
     }
-}
-
-/// `BlobMergePlanCache.Dependencies`: the dependency scope for a prepared
-/// plan. The C# memoizes per plan object through a `ConditionalWeakTable`;
-/// the Rust engine recomputes the scope because plan identity is not
-/// pointer-stable across deserialization (a documented platform difference
-/// that cannot change results).
-pub fn plan_dependencies(
-    loaded: &crate::loaded_blob_merge::LoadedBlobMerge,
-    plan: &crate::merge_plan::MergePlan,
-    selected: &HashSet<String>,
-) -> Result<crate::merge_plan_cache::MergeDependencyScope, String> {
-    MergeDependencyScope::create(&loaded.modules, &loaded.vanilla, selected, Some(plan))
 }

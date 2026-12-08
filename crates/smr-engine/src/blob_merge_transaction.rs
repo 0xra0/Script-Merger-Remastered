@@ -190,7 +190,7 @@ fn rnbase64_decode(text: &str) -> Result<Vec<u8>, String> {
         .bytes()
         .filter(|byte| !byte.is_ascii_whitespace())
         .collect();
-    if bytes.len() % 4 != 0 {
+    if !bytes.len().is_multiple_of(4) {
         return Err("invalid base64 length".to_owned());
     }
 
@@ -293,22 +293,19 @@ pub fn paths_equal_ignore_case_public(left: impl AsRef<Path>, right: impl AsRef<
 
 /// Recursive file enumeration with link refusal, exposed to verification.
 pub fn collect_files_recursive_public(root: &Path) -> Result<Vec<String>, std::io::Error> {
-    fn walk(root: &Path, directory: &Path, out: &mut Vec<String>) -> Result<(), std::io::Error> {
+    fn walk(directory: &Path, out: &mut Vec<String>) -> Result<(), std::io::Error> {
         for entry in std::fs::read_dir(directory)? {
             let entry = entry?;
             let path = entry.path();
             let metadata = std::fs::symlink_metadata(&path)?;
             if metadata.file_type().is_symlink() {
-                return Err(std::io::Error::new(
-                    std::io::ErrorKind::Other,
-                    format!(
-                        "Managed paths cannot traverse links: {}",
-                        path.to_string_lossy()
-                    ),
-                ));
+                return Err(std::io::Error::other(format!(
+                    "Managed paths cannot traverse links: {}",
+                    path.to_string_lossy()
+                )));
             }
             if metadata.is_dir() {
-                walk(root, &path, out)?;
+                walk(&path, out)?;
             } else if metadata.is_file() {
                 out.push(path.to_string_lossy().into_owned());
             }
@@ -317,7 +314,7 @@ pub fn collect_files_recursive_public(root: &Path) -> Result<Vec<String>, std::i
     }
 
     let mut out = Vec::new();
-    walk(root, root, &mut out)?;
+    walk(root, &mut out)?;
     Ok(out)
 }
 
@@ -412,8 +409,8 @@ pub fn set_inventory_state(
 
         let is_root_end = matches!(&event, Event::End(end)
             if end.name().as_ref().eq_ignore_ascii_case(root.as_bytes()));
-        if is_root_end && applied.is_some() && !state_written {
-            let payload = state_element_json(applied.unwrap())?;
+        if let (true, Some(applied)) = (is_root_end && !state_written, applied.as_ref()) {
+            let payload = state_element_json(applied)?;
             let mut start = BytesStart::new(INVENTORY_STATE_ELEMENT);
             start.push_attribute(("StateFormat", "json-text"));
             writer
@@ -1540,7 +1537,7 @@ pub fn cleanup_recorded(root: &Path, files: &[(String, String)], remove_root: bo
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::merge_build::VanillaBaseline;
+
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     pub(super) fn unique_root(tag: &str) -> PathBuf {
@@ -2998,7 +2995,7 @@ mod apply_tests {
         std::fs::create_dir_all(&base).unwrap();
         let mods_root = base.to_string_lossy().into_owned();
 
-        let mut manifest = prepared_manifest(&mods_root);
+        let manifest = prepared_manifest(&mods_root);
         let candidate = write_candidate(&base, &manifest);
         // Corrupt the second output in the candidate after preparation.
         let broken = candidate.join(manifest.outputs[1].path.replace('\\', "/"));
@@ -3035,7 +3032,7 @@ mod apply_tests {
         let mods_root = base.to_string_lossy().into_owned();
 
         let manifest = prepared_manifest(&mods_root);
-        let candidate = write_candidate(&base, &manifest);
+        let _candidate = write_candidate(&base, &manifest);
         let state = base.join("state.json");
 
         // Simulate an interruption after the journal was saved but before the
@@ -3179,9 +3176,7 @@ fn read_expected(path: &str, expected: &str) -> Result<Vec<u8>, TransactionError
 /// Carry forward settings from before the merge while preserving later user
 /// edits.
 fn settings_baseline(previous: &AppliedBlobMerge, current: Option<&[u8]>) -> Option<Vec<u8>> {
-    if current.map(|bytes| hash_bytes(bytes)).as_deref()
-        == previous.applied_settings_hash.as_deref()
-    {
+    if current.map(hash_bytes).as_deref() == previous.applied_settings_hash.as_deref() {
         return previous.previous_settings.clone();
     }
 
@@ -3659,14 +3654,13 @@ pub fn replace(
     let inventory_previous: Option<Vec<u8>> = {
         let matches_previous = current_inventory
             .as_ref()
-            .map(|bytes| {
+            .and_then(|bytes| {
                 if uses_inventory(state_file) {
                     inventory_digest(bytes).ok()
                 } else {
                     Some(hash_bytes(bytes))
                 }
             })
-            .flatten()
             .as_deref()
             == previous
                 .inventory
@@ -4111,7 +4105,6 @@ pub fn recover_update(
 mod update_tests {
     use super::tests::unique_root;
     use super::*;
-    use crate::merge_build::MergeOutputFile;
 
     fn prepared_manifest(mods_root: &str) -> BlobMergeManifest {
         let mut manifest = super::tests::valid_manifest(mods_root);
@@ -4360,7 +4353,7 @@ mod update_tests {
 #[cfg(test)]
 mod compact_vanilla_baseline_tests {
     use super::*;
-    use crate::merge_build::{MergeInputFile, MergeOutputFile, VanillaBaseline};
+    use crate::merge_build::{MergeInputFile, VanillaBaseline};
     use crate::merge_inventory::MergeInventorySnapshot;
 
     fn applied_with_state(vanilla_baseline: Option<VanillaBaseline>) -> AppliedBlobMerge {
@@ -4386,7 +4379,8 @@ mod compact_vanilla_baseline_tests {
 
     fn inventory_with_state(applied: &AppliedBlobMerge) -> Vec<u8> {
         let inventory = MergeInventorySnapshot::from_xml(
-            format!("<?xml version=\"1.0\"?><MergeInventory><Merges></Merges></MergeInventory>")
+            "<?xml version=\"1.0\"?><MergeInventory><Merges></Merges></MergeInventory>"
+                .to_string()
                 .as_bytes(),
         )
         .unwrap();

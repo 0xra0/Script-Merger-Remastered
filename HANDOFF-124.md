@@ -1,10 +1,10 @@
-# Script Merger Remastered — Rust port handoff (through batch 126)
+# Script Merger Remastered — Rust port handoff (through batch 127)
 
 ## State
 - Repo: `/mnt/sata/projects/Script-Merger-Remastered-batch-022` (branch `master`),
-  head `454b7a6` (batch 126), tree clean.
+  head `dfa5ac5` (batch 127), tree clean.
 - 1,225 workspace tests / 0 failed.
-- `cargo build --workspace`: zero warnings.
+- `cargo build --workspace` and `cargo clippy --workspace --all-targets`: zero warnings.
 - Differential suite: 84/84 PASS with the full-tree case
   (`REDKIT_COMPILE_FULL_TREE=1 bash scripts/verify-diff-csharp.sh`).
 - Verifiers `scripts/verify-batch-040.py` … `124.py` all pass.

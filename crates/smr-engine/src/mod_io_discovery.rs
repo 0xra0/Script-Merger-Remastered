@@ -156,8 +156,7 @@ impl ModIoDiscovery {
             let settings = configuration.get(&mod_id).copied();
 
             let mut payload_directories = collect_directories(&payload_parent);
-            payload_directories
-                .sort_by(|left, right| left.to_ascii_lowercase().cmp(&right.to_ascii_lowercase()));
+            payload_directories.sort_by_key(|left| left.to_ascii_lowercase());
 
             for payload_directory in payload_directories {
                 if !Path::new(&payload_directory).join("content").is_dir() {
@@ -803,7 +802,7 @@ mod tests {
         let document =
             super::parse_object_entries(&std::fs::read_to_string(&fixture.config_path).unwrap())
                 .unwrap();
-        let priority_of = |mod_id: i64| {
+        let _priority_of = |mod_id: i64| {
             document
                 .iter()
                 .find(|(name, _)| name == "mod")

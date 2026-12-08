@@ -147,6 +147,8 @@ mod tests {
     #[derive(Default)]
     struct FakeControl {
         text: RefCell<String>,
+        /// The C# control exposes a placeholder property the reader visits.
+        #[allow(dead_code)]
         placeholder: RefCell<String>,
     }
 
@@ -312,7 +314,7 @@ mod tests {
         live.bind(
             3,
             "PlaceholderText",
-            Box::new(|| String::new()),
+            Box::new(String::new),
             Box::new(|_| {}),
             Box::new(|| "Hint".to_owned()),
         );

@@ -179,9 +179,7 @@ fn normalized_full_path(path: &str, current_directory: &str) -> String {
     {
         // Windows root-relative form uses the current drive.
         format!("{}{}", &base[..3], path.trim_start_matches('/'))
-    } else if is_absolute_path(&path) {
-        path
-    } else if base.is_empty() {
+    } else if base.is_empty() || is_absolute_path(&path) {
         path
     } else {
         format!("{}/{}", base.trim_end_matches('/'), path)

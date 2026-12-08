@@ -1023,7 +1023,7 @@ impl<'a> Reader<'a> {
                         && converted
                             .enum_type
                             .as_deref()
-                            .map_or(true, |value| value == enum_name)
+                            .is_none_or(|value| value == enum_name)
                     {
                         number = Some(constant);
                         head = format!("integer:{constant}");

@@ -424,10 +424,10 @@ impl Writer {
             })
             .collect::<Vec<_>>()
             .join(", ");
-        let result = if value.return_type.is_none() || flags.is_event {
-            String::new()
-        } else {
-            format!(" : {}", format_type(value.return_type.as_ref().unwrap()))
+        let return_type = value.return_type.as_ref().filter(|_| !flags.is_event);
+        let result = match return_type {
+            Some(return_type) => format!(" : {}", format_type(return_type)),
+            None => String::new(),
         };
         let keyword = if flags.is_event && !inherited {
             "event"

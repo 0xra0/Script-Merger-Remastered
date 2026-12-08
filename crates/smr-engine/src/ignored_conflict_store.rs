@@ -260,11 +260,9 @@ impl IgnoredConflictStore {
 
             let mut unchanged = false;
             if let Some(conflict) = files.get(&snapshot.key) {
-                unchanged = (|| {
-                    fingerprint(conflict, game, &mut hashes)
-                        .map(|value| value == snapshot.fingerprint)
-                        .unwrap_or(false)
-                })();
+                unchanged = fingerprint(conflict, game, &mut hashes)
+                    .map(|value| value == snapshot.fingerprint)
+                    .unwrap_or(false);
             }
 
             if unchanged {

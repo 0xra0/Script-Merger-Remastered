@@ -698,7 +698,7 @@ mod tests {
         assert_ne!(hash_bytes(&[], &one_folder), hash_bytes(&[], &two_folders));
         assert_eq!(
             hash_bytes(&[], &one_folder),
-            hash_bytes(&[], &vec![Some(vec!["A/b".to_owned(), "a/B".to_owned()])])
+            hash_bytes(&[], &[Some(vec!["A/b".to_owned(), "a/B".to_owned()])])
         );
     }
 

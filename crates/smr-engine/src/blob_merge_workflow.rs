@@ -352,15 +352,13 @@ impl<'a> MergeRun<'a> {
                 .find(|previous| previous.mod_name == option.mod_name)
                 .map(|previous| previous.source.clone())
                 .or_else(|| decision.original.clone());
-            let Some(updated) = self.compare(
+            let updated = self.compare(
                 &current,
                 "Current merge",
                 option,
                 baseline.as_deref(),
                 &decision.key,
-            ) else {
-                return None;
-            };
+            )?;
 
             current = updated;
         }

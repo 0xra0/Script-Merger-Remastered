@@ -234,11 +234,11 @@ fn valid_input(input: &MergeInputFile) -> bool {
         && input
             .suppressed_path
             .as_ref()
-            .map_or(true, |value| !value.is_empty())
+            .is_none_or(|value| !value.is_empty())
         && input
             .read_path
             .as_ref()
-            .map_or(true, |value| !value.is_empty())
+            .is_none_or(|value| !value.is_empty())
 }
 
 fn valid_saved_source(source: &SavedPlanSource) -> bool {
@@ -551,14 +551,14 @@ impl PersistentExecutionPlanCache {
                 metadata.modified().unwrap_or(UNIX_EPOCH),
             ));
         }
-        files.sort_by(|left, right| right.2.cmp(&left.2));
+        files.sort_by_key(|entry| std::cmp::Reverse(entry.2));
         let mut total = 0_u64;
         for (index, (path, size, _)) in files.into_iter().enumerate() {
             total = total.saturating_add(size);
-            if index >= MAXIMUM_SAVED_PLAN_FILES || total > MAXIMUM_SAVED_PLAN_DISK_BYTES {
-                if fs::remove_file(path).is_ok() {
-                    self.stats.pruned_files = self.stats.pruned_files.saturating_add(1);
-                }
+            if (index >= MAXIMUM_SAVED_PLAN_FILES || total > MAXIMUM_SAVED_PLAN_DISK_BYTES)
+                && fs::remove_file(path).is_ok()
+            {
+                self.stats.pruned_files = self.stats.pruned_files.saturating_add(1);
             }
         }
     }

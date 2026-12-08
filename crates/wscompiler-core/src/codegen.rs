@@ -18,8 +18,9 @@ use crate::symbols::{CompileException, FieldInfo, FunctionInfo, Symbols, Ty, TyK
 use crate::tables::Tables;
 use std::collections::HashMap;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum WrapKind {
+    #[default]
     None,
     Class,
     Global,
@@ -29,12 +30,6 @@ pub enum WrapKind {
 pub struct Wrap {
     pub kind: WrapKind,
     pub target: Option<FunctionInfo>,
-}
-
-impl Default for WrapKind {
-    fn default() -> Self {
-        Self::None
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -758,7 +753,7 @@ impl<'a> FunctionCompiler<'a> {
     fn this_type(&self) -> Result<Ty, CompileException> {
         self.this_class
             .as_deref()
-            .map(|name| Ty::class(name))
+            .map(Ty::class)
             .ok_or_else(|| self.fail("'this' outside a class"))
     }
 

@@ -6,24 +6,13 @@ use smr_engine::app_settings::AppSettings;
 use smr_engine::game_tools;
 use smr_engine::wcc_lite;
 
+#[derive(Default)]
 pub struct ToolsScreen {
     game_executable: String,
     launch_message: Option<String>,
     launch_error: Option<String>,
     wcc_message: Option<String>,
     wcc_error: Option<String>,
-}
-
-impl Default for ToolsScreen {
-    fn default() -> Self {
-        Self {
-            game_executable: String::new(),
-            launch_message: None,
-            launch_error: None,
-            wcc_message: None,
-            wcc_error: None,
-        }
-    }
 }
 
 impl ToolsScreen {

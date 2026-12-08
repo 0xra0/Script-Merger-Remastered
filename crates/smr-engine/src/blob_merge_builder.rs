@@ -345,8 +345,11 @@ fn refuse_unowned_outputs(
 
     for file in plan.files.iter().filter(|file| !file.compile) {
         let path = format!("{}/content/scripts/{}", loaded.loose_mod_name, file.path);
+        // The C# looks the path up with its separators converted to the OS
+        // form; the inventory keys are written that way too.
+        let candidate = path.replace('/', std::path::MAIN_SEPARATOR_STR);
 
-        if replaceable_outputs.contains_key(&path.replace('/', "/").to_ascii_lowercase()) {
+        if replaceable_outputs.contains_key(&candidate.to_ascii_lowercase()) {
             continue;
         }
 
@@ -677,7 +680,7 @@ pub fn verify_snapshot_inputs(loaded: &LoadedBlobMerge) -> Result<(), BlobMergeB
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::blob_merge_adoption::BlobMergeAdoptionContext;
+
     use crate::merge_plan::MergeModule;
     use std::sync::atomic::{AtomicUsize, Ordering};
 

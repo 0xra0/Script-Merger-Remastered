@@ -15,8 +15,8 @@ pub fn decode(data: &[u8]) -> String {
 }
 
 fn decode_utf16(data: &[u8], little_endian: bool) -> String {
-    let mut units = Vec::with_capacity((data.len() + 1) / 2);
-    for pair in data.chunks_exact(2) {
+    let mut units = Vec::with_capacity(data.len().div_ceil(2));
+    for pair in data.as_chunks::<2>().0 {
         units.push(if little_endian {
             u16::from_le_bytes([pair[0], pair[1]])
         } else {
@@ -24,7 +24,7 @@ fn decode_utf16(data: &[u8], little_endian: bool) -> String {
         });
     }
     let mut decoded = String::from_utf16_lossy(&units);
-    if data.len() % 2 != 0 {
+    if !data.len().is_multiple_of(2) {
         decoded.push('\u{FFFD}');
     }
     decoded

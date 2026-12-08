@@ -595,14 +595,14 @@ fn decode_attribute_value(quoted: &str) -> Result<String, VanillaXmlError> {
                 let value = u32::from_str_radix(hex, 16)
                     .ok()
                     .and_then(|value| char::try_from(value).ok());
-                value.ok_or_else(|| invalid_entity())?
+                value.ok_or_else(invalid_entity)?
             }
             numeric if numeric.starts_with('#') => {
                 let value = numeric[1..]
                     .parse::<u32>()
                     .ok()
                     .and_then(|value| char::try_from(value).ok());
-                value.ok_or_else(|| invalid_entity())?
+                value.ok_or_else(invalid_entity)?
             }
             _ => return Err(invalid_entity()),
         };
@@ -657,12 +657,12 @@ fn decode_bytes(bytes: &[u8]) -> Result<String, VanillaXmlError> {
 }
 
 fn decode_utf16(bytes: &[u8], big_endian: bool) -> Option<String> {
-    if bytes.len() % 2 != 0 {
+    if !bytes.len().is_multiple_of(2) {
         return None;
     }
 
     let mut units = Vec::with_capacity(bytes.len() / 2);
-    for pair in bytes.chunks_exact(2) {
+    for pair in bytes.as_chunks::<2>().0 {
         units.push(if big_endian {
             u16::from_be_bytes([pair[0], pair[1]])
         } else {
@@ -697,12 +697,12 @@ fn decode_utf16(bytes: &[u8], big_endian: bool) -> Option<String> {
 }
 
 fn decode_utf32(bytes: &[u8], big_endian: bool) -> Option<String> {
-    if bytes.len() % 4 != 0 {
+    if !bytes.len().is_multiple_of(4) {
         return None;
     }
 
     let mut text = String::with_capacity(bytes.len() / 4);
-    for unit in bytes.chunks_exact(4) {
+    for unit in bytes.as_chunks::<4>().0 {
         let value = if big_endian {
             u32::from_be_bytes([unit[0], unit[1], unit[2], unit[3]])
         } else {

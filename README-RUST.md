@@ -134,6 +134,7 @@ as the behavior and output reference. See:
 - [`porting/batches/124.md`](porting/batches/124.md) — full differential sweep: 84 passing checks including the 1,524-file tree.
 - [`porting/batches/125.md`](porting/batches/125.md) — the shell reports the finished port (validated banner, refreshed subsystem status).
 - [`porting/batches/126.md`](porting/batches/126.md) — warning-free build: deprecated XML decoding migrated, dead code removed.
+- [`porting/batches/127.md`](porting/batches/127.md) — clippy-clean workspace and a Windows-only separator fix in the replaceable-output check.
 - [`porting/batches/118.md`](porting/batches/118.md) — REDkit compiler differential validation: three installed mods and the full 1,524-file vanilla tree compile byte-identically.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust

@@ -129,9 +129,9 @@ impl CsvMergeInputs {
             Ok(())
         })();
 
-        if result.is_err() {
+        if let Err(error) = result {
             inputs.dispose();
-            return Err(result.unwrap_err());
+            return Err(error);
         }
 
         Ok(inputs)

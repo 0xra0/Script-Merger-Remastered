@@ -3,6 +3,11 @@
 //! The original C# implementation remains in `src/WSCompiler.Core` as the
 //! behavioral reference until differential parity is established.
 
+// See the note in `smr-engine`: wide signatures and fixtures that set fields
+// after `Default::default()` follow the C# reference closely on purpose.
+#![allow(clippy::too_many_arguments, clippy::type_complexity)]
+#![cfg_attr(test, allow(clippy::field_reassign_with_default))]
+
 pub mod assembler;
 pub mod ast;
 pub mod blob_references;

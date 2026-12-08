@@ -24,7 +24,7 @@ pub fn compiled_function_paths(plan: &MergePlan) -> HashSet<String> {
             if function.is_empty() {
                 return None;
             }
-            Some(script_symbol_function(scope, function).ok()?)
+            script_symbol_function(scope, function).ok()
         })
         .collect()
 }
@@ -713,8 +713,8 @@ pub fn plan(
     // Several saved plans can be combined only when they share no files or
     // symbols and have no dependencies on each other.
     if selected.len() > 1
-        && choices.map_or(true, |values| values.is_empty())
-        && file_overrides.map_or(true, |values| values.is_empty())
+        && choices.is_none_or(|values| values.is_empty())
+        && file_overrides.is_none_or(|values| values.is_empty())
     {
         let mut components: Vec<crate::merge_plan_persistence::SavedExecutionPlan> = Vec::new();
         for name in selected {

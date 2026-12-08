@@ -108,12 +108,10 @@ impl BlobMergeArtifactCache {
         let payload = if let Some(bytes) = self.memory.get(&path) {
             bytes.clone()
         } else {
-            match self.read_payload(&path) {
-                Some(bytes) => {
-                    self.remember(path.clone(), bytes.clone());
-                    bytes
-                }
-                None => return None,
+            {
+                let bytes = self.read_payload(&path)?;
+                self.remember(path.clone(), bytes.clone());
+                bytes
             }
         };
 
@@ -221,15 +219,15 @@ impl BlobMergeArtifactCache {
             ));
         }
 
-        current.sort_by(|left, right| right.2.cmp(&left.2));
+        current.sort_by_key(|entry| std::cmp::Reverse(entry.2));
         let mut retained_bytes = 0_u64;
         for (index, (path, size, _)) in current.into_iter().enumerate() {
             retained_bytes = retained_bytes.saturating_add(size);
-            if index >= MAXIMUM_DISK_FILES || retained_bytes > MAXIMUM_DISK_BYTES {
-                if fs::remove_file(&path).is_ok() {
-                    self.memory_remove(&path);
-                    self.stats.pruned_files = self.stats.pruned_files.saturating_add(1);
-                }
+            if (index >= MAXIMUM_DISK_FILES || retained_bytes > MAXIMUM_DISK_BYTES)
+                && fs::remove_file(&path).is_ok()
+            {
+                self.memory_remove(&path);
+                self.stats.pruned_files = self.stats.pruned_files.saturating_add(1);
             }
         }
     }

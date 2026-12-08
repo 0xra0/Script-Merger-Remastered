@@ -633,8 +633,7 @@ fn validate_output_names(compiled: &str, loose: &str) -> Result<(), MergeBuildEr
                 .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
     });
     let loose_length = loose.encode_utf16().count();
-    let loose_valid = loose_length >= 4
-        && loose_length <= 127
+    let loose_valid = (4..=127).contains(&loose_length)
         && loose
             .get(..3)
             .is_some_and(|prefix| prefix.eq_ignore_ascii_case("mod"))
@@ -1279,10 +1278,10 @@ mod tests {
             input_path.to_string_lossy(),
             hash_file(&input_path).unwrap(),
         );
-        let first = describe_vanilla_baseline(&vanilla, &[input.clone()], &mods)
+        let first = describe_vanilla_baseline(&vanilla, std::slice::from_ref(&input), &mods)
             .unwrap()
             .unwrap();
-        let second = describe_vanilla_baseline(&vanilla, &[input.clone()], &mods)
+        let second = describe_vanilla_baseline(&vanilla, std::slice::from_ref(&input), &mods)
             .unwrap()
             .unwrap();
         assert_eq!(first, second);

@@ -136,10 +136,12 @@ impl MergeInventorySnapshot {
             return Err(InventoryXmlError::InvalidRoot(root.name));
         }
 
-        let mut snapshot = Self::default();
-        snapshot.blob_merge_state_present = root.child("BlobMergeState").is_some();
-        snapshot.blob_merge_state_xml = extract_blob_merge_state_xml(bytes)?;
-        snapshot.root_xmlns = extract_root_xmlns(bytes)?;
+        let mut snapshot = Self {
+            blob_merge_state_present: root.child("BlobMergeState").is_some(),
+            blob_merge_state_xml: extract_blob_merge_state_xml(bytes)?,
+            root_xmlns: extract_root_xmlns(bytes)?,
+            ..Self::default()
+        };
 
         for node in root.children_named("Merge") {
             let mut merge = InventoryMerge {
@@ -776,8 +778,239 @@ pub fn find_unregistered_merge_outputs(
         }
     }
 
-    result.sort_by(|left, right| path_key(&left.path).cmp(&path_key(&right.path)));
+    result.sort_by_key(|left| path_key(&left.path));
     Ok(result)
+}
+
+/// `UnregisteredMergeOutputs.Remove`: move confirmed unregistered outputs to
+/// temporary names, rebuild bundle metadata when bundles remain, restore
+/// unclaimed disabled originals and prune empty directories — rolling back
+/// every completed step on failure.
+///
+/// The C# version detects the game process through the OS process list; the
+/// Rust engine takes that decision from the caller (`game_running`), matching
+/// the other workflow ports (a documented platform difference).
+pub fn remove_unregistered_merge_outputs<F, G>(
+    mods_directory: impl AsRef<Path>,
+    outputs: &[UnregisteredMergeOutput],
+    mut rebuild_metadata: F,
+    game_running: G,
+    disabled_originals: &[String],
+) -> Result<bool, io::Error>
+where
+    F: FnMut(&Path) -> bool,
+    G: Fn() -> bool,
+{
+    let mods = mods_directory.as_ref();
+    let disabled_originals = disabled_originals.to_vec();
+
+    if outputs.is_empty() && disabled_originals.is_empty() {
+        return Ok(true);
+    }
+
+    if game_running() {
+        return Err(io::Error::other(
+            "Close The Witcher 3 before applying or restoring a merge.",
+        ));
+    }
+
+    struct MovedFile {
+        original: PathBuf,
+        temporary: PathBuf,
+    }
+    struct RestoredFile {
+        original: PathBuf,
+        disabled: PathBuf,
+    }
+
+    let mut moved: Vec<MovedFile> = Vec::new();
+    let mut restored: Vec<RestoredFile> = Vec::new();
+    let mut metadata: HashMap<PathBuf, Option<Vec<u8>>> = HashMap::new();
+    let mut rebuilt: Vec<PathBuf> = Vec::new();
+
+    let relative =
+        |path: &Path| -> PathBuf { path.strip_prefix(mods).unwrap_or(path).to_path_buf() };
+
+    let result = (|| -> Result<(), io::Error> {
+        // Capture the metadata files of bundle directories before moving
+        // anything so a failure can restore them.
+        let mut bundle_directories: Vec<PathBuf> = Vec::new();
+        for output in outputs {
+            if output
+                .path
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("bundle"))
+            {
+                if let Some(directory) = output.path.parent() {
+                    if !bundle_directories
+                        .iter()
+                        .any(|value| paths_equal_ignore_case(value, directory))
+                    {
+                        bundle_directories.push(directory.to_path_buf());
+                    }
+                }
+            }
+        }
+        for directory in &bundle_directories {
+            let path =
+                crate::merge_build::safe_path(mods, relative(&directory.join("metadata.store")))
+                    .map_err(|error| io::Error::other(error.to_string()))?;
+            let bytes = if path.is_file() {
+                Some(fs::read(&path)?)
+            } else {
+                None
+            };
+            metadata.insert(path, bytes);
+        }
+
+        // Move every confirmed output aside. The C# verifies the mod-root
+        // containment through the resolved path; `safe_path` performs the
+        // same lexical normalization here.
+        for output in outputs {
+            let path = crate::merge_build::safe_path(mods, relative(&output.path))
+                .map_err(|error| io::Error::other(error.to_string()))?;
+
+            if !path
+                .to_string_lossy()
+                .to_ascii_lowercase()
+                .starts_with(&format!(
+                    "{}/",
+                    output.mod_root.to_string_lossy().to_ascii_lowercase()
+                ))
+            {
+                return Err(io::Error::other(
+                    "Merged output is outside its mod directory.",
+                ));
+            }
+
+            if !path.is_file() {
+                continue;
+            }
+
+            let temporary = path.with_extension(format!(
+                "{}.{}.tmp",
+                path.extension()
+                    .map(|extension| extension.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+                crate::blob_merge_transaction::new_guid().replace('-', "")
+            ));
+            fs::rename(&path, &temporary)?;
+            moved.push(MovedFile {
+                original: path,
+                temporary,
+            });
+        }
+
+        // Bundles that remain in a cleared directory need their metadata
+        // store rebuilt through the caller's tool.
+        for path in metadata.keys() {
+            let directory = path
+                .parent()
+                .ok_or_else(|| io::Error::other("metadata.store without a parent directory"))?;
+            let remaining: Vec<PathBuf> = fs::read_dir(directory)?
+                .filter_map(|entry| entry.ok())
+                .map(|entry| entry.path())
+                .filter(|entry| {
+                    entry.is_file()
+                        && entry
+                            .extension()
+                            .is_some_and(|extension| extension.eq_ignore_ascii_case("bundle"))
+                })
+                .collect();
+            for bundle in &remaining {
+                crate::merge_build::safe_path(mods, relative(bundle))
+                    .map_err(|error| io::Error::other(error.to_string()))?;
+            }
+
+            if !remaining.is_empty() {
+                rebuilt.push(path.clone());
+                if !rebuild_metadata(directory) {
+                    return Err(io::Error::other("The bundle metadata rebuild failed."));
+                }
+            }
+        }
+
+        // Restore unclaimed disabled originals only when the active script is
+        // genuinely absent, so both versions never run at once.
+        for disabled in &disabled_originals {
+            let disabled_path = Path::new(disabled);
+            let original = disabled_path.with_extension("");
+            if original.exists() || original.is_dir() {
+                return Err(io::Error::other(format!(
+                    "An active script already exists. The unclaimed disabled copy was kept: {0}",
+                    disabled
+                )));
+            }
+
+            fs::rename(disabled_path, &original)?;
+            restored.push(RestoredFile {
+                original,
+                disabled: disabled_path.to_path_buf(),
+            });
+        }
+
+        if game_running() {
+            return Err(io::Error::other(
+                "Close The Witcher 3 before applying or restoring a merge.",
+            ));
+        }
+
+        Ok(())
+    })();
+
+    if let Err(error) = result {
+        // Roll the completed steps back in reverse order.
+        for file in restored.iter().rev() {
+            let _ = fs::rename(&file.original, &file.disabled);
+        }
+        for file in moved.iter().rev() {
+            let _ = fs::rename(&file.temporary, &file.original);
+        }
+        for path in &rebuilt {
+            match metadata.get(path) {
+                Some(Some(bytes)) => {
+                    let _ = fs::write(path, bytes);
+                }
+                _ => {
+                    let _ = fs::remove_file(path);
+                }
+            }
+        }
+        return Err(error);
+    }
+
+    for file in &moved {
+        let _ = fs::remove_file(&file.temporary);
+    }
+
+    // Prune the emptied directories up to each output's mod root.
+    for output in outputs {
+        let mut directory = output.path.parent().map(|value| value.to_path_buf());
+        while let Some(current) = directory {
+            let current_text = current.to_string_lossy().to_ascii_lowercase();
+            let root_text = output.mod_root.to_string_lossy().to_ascii_lowercase();
+            if current_text != root_text && !current_text.starts_with(&format!("{root_text}/")) {
+                break;
+            }
+            if !current.is_dir()
+                || fs::read_dir(&current)
+                    .is_ok_and(|entries| entries.filter_map(|entry| entry.ok()).count() > 0)
+            {
+                break;
+            }
+            if fs::remove_dir(&current).is_err() {
+                break;
+            }
+            directory = current.parent().map(|value| value.to_path_buf());
+        }
+    }
+
+    Ok(true)
+}
+
+fn paths_equal_ignore_case(left: &Path, right: &Path) -> bool {
+    left.to_string_lossy()
+        .eq_ignore_ascii_case(&right.to_string_lossy())
 }
 
 #[cfg(test)]
@@ -974,7 +1207,7 @@ mod tests {
             &mods,
             "modConfigured",
             &inventory,
-            Some(&[output.clone()]),
+            Some(std::slice::from_ref(&output)),
         )
         .unwrap();
         assert!(result.is_empty());
@@ -1078,235 +1311,4 @@ mod tests {
         assert!(invalid_root.is_empty());
         fs::remove_dir_all(root).unwrap();
     }
-}
-
-/// `UnregisteredMergeOutputs.Remove`: move confirmed unregistered outputs to
-/// temporary names, rebuild bundle metadata when bundles remain, restore
-/// unclaimed disabled originals and prune empty directories — rolling back
-/// every completed step on failure.
-///
-/// The C# version detects the game process through the OS process list; the
-/// Rust engine takes that decision from the caller (`game_running`), matching
-/// the other workflow ports (a documented platform difference).
-pub fn remove_unregistered_merge_outputs<F, G>(
-    mods_directory: impl AsRef<Path>,
-    outputs: &[UnregisteredMergeOutput],
-    mut rebuild_metadata: F,
-    game_running: G,
-    disabled_originals: &[String],
-) -> Result<bool, io::Error>
-where
-    F: FnMut(&Path) -> bool,
-    G: Fn() -> bool,
-{
-    let mods = mods_directory.as_ref();
-    let disabled_originals = disabled_originals.to_vec();
-
-    if outputs.is_empty() && disabled_originals.is_empty() {
-        return Ok(true);
-    }
-
-    if game_running() {
-        return Err(io::Error::other(
-            "Close The Witcher 3 before applying or restoring a merge.",
-        ));
-    }
-
-    struct MovedFile {
-        original: PathBuf,
-        temporary: PathBuf,
-    }
-    struct RestoredFile {
-        original: PathBuf,
-        disabled: PathBuf,
-    }
-
-    let mut moved: Vec<MovedFile> = Vec::new();
-    let mut restored: Vec<RestoredFile> = Vec::new();
-    let mut metadata: HashMap<PathBuf, Option<Vec<u8>>> = HashMap::new();
-    let mut rebuilt: Vec<PathBuf> = Vec::new();
-
-    let relative =
-        |path: &Path| -> PathBuf { path.strip_prefix(mods).unwrap_or(path).to_path_buf() };
-
-    let result = (|| -> Result<(), io::Error> {
-        // Capture the metadata files of bundle directories before moving
-        // anything so a failure can restore them.
-        let mut bundle_directories: Vec<PathBuf> = Vec::new();
-        for output in outputs {
-            if output
-                .path
-                .extension()
-                .is_some_and(|extension| extension.eq_ignore_ascii_case("bundle"))
-            {
-                if let Some(directory) = output.path.parent() {
-                    if !bundle_directories
-                        .iter()
-                        .any(|value| paths_equal_ignore_case(value, directory))
-                    {
-                        bundle_directories.push(directory.to_path_buf());
-                    }
-                }
-            }
-        }
-        for directory in &bundle_directories {
-            let path =
-                crate::merge_build::safe_path(mods, relative(&directory.join("metadata.store")))
-                    .map_err(|error| io::Error::other(error.to_string()))?;
-            let bytes = if path.is_file() {
-                Some(fs::read(&path)?)
-            } else {
-                None
-            };
-            metadata.insert(path, bytes);
-        }
-
-        // Move every confirmed output aside. The C# verifies the mod-root
-        // containment through the resolved path; `safe_path` performs the
-        // same lexical normalization here.
-        for output in outputs {
-            let path = crate::merge_build::safe_path(mods, relative(&output.path))
-                .map_err(|error| io::Error::other(error.to_string()))?;
-
-            if !path
-                .to_string_lossy()
-                .to_ascii_lowercase()
-                .starts_with(&format!(
-                    "{}/",
-                    output.mod_root.to_string_lossy().to_ascii_lowercase()
-                ))
-            {
-                return Err(io::Error::other(
-                    "Merged output is outside its mod directory.",
-                ));
-            }
-
-            if !path.is_file() {
-                continue;
-            }
-
-            let temporary = path.with_extension(format!(
-                "{}.{}.tmp",
-                path.extension()
-                    .map(|extension| extension.to_string_lossy().into_owned())
-                    .unwrap_or_default(),
-                crate::blob_merge_transaction::new_guid().replace('-', "")
-            ));
-            fs::rename(&path, &temporary)?;
-            moved.push(MovedFile {
-                original: path,
-                temporary,
-            });
-        }
-
-        // Bundles that remain in a cleared directory need their metadata
-        // store rebuilt through the caller's tool.
-        for (path, _) in &metadata {
-            let directory = path
-                .parent()
-                .ok_or_else(|| io::Error::other("metadata.store without a parent directory"))?;
-            let remaining: Vec<PathBuf> = fs::read_dir(directory)?
-                .filter_map(|entry| entry.ok())
-                .map(|entry| entry.path())
-                .filter(|entry| {
-                    entry.is_file()
-                        && entry
-                            .extension()
-                            .is_some_and(|extension| extension.eq_ignore_ascii_case("bundle"))
-                })
-                .collect();
-            for bundle in &remaining {
-                crate::merge_build::safe_path(mods, relative(bundle))
-                    .map_err(|error| io::Error::other(error.to_string()))?;
-            }
-
-            if !remaining.is_empty() {
-                rebuilt.push(path.clone());
-                if !rebuild_metadata(directory) {
-                    return Err(io::Error::other("The bundle metadata rebuild failed."));
-                }
-            }
-        }
-
-        // Restore unclaimed disabled originals only when the active script is
-        // genuinely absent, so both versions never run at once.
-        for disabled in &disabled_originals {
-            let disabled_path = Path::new(disabled);
-            let original = disabled_path.with_extension("");
-            if original.exists() || original.is_dir() {
-                return Err(io::Error::other(format!(
-                    "An active script already exists. The unclaimed disabled copy was kept: {0}",
-                    disabled
-                )));
-            }
-
-            fs::rename(disabled_path, &original)?;
-            restored.push(RestoredFile {
-                original,
-                disabled: disabled_path.to_path_buf(),
-            });
-        }
-
-        if game_running() {
-            return Err(io::Error::other(
-                "Close The Witcher 3 before applying or restoring a merge.",
-            ));
-        }
-
-        Ok(())
-    })();
-
-    if let Err(error) = result {
-        // Roll the completed steps back in reverse order.
-        for file in restored.iter().rev() {
-            let _ = fs::rename(&file.original, &file.disabled);
-        }
-        for file in moved.iter().rev() {
-            let _ = fs::rename(&file.temporary, &file.original);
-        }
-        for path in &rebuilt {
-            match metadata.get(path) {
-                Some(Some(bytes)) => {
-                    let _ = fs::write(path, bytes);
-                }
-                _ => {
-                    let _ = fs::remove_file(path);
-                }
-            }
-        }
-        return Err(error);
-    }
-
-    for file in &moved {
-        let _ = fs::remove_file(&file.temporary);
-    }
-
-    // Prune the emptied directories up to each output's mod root.
-    for output in outputs {
-        let mut directory = output.path.parent().map(|value| value.to_path_buf());
-        while let Some(current) = directory {
-            let current_text = current.to_string_lossy().to_ascii_lowercase();
-            let root_text = output.mod_root.to_string_lossy().to_ascii_lowercase();
-            if current_text != root_text && !current_text.starts_with(&format!("{root_text}/")) {
-                break;
-            }
-            if !current.is_dir()
-                || fs::read_dir(&current)
-                    .is_ok_and(|entries| entries.filter_map(|entry| entry.ok()).count() > 0)
-            {
-                break;
-            }
-            if fs::remove_dir(&current).is_err() {
-                break;
-            }
-            directory = current.parent().map(|value| value.to_path_buf());
-        }
-    }
-
-    Ok(true)
-}
-
-fn paths_equal_ignore_case(left: &Path, right: &Path) -> bool {
-    left.to_string_lossy()
-        .eq_ignore_ascii_case(&right.to_string_lossy())
 }

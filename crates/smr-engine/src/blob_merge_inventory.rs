@@ -93,7 +93,7 @@ pub fn deletion_paths(
         .filter(|path| !paths.contains(path))
         .collect();
 
-    if let Some(restored) = restored_output_paths(inventory.blob_merge_state_xml.as_deref()).ok() {
+    if let Ok(restored) = restored_output_paths(inventory.blob_merge_state_xml.as_deref()) {
         for path in restored {
             if !retained.contains(&path.to_ascii_lowercase()) {
                 paths.insert(path.to_ascii_lowercase());
@@ -284,7 +284,7 @@ pub fn apply(
                         .copied()
                         .collect()
                 } else {
-                    owned.iter().copied().collect()
+                    owned.to_vec()
                 };
 
             for input in sources {

@@ -333,7 +333,7 @@ impl<'a> OutputCheck<'a> {
 
             for file in &module.files {
                 let physical = safe_path(
-                    &Path::new(&source.directory).join("content").join("scripts"),
+                    Path::new(&source.directory).join("content").join("scripts"),
                     &file.path,
                 )
                 .unwrap_or_else(|_| {
@@ -1002,7 +1002,10 @@ mod tests {
             "content/scripts/local/npc.ws",
             parse("class Npc { function Talk() {} }"),
         );
-        let diagnostics = missing_loose_parents(&[missing.clone()], &[baseline.clone()]);
+        let diagnostics = missing_loose_parents(
+            std::slice::from_ref(&missing),
+            std::slice::from_ref(&baseline),
+        );
         assert_eq!(diagnostics.len(), 1);
         assert_eq!(diagnostics[0].code, "V006");
         assert!(diagnostics[0].message.contains("extends CActor"));

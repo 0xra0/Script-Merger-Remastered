@@ -952,9 +952,7 @@ impl Symbols {
         let mut current = Some(class_name);
         for _ in 0..=64 {
             let Some(key) = current else { break };
-            let Some(info) = self.classes.get(key) else {
-                return None;
-            };
+            let info = self.classes.get(key)?;
             if let Some(method) = info.methods.get(name) {
                 return Some(method);
             }

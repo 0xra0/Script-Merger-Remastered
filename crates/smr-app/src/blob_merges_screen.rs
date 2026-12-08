@@ -6,22 +6,12 @@ use smr_engine::app_settings::AppSettings;
 use smr_engine::blob_merge_preflight_scan as preflight;
 use smr_engine::game_tools;
 
+#[derive(Default)]
 pub struct BlobMergesScreen {
     selected: Option<usize>,
     message: Option<String>,
     error: Option<String>,
     progress_message: Option<String>,
-}
-
-impl Default for BlobMergesScreen {
-    fn default() -> Self {
-        Self {
-            selected: None,
-            message: None,
-            error: None,
-            progress_message: None,
-        }
-    }
 }
 
 /// Settings stand-in for a missing portable file: every key is absent, which
@@ -50,11 +40,9 @@ impl BlobMergesScreen {
             return;
         };
 
-        if index.merge_preflight.is_none() {
-            if ui.button("Prepare merge checks").clicked() {
-                index.prepare_merge_checks(&[]);
-                self.message = Some("Merge checks prepared.".to_owned());
-            }
+        if index.merge_preflight.is_none() && ui.button("Prepare merge checks").clicked() {
+            index.prepare_merge_checks(&[]);
+            self.message = Some("Merge checks prepared.".to_owned());
         }
 
         let Some(preflight_scan) = index.merge_preflight.as_deref_mut() else {
@@ -100,10 +88,10 @@ impl BlobMergesScreen {
             .max_height(280.0)
             .show(ui, |ui| {
                 let files = preflight_scan.files.clone();
-                for position in 0..files.len() {
-                    let readiness = preflight::inspect_file(preflight_scan, &files[position]);
+                for (position, file) in files.iter().enumerate() {
+                    let readiness = preflight::inspect_file(preflight_scan, file);
                     let marker = if readiness.available { "✔" } else { "✖" };
-                    let label = format!("{marker} {}", files[position].relative_path);
+                    let label = format!("{marker} {}", file.relative_path);
                     if ui
                         .selectable_label(self.selected == Some(position), label)
                         .clicked()

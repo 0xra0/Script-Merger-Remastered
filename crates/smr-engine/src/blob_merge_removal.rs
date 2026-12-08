@@ -172,7 +172,7 @@ impl OwnershipGraph {
         keys.sort_by_key(|key| key.to_ascii_lowercase());
         for input_key in keys {
             let root = root(&mut parents, &input_key);
-            let entry = components.entry(root).or_insert_with(Vec::new);
+            let entry = components.entry(root).or_default();
             if !entry
                 .iter()
                 .any(|existing| existing.eq_ignore_ascii_case(&input_key))
@@ -354,7 +354,7 @@ pub fn validate_recipe_path(
     id: &str,
     relative: &str,
 ) -> Result<std::path::PathBuf, BlobMergeRemovalError> {
-    crate::merge_build::safe_path(&workspace_path(state, id), relative)
+    crate::merge_build::safe_path(workspace_path(state, id), relative)
         .map_err(|error| io_error(error.to_string()))
 }
 
@@ -889,12 +889,12 @@ fn restore(
     inventory: &str,
     removed_mods: Option<&HashSet<String>>,
     approved_edited_outputs: Option<&HashMap<String, String>>,
-    mut confirm_removal: Option<ConfirmRemoval<'_>>,
+    confirm_removal: Option<ConfirmRemoval<'_>>,
     confirmed: &mut bool,
     progress: Option<&dyn Fn(&str, &str)>,
     game_running: &dyn Fn() -> bool,
 ) -> Result<(), BlobMergeRemovalError> {
-    let approved = if let Some(confirm_removal) = confirm_removal.as_deref_mut() {
+    let approved = if let Some(confirm_removal) = confirm_removal {
         if let Some(progress) = progress {
             progress("Checking merged files for edits", "");
         }
@@ -903,12 +903,10 @@ fn restore(
 
         // If the question was already asked before loading, ask again only
         // for the backup choice.
-        if !edited.is_empty() || !*confirmed {
-            if !confirm_removal(&edited) {
-                return Err(BlobMergeRemovalError::Io(
-                    "Merge removal was canceled.".to_owned(),
-                ));
-            }
+        if (!edited.is_empty() || !*confirmed) && !confirm_removal(&edited) {
+            return Err(BlobMergeRemovalError::Io(
+                "Merge removal was canceled.".to_owned(),
+            ));
         }
 
         let approved = approved_edited_outputs.map_or_else(
@@ -1130,7 +1128,7 @@ mod run_tests {
     #[test]
     fn run_restores_the_originals_when_everything_is_affected() {
         let root = unique_root("restore");
-        let (mut loaded, applied) = apply_merge(&root);
+        let (loaded, applied) = apply_merge(&root);
         let state = loaded.state_file.clone().unwrap();
         let mods = root.join("Mods");
         let loose = mods.join(&loaded.loose_mod_name);

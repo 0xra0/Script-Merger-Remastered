@@ -315,8 +315,8 @@ pub fn compete(
                 .iter()
                 .map(String::as_str)
                 .collect::<Vec<_>>();
-            left_items.sort_by(|a, b| ordinal_ignore_case_key(a).cmp(&ordinal_ignore_case_key(b)));
-            right_items.sort_by(|a, b| ordinal_ignore_case_key(a).cmp(&ordinal_ignore_case_key(b)));
+            left_items.sort_by_key(|a| ordinal_ignore_case_key(a));
+            right_items.sort_by_key(|a| ordinal_ignore_case_key(a));
             let same_items = left_items.len() == right_items.len()
                 && left_items
                     .iter()
@@ -479,7 +479,7 @@ mod tests {
             Some("armor".to_owned())
         );
         assert_eq!(values.get("@Category"), Some("gloves"));
-        assert_eq!(values.contains_key("@CATEGORY"), true);
+        assert!(values.contains_key("@CATEGORY"));
     }
 
     #[test]

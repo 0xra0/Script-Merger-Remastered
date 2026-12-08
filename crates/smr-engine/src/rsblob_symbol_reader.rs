@@ -881,13 +881,15 @@ impl<'data, 'strings> BlobReader<'data, 'strings> {
                 .map_err(|_| invalid_data("The precompiled.rsblob contains invalid UTF-8."))?
                 .to_owned(),
             StringEncoding::Utf16Le => {
-                if byte_length % 2 != 0 {
+                if !byte_length.is_multiple_of(2) {
                     return Err(invalid_data(
                         "The precompiled.rsblob contains invalid UTF-16.",
                     ));
                 }
                 let units: Vec<u16> = bytes
-                    .chunks_exact(2)
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
                     .map(|chunk| u16::from_le_bytes([chunk[0], chunk[1]]))
                     .collect();
                 String::from_utf16(&units)

@@ -550,7 +550,7 @@ fn capture_inputs(
                 .unwrap_or_else(|_| path.clone())
         })
         .collect();
-    unique.sort_by(|left, right| left.to_ascii_lowercase().cmp(&right.to_ascii_lowercase()));
+    unique.sort_by_key(|left| left.to_ascii_lowercase());
     unique.dedup();
 
     let mut result = BTreeMap::new();

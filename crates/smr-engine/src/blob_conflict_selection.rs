@@ -705,8 +705,8 @@ fn relative_path(base: &str, target: &str) -> String {
 
 fn split_rooted_path(path: &str) -> (String, Vec<String>) {
     let normalized = normalize_path(path);
-    let (root, remainder) = if normalized.starts_with("//") {
-        let mut parts = normalized[2..].split('/');
+    let (root, remainder) = if let Some(unc) = normalized.strip_prefix("//") {
+        let mut parts = unc.split('/');
         let server = parts.next().unwrap_or_default();
         let share = parts.next().unwrap_or_default();
         (
@@ -739,8 +739,6 @@ fn target_path_original(root: String, components: Vec<String>) -> String {
         components.join("/")
     } else if root == "/" {
         format!("/{}", components.join("/"))
-    } else if root.starts_with("//") {
-        format!("{root}/{}", components.join("/"))
     } else {
         format!("{root}/{}", components.join("/"))
     }

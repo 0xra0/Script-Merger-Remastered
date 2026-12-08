@@ -26,7 +26,7 @@ pub fn format_type(type_name: &str) -> Result<String, TypeNameError> {
             first_comma.and_then(|first| type_name[first + 1..].find(',').map(|n| first + 1 + n));
         let element = match second_comma {
             Some(index) => &type_name[index + 1..],
-            None => &type_name[6..],
+            None => type_name.strip_prefix("array:").unwrap_or_default(),
         };
         return Ok(format!("array<{}>", format_type(element)?));
     }

@@ -211,7 +211,7 @@ pub fn plan_identity(inputs: PlanIdentityInputs<'_>) -> Result<String, String> {
     push_string(&mut bytes, inputs.loose_mod_name);
 
     let mut selected = inputs.selected.to_vec();
-    selected.sort_by(ordinal_ignore_case_cmp);
+    selected.sort_by(|left, right| ordinal_ignore_case_cmp(left, right));
     push_count(&mut bytes, selected.len());
     for name in selected {
         push_string(&mut bytes, &name);
@@ -425,7 +425,7 @@ fn ordinal_ignore_case_eq(left: &str, right: &str) -> bool {
     case_key(left) == case_key(right)
 }
 
-fn ordinal_ignore_case_cmp(left: &String, right: &String) -> std::cmp::Ordering {
+fn ordinal_ignore_case_cmp(left: &str, right: &str) -> std::cmp::Ordering {
     let left_key = case_key(left);
     let right_key = case_key(right);
     utf16_ordinal_cmp(&left_key, &right_key).then_with(|| utf16_ordinal_cmp(left, right))

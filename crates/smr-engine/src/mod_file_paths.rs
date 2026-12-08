@@ -77,7 +77,7 @@ pub fn get_mod_name_from_path(
         .get(start..)
         .ok_or(ModFilePathError::PathTooShort)?;
     let end = remainder
-        .find(|character| character == '\\' || character == '/')
+        .find(['\\', '/'])
         .ok_or(ModFilePathError::MissingModNameSeparator)?;
 
     Ok(remainder[..end].to_owned())
@@ -90,7 +90,7 @@ fn ends_with_ignore_ascii_case(value: &str, suffix: &str) -> bool {
 }
 
 fn has_directory_prefix(path: &str, directory: &str) -> bool {
-    let Some(separator_index) = path.find(|character| character == '\\' || character == '/') else {
+    let Some(separator_index) = path.find(['\\', '/']) else {
         return false;
     };
     path[..separator_index].eq_ignore_ascii_case(directory)

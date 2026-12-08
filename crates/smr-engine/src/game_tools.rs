@@ -45,7 +45,7 @@ pub fn run(
             &crate::ui_text::format_text(
                 "KDiff3",
                 "Can't find KDiff3 at this location:\n\n{0}",
-                &[exe_path.clone()],
+                std::slice::from_ref(&exe_path),
             ),
             &crate::ui_text::t("KDiff3", "Missing KDiff3"),
         );

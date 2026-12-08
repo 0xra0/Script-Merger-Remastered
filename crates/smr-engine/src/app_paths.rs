@@ -385,7 +385,7 @@ mod tests {
         // Declining yields None.
         assert!(retrieve_merged_mod_name("bad name!", &mut confirm, &mut show).is_none());
 
-        std::fs::remove_dir_all(&unique_root("unused")).unwrap();
+        std::fs::remove_dir_all(unique_root("unused")).unwrap();
     }
 
     #[test]

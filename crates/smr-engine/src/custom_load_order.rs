@@ -393,7 +393,7 @@ pub fn remove_mod(mods: &mut Vec<ModLoadSetting>, mod_name: &str) -> bool {
 }
 
 /// `CustomLoadOrder.ToggleModByName` over a settings list.
-pub fn toggle_mod_by_name(mods: &mut Vec<ModLoadSetting>, mod_name: &str) -> bool {
+pub fn toggle_mod_by_name(mods: &mut [ModLoadSetting], mod_name: &str) -> bool {
     let Some(setting) = mods
         .iter_mut()
         .find(|setting| setting.mod_name.eq_ignore_ascii_case(mod_name))

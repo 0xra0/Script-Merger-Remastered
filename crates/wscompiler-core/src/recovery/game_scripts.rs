@@ -91,10 +91,7 @@ fn collect_sources(root: &Path) -> Result<Vec<String>, std::io::Error> {
             .to_lowercase()
             .cmp(&right.to_string_lossy().to_lowercase())
     });
-    files
-        .into_iter()
-        .map(|path| fs::read_to_string(path))
-        .collect()
+    files.into_iter().map(fs::read_to_string).collect()
 }
 
 #[cfg(test)]
