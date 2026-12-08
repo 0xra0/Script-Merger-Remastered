@@ -6,6 +6,7 @@ mod mods_screen;
 mod scan_state;
 mod settings_screen;
 mod shortcuts_screen;
+mod theme;
 mod tools_screen;
 
 use blob_merges_screen::BlobMergesScreen;
@@ -32,7 +33,10 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         PRODUCT_NAME,
         options,
-        Box::new(|_creation_context| Ok(Box::new(SmrApp::default()))),
+        Box::new(|creation_context| {
+            theme::install_fonts(&creation_context.egui_ctx);
+            Ok(Box::new(SmrApp::default()))
+        }),
     )
 }
 
@@ -119,20 +123,50 @@ impl eframe::App for SmrApp {
             .as_ref()
             .map(|settings| settings.get_typed::<i32>("ColorTheme").unwrap_or(0))
             .unwrap_or(0);
-        context.set_visuals(match theme {
-            1 => egui::Visuals::light(),
-            _ => egui::Visuals::dark(),
-        });
+        theme::apply_visuals(context, theme == 1);
         self.render_navigation(context);
+        let light = theme == 1;
         egui::TopBottomPanel::top("header")
-            .exact_height(54.0)
+            .exact_height(64.0)
+            .frame(
+                egui::Frame::default()
+                    .fill(if light { theme::colors::LIGHT_PANEL } else { theme::colors::PANEL })
+                    .inner_margin(egui::Margin::symmetric(16, 0)),
+            )
             .show(context, |ui| {
-                ui.horizontal(|ui| {
-                    ui.heading(PRODUCT_NAME);
+                ui.horizontal_centered(|ui| {
+                    theme::medallion(ui, 34.0);
+                    ui.add_space(6.0);
+                    ui.label(
+                        egui::RichText::new(PRODUCT_NAME)
+                            .heading()
+                            .color(if light { theme::colors::LIGHT_GOLD } else { theme::colors::GOLD }),
+                    );
+                    ui.add_space(10.0);
+                    ui.label(
+                        egui::RichText::new("Witcher 3 · script merge toolkit")
+                            .small()
+                            .color(theme::colors::TEXT_WEAK),
+                    );
                 });
+                // Gold hairline closing the header band.
+                let rect = ui.max_rect();
+                ui.painter().line_segment(
+                    [
+                        egui::pos2(rect.left(), rect.bottom() - 0.5),
+                        egui::pos2(rect.right(), rect.bottom() - 0.5),
+                    ],
+                    egui::Stroke::new(1.0_f32, theme::colors::GOLD_DIM),
+                );
             });
 
-        egui::CentralPanel::default().show(context, |ui| match self.page {
+        egui::CentralPanel::default()
+            .frame(egui::Frame::default().fill(if light {
+                theme::colors::LIGHT_BACKGROUND
+            } else {
+                theme::colors::BACKGROUND
+            }).inner_margin(egui::Margin::same(18)))
+            .show(context, |ui| match self.page {
             Page::Overview => self.show_overview(ui),
             Page::Mods => self.mods.show(ui, &mut self.scan, self.settings.as_ref()),
             Page::Conflicts => self.conflicts.show(ui, &self.scan),
@@ -153,56 +187,96 @@ impl eframe::App for SmrApp {
     }
 }
 
+/// Glyphs for the sidebar, verified against the fonts bundled with egui.
+impl Page {
+    fn icon(self) -> &'static str {
+        match self {
+            Self::Overview => "▤",
+            Self::Mods => "☰",
+            Self::Conflicts => "⚠",
+            Self::BlobMerges => "◈",
+            Self::Compiler => "⚔",
+            Self::Tools => "⚙",
+            Self::Settings => "❖",
+        }
+    }
+}
+
 impl SmrApp {
     fn render_navigation(&mut self, context: &egui::Context) {
         egui::SidePanel::left("navigation")
             .resizable(false)
-            .exact_width(224.0)
+            .exact_width(232.0)
+            .frame(
+                egui::Frame::default()
+                    .fill(theme::colors::PANEL)
+                    .inner_margin(egui::Margin::same(12)),
+            )
             .show(context, |ui| {
-                ui.add_space(12.0);
-                ui.label(egui::RichText::new("WORKSPACE").small().weak().strong());
-                ui.add_space(8.0);
+                ui.add_space(6.0);
+                ui.label(
+                    egui::RichText::new("N A V I G A T I O N")
+                        .small()
+                        .strong()
+                        .color(theme::colors::GOLD),
+                );
+                ui.add_space(6.0);
+                theme::ornament(ui);
+                ui.add_space(6.0);
                 for (page, title) in Page::ALL {
                     let selected = self.page == page;
-                    if ui.selectable_label(selected, title).clicked() {
+                    if theme::nav_item(ui, page.icon(), title, selected).clicked() {
                         self.page = page;
                     }
+                    ui.add_space(2.0);
                 }
-                ui.add_space(20.0);
-                ui.separator();
-                ui.add_space(8.0);
+                ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
+                    theme::ornament(ui);
+                    ui.add_space(4.0);
+                    ui.label(
+                        egui::RichText::new("Aurum est potentia")
+                            .small()
+                            .color(theme::colors::TEXT_WEAK),
+                    );
+                });
             });
     }
 
     fn show_overview(&mut self, ui: &mut egui::Ui) {
         ui.heading("Project overview");
-        ui.add_space(16.0);
+        ui.add_space(4.0);
+        theme::ornament(ui);
+        ui.add_space(14.0);
 
-        egui::Grid::new("overview_paths")
-            .num_columns(2)
-            .spacing([12.0, 10.0])
-            .show(ui, |ui| {
-                ui.label("Witcher 3 game folder");
-                ui.add_sized(
-                    [440.0, 28.0],
-                    egui::TextEdit::singleline(&mut self.game_path)
-                        .hint_text("Game installation folder"),
-                );
-                ui.end_row();
-                ui.label("Mods folder");
-                ui.add_sized(
-                    [440.0, 28.0],
-                    egui::TextEdit::singleline(&mut self.mods_path).hint_text("Mods directory"),
-                );
-                ui.end_row();
-                ui.label("Merged output folder");
-                ui.add_sized(
-                    [440.0, 28.0],
-                    egui::TextEdit::singleline(&mut self.output_path)
-                        .hint_text("Merged mods output"),
-                );
-                ui.end_row();
-            });
+        let light = !ui.visuals().dark_mode;
+        theme::card(ui, light, |ui| {
+            egui::Grid::new("overview_paths")
+                .num_columns(2)
+                .spacing([16.0, 12.0])
+                .show(ui, |ui| {
+                    ui.label("Witcher 3 game folder");
+                    ui.add_sized(
+                        [440.0, 30.0],
+                        egui::TextEdit::singleline(&mut self.game_path)
+                            .hint_text("Game installation folder"),
+                    );
+                    ui.end_row();
+                    ui.label("Mods folder");
+                    ui.add_sized(
+                        [440.0, 30.0],
+                        egui::TextEdit::singleline(&mut self.mods_path)
+                            .hint_text("Mods directory"),
+                    );
+                    ui.end_row();
+                    ui.label("Merged output folder");
+                    ui.add_sized(
+                        [440.0, 30.0],
+                        egui::TextEdit::singleline(&mut self.output_path)
+                            .hint_text("Merged mods output"),
+                    );
+                    ui.end_row();
+                });
+        });
 
         ui.add_space(18.0);
     }
