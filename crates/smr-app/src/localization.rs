@@ -217,6 +217,28 @@ pub const SHELL_STRINGS: &[(&str, &str, bool)] = &[
     ("OptionsForm.Localization", "Replace the installed {0} language pack?", true),
 ];
 
+/// The packs that ship with the application, embedded at compile time.
+const BUNDLED_PACKS: &[(&str, &str)] = &[
+    ("pl", include_str!("../assets/packs/pl.json")),
+    ("uk", include_str!("../assets/packs/uk.json")),
+];
+
+/// Write the bundled packs into the `Languages` directory next to the
+/// executable when they are not installed yet, so the language list offers
+/// them out of the box instead of only English.
+pub fn install_bundled_packs() {
+    let directory = ui_text::language_directory();
+    if std::fs::create_dir_all(&directory).is_err() {
+        return;
+    }
+    for (code, json) in BUNDLED_PACKS {
+        let target = directory.join(format!("{code}.json"));
+        if !target.is_file() {
+            let _ = std::fs::write(&target, json);
+        }
+    }
+}
+
 /// Register the shell strings into the engine catalog. Call once at startup,
 /// before the first `ui_text::catalog()` use.
 pub fn register() {
@@ -628,7 +650,7 @@ pub mod tests {
                 std::env::temp_dir().join(format!("smr-lang-test-{code}-{}", std::process::id()));
             std::fs::create_dir_all(&directory).expect("temp languages dir");
             let pack_source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join(format!("../../language-packs/{code}.json"));
+                .join(format!("assets/packs/{code}.json"));
             std::fs::copy(&pack_source, directory.join(format!("{code}.json"))).expect("copy pack");
 
             register();

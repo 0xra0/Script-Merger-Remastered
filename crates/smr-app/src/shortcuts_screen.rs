@@ -136,14 +136,17 @@ pub enum KeyPress {
 pub fn pressed_key(input: &egui::InputState) -> Option<KeyPress> {
     use smr_engine::keyboard_shortcuts::{KEYS_ALT, KEYS_CONTROL, KEYS_KEY_CODE_MASK, KEYS_SHIFT};
 
-    let modifiers = |keys: &mut smr_engine::keyboard_shortcuts::Keys| {
-        if input.modifiers.ctrl {
+    // Key events carry their own modifier state; IME commits do not, so
+    // those fall back to the frame's modifier state.
+    let with_modifiers = |keys: &mut smr_engine::keyboard_shortcuts::Keys,
+                          modifiers: &egui::Modifiers| {
+        if modifiers.ctrl {
             *keys |= KEYS_CONTROL;
         }
-        if input.modifiers.shift {
+        if modifiers.shift {
             *keys |= KEYS_SHIFT;
         }
-        if input.modifiers.alt {
+        if modifiers.alt {
             *keys |= KEYS_ALT;
         }
     };
@@ -151,7 +154,10 @@ pub fn pressed_key(input: &egui::InputState) -> Option<KeyPress> {
     for event in &input.raw.events {
         match event {
             egui::Event::Key {
-                key, pressed: true, ..
+                key,
+                pressed: true,
+                modifiers,
+                ..
             } => {
                 if *key == egui::Key::Escape {
                     return Some(KeyPress::Cancel);
@@ -160,7 +166,7 @@ pub fn pressed_key(input: &egui::InputState) -> Option<KeyPress> {
                     continue;
                 };
                 let mut keys = code & KEYS_KEY_CODE_MASK;
-                modifiers(&mut keys);
+                with_modifiers(&mut keys, modifiers);
                 return Some(KeyPress::Keys(keys));
             }
             egui::Event::Ime(egui::ImeEvent::Commit(text)) => {
@@ -168,7 +174,7 @@ pub fn pressed_key(input: &egui::InputState) -> Option<KeyPress> {
                     continue;
                 };
                 let mut keys = code & KEYS_KEY_CODE_MASK;
-                modifiers(&mut keys);
+                with_modifiers(&mut keys, &input.modifiers);
                 return Some(KeyPress::Keys(keys));
             }
             _ => {}

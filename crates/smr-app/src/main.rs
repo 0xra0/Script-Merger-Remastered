@@ -24,8 +24,10 @@ use smr_engine::PRODUCT_NAME;
 use tools_screen::ToolsScreen;
 
 fn main() -> eframe::Result<()> {
-    // Make the shell strings translatable before any UI renders.
+    // Make the shell strings translatable and the bundled packs available
+    // before any UI renders.
     localization::register();
+    localization::install_bundled_packs();
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -324,7 +326,12 @@ impl SmrApp {
         if self.shortcuts.capturing.is_some() {
             return;
         }
-        if context.memory(|memory| memory.focused().is_some()) {
+        // Only a text edit owns the keyboard; a focused button or slider
+        // must not swallow the global shortcuts.
+        let text_focused = context
+            .memory(|memory| memory.focused())
+            .is_some_and(|id| egui::TextEdit::load_state(context, id).is_some());
+        if text_focused {
             // The capture editor may have consumed a press this frame.
             self.shortcuts.capture_consumed = false;
             return;
@@ -375,6 +382,69 @@ impl SmrApp {
             // editable but do not trigger anything yet.
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod shortcut_action_tests {
+    use super::*;
+
+    /// A key press outside of text fields triggers the configured operation:
+    /// Ctrl+F switches to the Conflicts screen with the query focused.
+    #[test]
+    fn global_shortcuts_fire_outside_text_fields() {
+        let _guard = crate::localization::tests::LANGUAGE_STATE_LOCK
+            .lock()
+            .unwrap();
+        crate::localization::register();
+
+        let context = egui::Context::default();
+        let mut app = SmrApp {
+            page: Page::Overview,
+            ..SmrApp::default()
+        };
+
+        // Ctrl+F anywhere without a focused text edit.
+        let _output = context.run(
+            egui::RawInput {
+                events: vec![egui::Event::Key {
+                    key: egui::Key::F,
+                    physical_key: None,
+                    pressed: true,
+                    modifiers: egui::Modifiers::CTRL,
+                    repeat: false,
+                }],
+                ..Default::default()
+            },
+            |context| app.ui(context),
+        );
+
+        assert_eq!(app.page, Page::Conflicts);
+        assert!(app.conflicts.focus_query);
+        assert_eq!(app.conflicts.mode, conflicts_screen::SearchMode::Mods);
+
+        // A focus left on a non-text widget (a clicked button) must not
+        // block the shortcuts.
+        context.memory_mut(|memory| {
+            memory.request_focus(egui::Id::new("a-clicked-button"));
+        });
+        let _output = context.run(
+            egui::RawInput {
+                events: vec![egui::Event::Key {
+                    key: egui::Key::F5,
+                    physical_key: None,
+                    pressed: true,
+                    modifiers: egui::Modifiers::default(),
+                    repeat: false,
+                }],
+                ..Default::default()
+            },
+            |context| app.ui(context),
+        );
+
+        // RefreshConflicts ran the scan; with no configured paths it reports
+        // the scan error instead of doing nothing.
+        assert!(app.scan.error.is_some());
     }
 }
 
