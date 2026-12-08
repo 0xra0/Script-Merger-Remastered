@@ -409,21 +409,27 @@ impl LocalizationState {
             }
         });
 
-        if let Some(staged) = self.confirm_replace.take() {
+        let mut replace_confirmed = false;
+        if let Some(staged) = &self.confirm_replace {
             ui.add_space(4.0);
+            let name = staged.name.clone();
             ui.horizontal(|ui| {
                 ui.label(trf(
                     "OptionsForm.Localization",
                     "Replace the installed {0} language pack?",
-                    std::slice::from_ref(&staged.name),
+                    std::slice::from_ref(&name),
                 ));
                 if ui.button(tr("Conflicts", "yes")).clicked() {
-                    self.finish_install(staged, settings);
+                    replace_confirmed = true;
                 }
                 if ui.button(tr("Conflicts", "no")).clicked() {
-                    // Dropped: the staged pack stays uninstalled.
+                    self.confirm_replace = None;
                 }
             });
+        }
+        if replace_confirmed {
+            let staged = self.confirm_replace.take().expect("staged pack");
+            self.finish_install(staged, settings);
         }
 
         let mut install_csv = false;

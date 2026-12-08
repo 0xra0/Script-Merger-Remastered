@@ -202,7 +202,7 @@ fn widgets_light(widgets: &mut egui::style::Widgets) {
 
 /// A nav row in the sidebar: glyph + label, highlighted with gold when selected.
 pub fn nav_item(ui: &mut egui::Ui, icon: &str, label: &str, selected: bool) -> egui::Response {
-    let text = egui::RichText::new(format!("{icon}  {label}")).size(15.0);
+    let text = egui::RichText::new(format!("{icon}  {label}")).size(14.0);
     let response = ui.selectable_label(selected, text);
     if selected {
         // Gold left rail marks the active chapter.

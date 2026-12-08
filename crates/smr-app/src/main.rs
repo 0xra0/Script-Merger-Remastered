@@ -149,12 +149,15 @@ impl eframe::App for SmrApp {
                     } else {
                         theme::colors::GOLD
                     }));
-                    ui.add_space(10.0);
-                    ui.label(
-                        egui::RichText::new(tr("Shell", "Witcher 3 · script merge toolkit"))
-                            .small()
-                            .color(theme::colors::TEXT_WEAK),
-                    );
+                    // Only when the window is wide enough for the extra text.
+                    if ui.available_width() > 460.0 {
+                        ui.add_space(10.0);
+                        ui.label(
+                            egui::RichText::new(tr("Shell", "Witcher 3 · script merge toolkit"))
+                                .small()
+                                .color(theme::colors::TEXT_WEAK),
+                        );
+                    }
                 });
                 // Gold hairline closing the header band.
                 let rect = ui.max_rect();
@@ -218,7 +221,7 @@ impl SmrApp {
     fn render_navigation(&mut self, context: &egui::Context) {
         egui::SidePanel::left("navigation")
             .resizable(false)
-            .exact_width(232.0)
+            .exact_width(272.0)
             .frame(
                 egui::Frame::default()
                     .fill(theme::colors::PANEL)
