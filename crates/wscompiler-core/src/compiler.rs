@@ -781,12 +781,15 @@ impl Compiler {
                 CompilationResult { blob, diagnostics }
             }
             Err(AssemblyFailure { problems, warnings }) => {
+                // The C# appends the deferred W001 warnings in a `finally`
+                // that runs before the CompileFailedException catch, so the
+                // warnings precede the C005 errors in the diagnostic list.
+                diagnostics.extend(warning_diagnostics(&warnings));
                 diagnostics.extend(
                     problems
                         .into_iter()
                         .map(|problem| problem_diagnostic("error", "C005", problem)),
                 );
-                diagnostics.extend(warning_diagnostics(&warnings));
                 CompilationResult {
                     blob: None,
                     diagnostics,
