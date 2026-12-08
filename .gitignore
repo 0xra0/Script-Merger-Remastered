@@ -403,3 +403,13 @@ FodyWeavers.xsd
 # Rust workspace
 /target/
 **/target/
+
+# The GitHub repository is Rust-only: the C# reference tree, the C# diff
+# harness, the solution file and the batch snapshots stay on disk for the
+# differential validation but are no longer tracked.
+/src/
+*.zip
+*.patch
+*.sln
+*.cs
+*.csproj
