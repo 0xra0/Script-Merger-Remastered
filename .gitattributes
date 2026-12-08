@@ -1,2 +1,25 @@
-# Auto detect text files and perform LF normalization
+# Normalize line endings: everything text-like gets LF in the repository,
+# with working-tree checkout left to the platform defaults.
 * text=auto
+
+# Rust sources and workspace files — always LF, Rustfmt-checked content.
+*.rs text diff=rust
+*.toml text
+Cargo.lock text
+
+# Configuration and documentation.
+*.md text
+*.json text
+*.config text
+*.txt text
+
+# Shell script.
+*.sh text eol=lf
+
+# Binary assets — never normalize, never diff.
+*.png binary
+*.ttf binary
+
+# Test fixtures that must stay byte-exact (differential checks compare them
+# against C# output).
+*.rsblob binary
