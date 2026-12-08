@@ -117,6 +117,15 @@ impl SettingsScreen {
                     {
                         draft.set(key, value);
                     }
+                    if *key == "KDiff3Path" {
+                        ui.label(
+                            egui::RichText::new(tr(
+                                "Settings",
+                                "Leave empty to use the built-in merge engine.",
+                            ))
+                            .weak(),
+                        );
+                    }
                     ui.end_row();
                 }
                 for (key, label) in BOOL_KEYS {

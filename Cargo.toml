@@ -4,11 +4,12 @@ members = [
     "crates/wscompiler-core",
     "crates/wscompiler-cli",
     "crates/smr-engine",
+    "crates/smr-kdiff3",
     "crates/smr-app",
 ]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "GPL-2.0-only"
 
@@ -16,6 +17,7 @@ license = "GPL-2.0-only"
 wscompiler-core = { path = "crates/wscompiler-core" }
 wscompiler-cli = { path = "crates/wscompiler-cli" }
 smr-engine = { path = "crates/smr-engine" }
+smr-kdiff3 = { path = "crates/smr-kdiff3" }
 egui = "0.31"
 eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "wgpu", "x11", "wayland"] }
 serde = { version = "1", features = ["derive"] }

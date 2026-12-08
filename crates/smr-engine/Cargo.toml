@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 wscompiler-core.workspace = true
+smr-kdiff3.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 flate2.workspace = true

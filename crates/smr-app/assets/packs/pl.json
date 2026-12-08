@@ -1438,6 +1438,12 @@
       "translation": "Raport po paczce",
       "comment": ""
     },
+    "Settings.0d5408ab27720a94": {
+      "context": "Settings",
+      "english": "Leave empty to use the built-in merge engine.",
+      "translation": "Pozostaw puste, aby użyć wbudowanego mechanizmu scalania.",
+      "comment": ""
+    },
     "Settings.1e52eca6cfca6c65": {
       "context": "Settings",
       "english": "The portable settings file could not be loaded.",
@@ -1808,6 +1814,12 @@
       "context": "Tools",
       "english": "KDiff3: {0}",
       "translation": "KDiff3: {0}",
+      "comment": ""
+    },
+    "Tools.c4f0794b7e164e57": {
+      "context": "Tools",
+      "english": "built-in merge engine",
+      "translation": "wbudowany mechanizm scalania",
       "comment": ""
     },
     "Tools.efa52076c884aa72": {

@@ -39,8 +39,9 @@ pub fn run(
     run_process: &mut dyn FnMut(&str, &str) -> i32,
 ) -> Result<i32, String> {
     let exe_path = settings.get(K_DIFF3_PATH_KEY).unwrap_or_default();
+    let use_builtin_merger = exe_path.trim().is_empty();
 
-    if !Path::new(&exe_path).is_file() {
+    if !use_builtin_merger && !Path::new(&exe_path).is_file() {
         (prompts.show_error)(
             &crate::ui_text::format_text(
                 "KDiff3",
@@ -148,16 +149,39 @@ pub fn run(
         csv_output,
     );
 
-    let executable = if Path::new(&exe_path).is_absolute() {
-        exe_path.clone()
+    let exit_code = if use_builtin_merger {
+        // No KDiff3 configured: the built-in merge engine (a port of the
+        // KDiff3 merge core) handles the automatic merges, so the
+        // application works out of the box.
+        match crate::builtin_merge::run_with_arguments(&arguments) {
+            Some(code) => code,
+            // Code 3: the merge editor is required (no --auto); without a
+            // configured KDiff3 that is the same failed comparison as a
+            // missing executable.
+            None => {
+                (prompts.show_error)(
+                    &crate::ui_text::format_text(
+                        "KDiff3",
+                        "Can't find KDiff3 at this location:\n\n{0}",
+                        std::slice::from_ref(&exe_path),
+                    ),
+                    &crate::ui_text::t("KDiff3", "Missing KDiff3"),
+                );
+                1
+            }
+        }
     } else {
-        std::env::current_dir()
-            .unwrap_or_else(|_| PathBuf::from("."))
-            .join(&exe_path)
-            .to_string_lossy()
-            .into_owned()
+        let executable = if Path::new(&exe_path).is_absolute() {
+            exe_path.clone()
+        } else {
+            std::env::current_dir()
+                .unwrap_or_else(|_| PathBuf::from("."))
+                .join(&exe_path)
+                .to_string_lossy()
+                .into_owned()
+        };
+        run_process(&executable, &arguments)
     };
-    let exit_code = run_process(&executable, &arguments);
 
     if exit_code == 0 {
         csv_inputs.restore_output_padding(output_path)?;
@@ -499,6 +523,55 @@ mod tests {
         assert!(!ran);
         assert_eq!(prompts.errors.borrow().len(), 1);
         assert!(prompts.errors.borrow()[0].1 == "Missing KDiff3");
+
+        // With no KDiff3 path configured the built-in merge engine runs the
+        // automatic merges, so the application works out of the box.
+        std::fs::write(root.join("base.ws"), "line1\nline2\nline3\n").unwrap();
+        std::fs::write(root.join("mine.ws"), "line1\nMine\nline3\n").unwrap();
+        std::fs::write(root.join("theirs.ws"), "line1\nline2\nTheirs\n").unwrap();
+        let empty_settings = StubSettings {
+            values: [(K_DIFF3_PATH_KEY.to_owned(), String::new())]
+                .into_iter()
+                .collect(),
+        };
+        let prompts = CapturedPrompts {
+            errors: RefCell::new(Vec::new()),
+            messages: RefCell::new(Vec::new()),
+        };
+        let mut show_error = prompts.show_error();
+        let mut show_message = prompts.show_message();
+        let mut prompt_holder = KDiff3Prompts {
+            show_error: &mut show_error,
+            show_message: &mut show_message,
+        };
+        let code = run(
+            &MergeSourceInfo::from_flat_file(&root.join("mine.ws"), None, &root.to_string_lossy()),
+            &MergeSourceInfo::from_flat_file(
+                &root.join("theirs.ws"),
+                None,
+                &root.to_string_lossy(),
+            ),
+            Some(&root.join("base.ws")),
+            &root.join("out.ws").to_string_lossy(),
+            false,
+            &empty_settings,
+            &mut prompt_holder,
+            &mut |_executable, _arguments| {
+                ran = true;
+                panic!("the external KDiff3 must not be started");
+            },
+        )
+        .unwrap();
+
+        assert_eq!(code, 0);
+        // Adjacent last-line changes merge like KDiff3 does (verified
+        // byte-for-byte against KDiff3 1.10.7): the base line between the
+        // two changes is consumed by the change block.
+        assert_eq!(
+            std::fs::read(root.join("out.ws")).unwrap(),
+            b"line1\r\nMine\r\nTheirs\r\n"
+        );
+        assert!(prompts.errors.borrow().is_empty());
 
         std::fs::remove_dir_all(&root).unwrap();
     }

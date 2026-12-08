@@ -110,11 +110,13 @@ impl ToolsScreen {
         ui.group(|ui| {
             ui.label(tr("Tools", "Merge and bundle tools"));
             if let Some(settings) = settings {
-                ui.label(trf(
-                    "Tools",
-                    "KDiff3: {0}",
-                    &[settings.get(game_tools::K_DIFF3_PATH_KEY)],
-                ));
+                let kdiff3_value = settings.get(game_tools::K_DIFF3_PATH_KEY);
+                let kdiff3_display = if kdiff3_value.trim().is_empty() {
+                    tr("Tools", "built-in merge engine")
+                } else {
+                    kdiff3_value
+                };
+                ui.label(trf("Tools", "KDiff3: {0}", &[kdiff3_display]));
                 ui.label(trf(
                     "Tools",
                     "WccLite: {0}",

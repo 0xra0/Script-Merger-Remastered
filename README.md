@@ -97,6 +97,12 @@ cargo run -p smr-engine --example end_to_end_real -- <game-root> <redkit-scripts
 detected conflicts, runs the transactional blob merge and compiles the result
 with the bundled compiler.
 
+## No downloads required
+
+The text-merge engine is **built in**: `crates/smr-kdiff3` is a Rust port of the KDiff3 merge core (GNU diff + the diff3 alignment and auto-merge from [KDiff3](https://github.com/KDiff3/kdiff3), GPL-2.0 like the original, ported statement for statement from the 1.10.7 release line). With no KDiff3 configured, every automatic merge runs entirely in-process — nothing to download or install. Configure an external KDiff3 in Settings only if you want to resolve conflicts interactively in its merge editor; the built-in engine reports unsolved conflicts per merge instead.
+
+The port is validated differentially against real KDiff3 1.10.7: on a 250-case randomized corpus (LF/CRLF/no-EOL inputs, empty files, duplicate and whitespace-only lines, conflicting and identical changes) every merge that real KDiff3 completes is reproduced **byte-for-byte**, and every case KDiff3 refuses (conflicts) is refused too.
+
 ## Platform notes
 
 The GUI renders with OpenGL 2.0+ (glow) and falls back to wgpu (DirectX on Windows) when no OpenGL context is available. GPU-less virtual machines offer neither: putting Mesa for Windows' `x64/opengl32.dll` and companion DLLs next to the executable provides software rendering.

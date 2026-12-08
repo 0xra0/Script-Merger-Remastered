@@ -45,6 +45,7 @@ pub mod blob_merge_validation_log;
 pub mod blob_merge_workflow;
 pub mod blob_merge_workspace;
 pub mod blob_merging;
+pub mod builtin_merge;
 pub mod bundle_file;
 pub mod bundle_resource_tool;
 pub mod bundle_scan;

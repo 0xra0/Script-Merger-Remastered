@@ -1,0 +1,8 @@
+[package]
+name = "smr-kdiff3"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Built-in text merge engine: a Rust port of the KDiff3 merge core (GNU diff + diff3 + auto-merge), GPL-2.0 like the original."
+
+[dependencies]

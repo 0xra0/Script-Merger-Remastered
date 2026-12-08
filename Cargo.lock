@@ -2664,7 +2664,7 @@ dependencies = [
 
 [[package]]
 name = "smr-app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "eframe",
  "egui",
@@ -2676,15 +2676,20 @@ dependencies = [
 
 [[package]]
 name = "smr-engine"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "flate2",
  "quick-xml",
  "serde",
  "serde_json",
  "sha2",
+ "smr-kdiff3",
  "wscompiler-core",
 ]
+
+[[package]]
+name = "smr-kdiff3"
+version = "0.3.0"
 
 [[package]]
 name = "spirv"
@@ -3663,7 +3668,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "wscompiler-cli"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde_json",
  "wscompiler-core",
@@ -3671,7 +3676,7 @@ dependencies = [
 
 [[package]]
 name = "wscompiler-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
 ]

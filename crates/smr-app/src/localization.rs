@@ -202,6 +202,7 @@ pub const SHELL_STRINGS: &[(&str, &str, bool)] = &[
     ("Tools", "Merge and bundle tools", false),
     ("Tools", "KDiff3: {0}", true),
     ("Tools", "WccLite: {0}", true),
+    ("Tools", "built-in merge engine", false),
     ("Tools", "Validate wcc_lite", false),
     ("Tools", "wcc_lite validated. Bundled tool: {0}. KDiff3 path: {1}.", true),
     // Shortcuts.
@@ -226,6 +227,11 @@ pub const SHELL_STRINGS: &[(&str, &str, bool)] = &[
     ("Settings", "Ignored mod names (comma separated)", false),
     ("Settings", "Merged mod name", false),
     ("Settings", "KDiff3 executable", false),
+    (
+        "Settings",
+        "Leave empty to use the built-in merge engine.",
+        false,
+    ),
     ("Settings", "WccLite executable", false),
     ("Settings", "UI language", false),
     ("Settings", "Theme (0 system, 1 light, 2 dark)", false),
