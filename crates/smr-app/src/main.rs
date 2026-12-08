@@ -5,6 +5,7 @@ mod localization;
 mod mods_screen;
 mod scan_state;
 mod settings_screen;
+mod shortcuts_screen;
 mod tools_screen;
 
 use blob_merges_screen::BlobMergesScreen;
@@ -15,6 +16,7 @@ use localization::LocalizationState;
 use mods_screen::ModsScreen;
 use scan_state::ScanState;
 use settings_screen::SettingsScreen;
+use shortcuts_screen::ShortcutsScreen;
 use smr_engine::app_settings::AppSettings;
 use smr_engine::{PortingArea, PortingState, PORTING_PROGRESS, PRODUCT_NAME};
 use tools_screen::ToolsScreen;
@@ -69,6 +71,7 @@ struct SmrApp {
     blob_merges: BlobMergesScreen,
     tools: ToolsScreen,
     settings_screen: SettingsScreen,
+    shortcuts: ShortcutsScreen,
     localization: LocalizationState,
     settings: Option<AppSettings>,
     scan: ScanState,
@@ -95,6 +98,7 @@ impl Default for SmrApp {
             blob_merges: BlobMergesScreen::default(),
             tools: ToolsScreen::default(),
             settings_screen: SettingsScreen::default(),
+            shortcuts: ShortcutsScreen::default(),
             localization: LocalizationState::default(),
             settings,
             scan: ScanState::default(),
@@ -139,6 +143,8 @@ impl eframe::App for SmrApp {
             Page::Settings => {
                 self.localization.apply_setting(self.settings.as_ref());
                 self.settings_screen.show(ui, &mut self.settings);
+                ui.add_space(14.0);
+                self.shortcuts.show(ui, &mut self.settings);
                 ui.add_space(14.0);
                 self.localization.show(ui, &mut self.settings);
             }

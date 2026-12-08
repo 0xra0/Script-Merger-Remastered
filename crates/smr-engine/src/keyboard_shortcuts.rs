@@ -356,3 +356,81 @@ pub fn match_key(settings: &dyn ShortcutSettings, keys: Keys) -> Option<String> 
 #[cfg(test)]
 #[path = "keyboard_shortcuts_tests.rs"]
 mod keyboard_shortcuts_tests;
+
+impl crate::app_settings::AppSettings {
+    /// The app settings store shortcuts under their operation settings keys.
+    pub fn as_shortcut_settings(&mut self) -> ShortcutSettingsAdapter<'_> {
+        ShortcutSettingsAdapter { settings: self }
+    }
+}
+
+/// `ShortcutSettings` over the portable `AppSettings`.
+pub struct ShortcutSettingsAdapter<'a> {
+    settings: &'a mut crate::app_settings::AppSettings,
+}
+
+/// Read-only view used by callers that only load the current bindings.
+pub struct ShortcutSettingsReader<'a> {
+    settings: &'a crate::app_settings::AppSettings,
+}
+
+impl crate::app_settings::AppSettings {
+    /// A read-only `ShortcutSettings` view for `read_all`.
+    pub fn read_only_adapter(&self) -> ShortcutSettingsReader<'_> {
+        ShortcutSettingsReader { settings: self }
+    }
+}
+
+impl ShortcutSettings for ShortcutSettingsReader<'_> {
+    fn get(&self, key: &str) -> Option<String> {
+        if self.settings.contains_key(key) {
+            Some(self.settings.get(key))
+        } else {
+            None
+        }
+    }
+
+    fn set(&mut self, _key: &str, _value: &str) {
+        // Reads never mutate; saving goes through the mutable adapter.
+    }
+
+    fn save_to_file(&mut self) -> Result<(), String> {
+        Err("The shortcut reader cannot save.".to_owned())
+    }
+}
+
+impl ShortcutSettings for ShortcutSettingsAdapter<'_> {
+    fn get(&self, key: &str) -> Option<String> {
+        if self.settings.contains_key(key) {
+            Some(self.settings.get(key))
+        } else {
+            None
+        }
+    }
+
+    fn set(&mut self, key: &str, value: &str) {
+        self.settings.set(key, value);
+    }
+
+    fn save_to_file(&mut self) -> Result<(), String> {
+        self.settings
+            .save_to_file()
+            .map_err(|error| error.to_string())
+    }
+}
+
+/// Read every operation's effective keys (`Read` over the whole table).
+pub fn read_all(settings: &dyn ShortcutSettings) -> HashMap<String, Keys> {
+    OPERATIONS
+        .iter()
+        .map(|operation| (operation.id.to_owned(), read(settings, operation)))
+        .collect()
+}
+
+/// The C# defaults dictionary: every operation at its table default.
+pub fn defaults() -> HashMap<String, Keys> {
+    OPERATIONS
+        .iter()
+        .map(|operation| (operation.id.to_owned(), operation.default))
+        .collect()
+}

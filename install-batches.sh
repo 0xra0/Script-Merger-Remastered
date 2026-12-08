@@ -252,7 +252,8 @@ for checker in \
   scripts/verify-batch-115.py \
   scripts/verify-batch-116.py \
   scripts/verify-batch-117.py \
-  scripts/verify-batch-118.py
+  scripts/verify-batch-118.py \
+  scripts/verify-batch-119.py
 do
   checker_path="$REPO_ROOT/$checker"
   if [[ -f "$checker_path" ]]; then
