@@ -112,7 +112,17 @@ impl Default for SmrApp {
 
 impl eframe::App for SmrApp {
     fn update(&mut self, context: &egui::Context, _frame: &mut eframe::Frame) {
-        context.set_visuals(egui::Visuals::dark());
+        // `ColorTheme`: 0 system (kept dark until an OS probe is ported),
+        // 1 light, 2 dark — like the C# ThemeManager switch.
+        let theme = self
+            .settings
+            .as_ref()
+            .map(|settings| settings.get_typed::<i32>("ColorTheme").unwrap_or(0))
+            .unwrap_or(0);
+        context.set_visuals(match theme {
+            1 => egui::Visuals::light(),
+            _ => egui::Visuals::dark(),
+        });
         self.render_navigation(context);
         egui::TopBottomPanel::top("header")
             .exact_height(54.0)

@@ -127,6 +127,7 @@ as the behavior and output reference. See:
 - [`porting/batches/117.md`](porting/batches/117.md) — Localization activation with the UiLanguage setting and live pack switching.
 - [`porting/batches/118.md`](porting/batches/118.md) — REDkit compiler differential validation: three installed mods and the full 1524-file vanilla tree compile byte-identically.
 - [`porting/batches/119.md`](porting/batches/119.md) — Keyboard shortcut editor over the portable settings with capture, validation and rollback.
+- [`porting/batches/120.md`](porting/batches/120.md) — Appearance settings with live egui theme switching.
 - [`porting/batches/118.md`](porting/batches/118.md) — REDkit compiler differential validation: three installed mods and the full 1,524-file vanilla tree compile byte-identically.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust

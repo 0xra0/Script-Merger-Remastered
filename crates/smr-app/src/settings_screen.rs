@@ -18,7 +18,17 @@ const TEXT_KEYS: &[(&str, &str)] = &[
     ("UiLanguage", "UI language"),
 ];
 
+/// The platform/appearance keys the original settings expose; the shell
+/// renders them as numbers and applies the theme live.
+const NUMERIC_KEYS: &[(&str, &str)] = &[
+    ("ColorTheme", "Theme (0 system, 1 light, 2 dark)"),
+    ("ConflictListFontSize", "Conflict list font size"),
+    ("StartWidth", "Start width (0 = default)"),
+    ("StartHeight", "Start height (0 = default)"),
+];
+
 const BOOL_KEYS: &[(&str, &str)] = &[
+    ("AccentColor", "Use the accent color"),
     ("CollapseIdenticalConflicts", "Collapse identical conflicts"),
     ("CollapseCustomLoadOrder", "Collapse custom load order"),
     ("CollapseNotMergeable", "Collapse not mergeable conflicts"),
@@ -121,6 +131,17 @@ impl SettingsScreen {
                             ui.label(*label);
                             let mut value = draft.get_bool(key).unwrap_or(false);
                             if ui.checkbox(&mut value, "").changed() {
+                                draft.set(key, value);
+                            }
+                            ui.end_row();
+                        }
+                        for (key, label) in NUMERIC_KEYS {
+                            ui.label(*label);
+                            let mut value = draft.get_typed::<i32>(key).unwrap_or(0);
+                            if ui
+                                .add(egui::DragValue::new(&mut value).range(0..=10000))
+                                .changed()
+                            {
                                 draft.set(key, value);
                             }
                             ui.end_row();
