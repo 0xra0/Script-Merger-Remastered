@@ -7,8 +7,7 @@
 //! separate stage and is intentionally not implemented here.
 
 use crate::xml_equipment_variant_analysis::{
-    XmlEquipmentRule, XmlEquipmentVariants, XmlOverrideDefinition, XmlOverrideSource,
-    XmlParameterMap,
+    XmlEquipmentVariants, XmlOverrideDefinition, XmlOverrideSource, XmlParameterMap,
 };
 
 /// The result of aggregating all declarations for one mod and one XML

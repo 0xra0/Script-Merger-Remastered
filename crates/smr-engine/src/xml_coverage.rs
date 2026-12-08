@@ -10,10 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use quick_xml::events::Event;
-use quick_xml::name::QName;
 use quick_xml::NsReader;
-
-use crate::mod_file_categories as categories;
 
 pub const DEFAULT_MAX_CHARACTERS_IN_DOCUMENT: u64 = 256 * 1024 * 1024;
 pub const DEFAULT_MAX_ELEMENT_DEPTH: usize = 256;
@@ -155,14 +152,6 @@ impl CoverageElement {
         self.attributes
             .iter()
             .find(|(name, _)| name == &wanted)
-            .map(|(_, value)| value.as_str())
-    }
-
-    /// The first attribute with the given local name regardless of namespace.
-    fn attribute_by_local(&self, local: &str) -> Option<&str> {
-        self.attributes
-            .iter()
-            .find(|(name, _)| local_name_of(name).eq_ignore_ascii_case(local))
             .map(|(_, value)| value.as_str())
     }
 
@@ -467,7 +456,7 @@ fn parse_document(text: &str, max_element_depth: usize) -> Result<ParsedXml, Str
                     let (attribute_ns, attribute_local) =
                         reader.resolver().resolve_attribute(attribute.key);
                     let value = attribute
-                        .decode_and_unescape_value(reader.decoder())
+                        .normalized_value(quick_xml::XmlVersion::Implicit1_0)
                         .map_err(|error| quick_xml_error_message(&error))?
                         .into_owned();
                     attributes.push((
@@ -499,7 +488,7 @@ fn parse_document(text: &str, max_element_depth: usize) -> Result<ParsedXml, Str
                     let (attribute_ns, attribute_local) =
                         reader.resolver().resolve_attribute(attribute.key);
                     let value = attribute
-                        .decode_and_unescape_value(reader.decoder())
+                        .normalized_value(quick_xml::XmlVersion::Implicit1_0)
                         .map_err(|error| quick_xml_error_message(&error))?
                         .into_owned();
                     attributes.push((

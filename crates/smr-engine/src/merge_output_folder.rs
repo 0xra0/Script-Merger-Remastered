@@ -418,7 +418,7 @@ impl MergeInventorySnapshot {
         participating_source_names: &[String],
         settings: &[ModLoadSetting],
         mods_directory: &str,
-        hash: Option<&dyn Fn(&Path) -> String>,
+        _hash: Option<&dyn Fn(&Path) -> String>,
     ) -> bool {
         let merge = self.merges.iter().find(|merge| {
             merge

@@ -549,12 +549,12 @@ fn parse_document(text: &str) -> Result<XmlNode, XmlOverrideReadError> {
     loop {
         match reader.read_event() {
             Ok(Event::Start(event)) => {
-                let node = start_node(&event, &reader, &raw_path)?;
+                let node = start_node(&event, &raw_path)?;
                 raw_path.push(node.qualified_name.clone());
                 stack.push(node);
             }
             Ok(Event::Empty(event)) => {
-                let node = start_node(&event, &reader, &raw_path)?;
+                let node = start_node(&event, &raw_path)?;
                 attach_node(&mut stack, &mut root, node)?;
             }
             Ok(Event::Text(event)) => {
@@ -650,7 +650,6 @@ fn parse_document(text: &str) -> Result<XmlNode, XmlOverrideReadError> {
 
 fn start_node(
     event: &BytesStart<'_>,
-    reader: &Reader<&[u8]>,
     parent_path: &[String],
 ) -> Result<XmlNode, XmlOverrideReadError> {
     let qualified_name = String::from_utf8_lossy(event.name().as_ref()).into_owned();
@@ -671,7 +670,7 @@ fn start_node(
         })?;
         let raw_name = String::from_utf8_lossy(attribute.key.as_ref()).into_owned();
         let value = attribute
-            .decode_and_unescape_value(reader.decoder())
+            .normalized_value(quick_xml::XmlVersion::Implicit1_0)
             .map_err(|error| XmlOverrideReadError::InvalidXml {
                 message: error.to_string(),
                 line: 1,

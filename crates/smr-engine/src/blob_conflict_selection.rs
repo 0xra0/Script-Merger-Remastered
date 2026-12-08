@@ -6,7 +6,7 @@
 //! expansion, stable keys and display-path projection. It deliberately does
 //! not scan the filesystem or mutate mod files.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
 use crate::blob_merge_check_cache::{BlobMergeReadiness, DeferredText};
 
@@ -798,6 +798,7 @@ fn wildcard_match(text: &str, pattern: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeMap;
 
     fn source(name: &str, priority: bool) -> BlobConflictSource {
         BlobConflictSource {

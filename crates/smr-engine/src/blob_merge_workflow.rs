@@ -9,8 +9,6 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use wscompiler_core::ast::SourceFile;
-
 use crate::blob_comparison::{BlobMergeComparisonContext, BlobMergeComparisonFiles};
 use crate::blob_merge_adoption::{BlobMergeAdoption, BlobMergeAdoptionContext};
 use crate::blob_merge_builder::{compilation_key, BlobMergeBuilderError};
@@ -30,7 +28,7 @@ use crate::blob_merge_history::{BlobMergeHistory, SavedMergeFile};
 use crate::blob_merge_planning::WrapperConflictFile;
 use crate::blob_merge_transaction::AppliedBlobMerge;
 use crate::loaded_blob_merge::LoadedBlobMerge;
-use crate::merge_build::{safe_path, MergeBuildResult};
+use crate::merge_build::safe_path;
 use crate::merge_plan::{MergeChoice, MergeOption, MergePlan, PlannedFile};
 use crate::workflow_contracts::TextMergeSource;
 
@@ -913,6 +911,7 @@ mod tests {
     use crate::blob_merge_workspace::BlobMergeSource;
     use crate::merge_plan::MergeModule;
     use std::sync::atomic::{AtomicUsize, Ordering};
+    use wscompiler_core::ast::SourceFile;
 
     fn unique_root(tag: &str) -> PathBuf {
         static COUNTER: AtomicUsize = AtomicUsize::new(0);

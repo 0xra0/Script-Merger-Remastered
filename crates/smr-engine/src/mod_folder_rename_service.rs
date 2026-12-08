@@ -99,9 +99,7 @@ pub fn rename(
         );
     }
 
-    let mut folder_renamed = false;
-    let mut load_order_renamed = false;
-    let mut inventory_renamed = false;
+    let folder_renamed;
 
     let mods_directory = session.game_paths().mods_directory().unwrap_or_default();
     let rename_directory_result = rename_directory(&mods_directory, old_name, &new_name);
@@ -113,8 +111,8 @@ pub fn rename(
     let order_contains = load_order
         .iter()
         .any(|setting| setting.mod_name.eq_ignore_ascii_case(old_name));
+    let load_order_renamed = order_contains;
     if order_contains {
-        load_order_renamed = true;
         for setting in load_order.iter_mut() {
             if setting.mod_name.eq_ignore_ascii_case(old_name) {
                 setting.mod_name = new_name.clone();
@@ -124,7 +122,7 @@ pub fn rename(
 
     if let Some(inventory) = session.inventory().cloned() {
         let mut updated = inventory;
-        inventory_renamed = updated.rename_mod_references(old_name, &new_name);
+        let inventory_renamed = updated.rename_mod_references(old_name, &new_name);
         if inventory_renamed {
             session.set_inventory(Some(updated));
             if let Err(error) = session.save_inventory() {

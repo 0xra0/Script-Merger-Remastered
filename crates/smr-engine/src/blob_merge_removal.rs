@@ -333,7 +333,7 @@ pub fn linked_outputs(
 
         let mut ordered: Vec<&String> = scope.iter().collect();
         ordered.sort();
-        let identity = ordered.first().unwrap().clone();
+        let identity = (*ordered.first().unwrap()).clone();
 
         match groups
             .iter_mut()
@@ -608,6 +608,8 @@ mod tests {
 }
 
 impl BlobMergeRemovalError {
+    /// The diagnostic text; the removal tests compare it directly.
+    #[allow(dead_code)]
     fn message_ref(&self) -> &str {
         match self {
             Self::Io(message) | Self::InvalidData(message) | Self::InvalidOperation(message) => {

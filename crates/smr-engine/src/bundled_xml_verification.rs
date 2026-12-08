@@ -20,8 +20,7 @@ use crate::bundle_resource_tool::{
 };
 use crate::tool_job::ToolJobContext;
 use crate::xml_coverage::{
-    XmlCoverageAnalyzer, XmlCoverageFinding, XmlCoverageResult, XmlCoverageSourceResult,
-    XmlCoverageStatus,
+    XmlCoverageAnalyzer, XmlCoverageResult, XmlCoverageSourceResult, XmlCoverageStatus,
 };
 
 const MINIMUM_FREE_BYTES: u64 = 64 * 1024 * 1024;

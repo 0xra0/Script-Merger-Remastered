@@ -190,7 +190,7 @@ impl ConflictPreparation {
 
         let mut prepared: Vec<usize> = Vec::new();
         for (index, conflict) in conflicts.iter().enumerate() {
-            let merge = merges_by_path.get(&conflict.relative_path.to_ascii_lowercase());
+            let _merge = merges_by_path.get(&conflict.relative_path.to_ascii_lowercase());
             let participating: Vec<String> = conflict
                 .participating_sources()
                 .into_iter()

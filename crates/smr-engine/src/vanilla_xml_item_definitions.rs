@@ -5,7 +5,7 @@
 //! scanner instead of a standard XML parser, replicating the original
 //! regular-expression grammar exactly.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::Path;
 
 use crate::bundle_file::{list_paths, read_resources, BundleFileError};

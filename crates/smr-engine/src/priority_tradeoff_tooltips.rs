@@ -26,6 +26,8 @@ struct Link {
 struct Asset {
     file_key: String,
     file_relative_path: String,
+    /// The C# asset category; kept for shape parity with the reference.
+    #[allow(dead_code)]
     file_category: CategoryId,
     sources: Vec<FileHash>,
     winner_name: String,

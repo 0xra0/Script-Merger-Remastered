@@ -154,7 +154,7 @@ fn child_text(element_text: &[u8], path: &[&str]) -> Option<String> {
                 depth_path.pop();
             }
             Ok(Event::Eof) => return None,
-            Err(error) => return None,
+            Err(_error) => return None,
             _ => {}
         }
     }

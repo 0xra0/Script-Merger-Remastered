@@ -273,7 +273,7 @@ fn read_settings(
                         b"key" => {
                             key = Some(
                                 attribute
-                                    .decode_and_unescape_value(reader.decoder())
+                                    .normalized_value(quick_xml::XmlVersion::Implicit1_0)
                                     .map_err(|_| invalid_entry())?
                                     .into_owned(),
                             );
@@ -281,7 +281,7 @@ fn read_settings(
                         b"value" => {
                             value = Some(
                                 attribute
-                                    .decode_and_unescape_value(reader.decoder())
+                                    .normalized_value(quick_xml::XmlVersion::Implicit1_0)
                                     .map_err(|_| invalid_entry())?
                                     .into_owned(),
                             );

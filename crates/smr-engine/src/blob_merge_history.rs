@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use wscompiler_core::ast::{ClassDecl, EnumDecl, FieldDecl, FunctionDecl, Item};
+use wscompiler_core::ast::{ClassDecl, EnumDecl, FunctionDecl, Item};
 use wscompiler_core::parser::Parser;
 use wscompiler_core::text_decoding;
 use wscompiler_core::{recovery::write_source, Symbols};
@@ -98,7 +98,7 @@ fn adopted_merges<'a>(
 pub fn load(
     loaded: &LoadedBlobMerge,
     adoption: &BlobMergeAdoption,
-    adoption_context: &BlobMergeAdoptionContext<'_>,
+    _adoption_context: &BlobMergeAdoptionContext<'_>,
     plan: &MergePlan,
 ) -> Result<BlobMergeHistory, BlobMergeHistoryError> {
     let mut adopted: Vec<SavedMergeDecision> = Vec::new();

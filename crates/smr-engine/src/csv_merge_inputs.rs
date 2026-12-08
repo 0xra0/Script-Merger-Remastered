@@ -544,7 +544,7 @@ impl Table {
     fn parse(text: &str, delimiter: char) -> Option<Self> {
         let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
         let mut lines: Vec<&str> = normalized.split('\n').collect();
-        let mut terminated = lines.last().is_some_and(|last| last.is_empty());
+        let terminated = lines.last().is_some_and(|last| last.is_empty());
 
         if terminated {
             lines.pop();

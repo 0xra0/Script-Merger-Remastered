@@ -991,7 +991,7 @@ fn save_execution_plan(
     selected: &[String],
     plan: &MergePlan,
     choices: Option<&std::collections::HashMap<String, crate::merge_plan::MergeChoice>>,
-    progress: Option<&dyn Fn(&str, &str)>,
+    _progress: Option<&dyn Fn(&str, &str)>,
 ) {
     let _ = choices;
     let Ok(scope) = crate::merge_dependency_scope::create_scope(
@@ -1006,7 +1006,7 @@ fn save_execution_plan(
         return;
     };
 
-    let settings_fingerprint =
+    let _settings_fingerprint =
         crate::blob_merge_preflight::settings_fingerprint(&canonical_settings(loaded), true);
     let inventory_path = loaded
         .inventory_path

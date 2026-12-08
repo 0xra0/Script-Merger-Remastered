@@ -8,8 +8,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
-use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path};
 
 use crate::merge_build::{hash_file, safe_path, MergeBuildError, MergeInputFile};
 use crate::merge_inventory::{InventoryMerge, InventoryMergeKind, MergeInventorySnapshot};
@@ -338,6 +337,8 @@ mod tests {
     use super::*;
     use crate::merge_inventory::InventoryFileHash;
     use crate::merge_plan::{MergePlan, MergeSourceFile};
+    use std::fs;
+    use std::path::PathBuf;
     use wscompiler_core::ast::{FunctionDecl, FunctionSpecifiers, Item, SourceFile};
 
     fn temp_dir(label: &str) -> PathBuf {

@@ -1230,6 +1230,9 @@ pub fn append_csv_row(text: &mut String, fields: &[String]) {
 
 /// `UiText.ReadCsv`: the exact quoting state machine, with section headings
 /// kept as ordinary rows and the same field/row limits.
+// The `end_field!` arm resets `state` to `CsvState::Start`; rustc cannot see
+// through the macro when deciding whether that write is read.
+#[allow(unused_assignments)]
 pub fn read_csv(text: &str) -> Result<Vec<Vec<String>>, String> {
     #[derive(Clone, Copy, PartialEq)]
     enum CsvState {
@@ -1255,6 +1258,8 @@ pub fn read_csv(text: &str) -> Result<Vec<Vec<String>>, String> {
                 return Err("A CSV field exceeds the 32768-character limit.".to_owned());
             }
             fields.push(std::mem::take(&mut field));
+            // The field is complete, so the machine returns to its start
+            // state; several macro arms rely on that reset.
             state = CsvState::Start;
         }};
     }

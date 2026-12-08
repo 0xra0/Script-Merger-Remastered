@@ -80,7 +80,7 @@ fn read<T>(kind: &str, identity: &str) -> Option<T>
 where
     T: serde::de::DeserializeOwned,
 {
-    let mut guard = state().lock().ok()?;
+    let guard = state().lock().ok()?;
     let key = (kind.to_owned(), identity.to_owned());
     let bytes = guard.memory.get(&key)?.clone();
     drop(guard);

@@ -148,7 +148,7 @@ pub fn capture(
     let mut merge_revision = Some(hash_bytes(&inventory_bytes, &[]));
 
     let load_order = read_load_order(load_bytes[0].as_deref());
-    let mut discovery =
+    let discovery =
         crate::mod_io_discovery::ModIoDiscovery::new(Some(&folders.mod_io), &load_files[1]);
     let external = discovery.discover();
     let mut load_folders: Vec<String> = vec![folders.mods.clone(), mod_io_game.clone()];
@@ -219,7 +219,7 @@ pub fn capture(
                 .map_err(|error| error.to_string())?,
         };
 
-        let game = crate::game_paths::GamePaths::for_folders(
+        let _game = crate::game_paths::GamePaths::for_folders(
             Some(&folders.game),
             &folders.mods,
             &folders.vanilla_scripts,

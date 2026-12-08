@@ -8,9 +8,7 @@ use std::path::Path;
 
 use crate::blob_merge_adoption::{BlobMergeAdoption, BlobMergeAdoptionContext};
 use crate::blob_merge_removal::output_path;
-use crate::blob_merge_store::{
-    manifest_id, previous_inventory, restored_output_paths, BlobMergeStore,
-};
+use crate::blob_merge_store::{manifest_id, restored_output_paths, BlobMergeStore};
 use crate::blob_merge_transaction::{
     self as transaction, AppliedBlobMerge, MergeInventoryChange, TransactionError,
 };

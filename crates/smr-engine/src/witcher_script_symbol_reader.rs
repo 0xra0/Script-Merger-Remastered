@@ -19,7 +19,6 @@ use std::fs;
 use std::io;
 use std::path::Path;
 use wscompiler_core::ast::{ClassDecl, Item};
-use wscompiler_core::lexer::ScriptSyntaxException;
 use wscompiler_core::parser::Parser;
 
 const MERGE_OPERATORS: &[&str] = &[

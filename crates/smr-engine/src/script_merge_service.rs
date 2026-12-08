@@ -18,7 +18,6 @@ use crate::game_paths::GamePaths;
 use crate::load_order::ModLoadSetting;
 use crate::merge_inventory::InventoryMerge;
 use crate::merge_selection::MergeSelection;
-use crate::workflow_contracts::TextMergeSource;
 
 /// `ScriptMergePlan`: selected loose scripts already owned by a blob merge
 /// require rebuilding that merge.

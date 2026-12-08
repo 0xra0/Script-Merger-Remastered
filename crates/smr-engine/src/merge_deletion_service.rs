@@ -465,7 +465,6 @@ pub fn delete_empty_directories(directory: &str, stop_path: &str) {
 /// the same values).
 #[derive(Clone)]
 struct SettingsSnapshot {
-    values: std::collections::HashMap<String, String>,
     confirm_remove: bool,
     mod_io_config: PathBuf,
     load_settings: Vec<crate::load_order::ModLoadSetting>,
@@ -476,16 +475,11 @@ impl SettingsSnapshot {
     fn from_host(host: &dyn MergeWorkflowHost) -> Self {
         let _ = host;
         Self {
-            values: std::collections::HashMap::new(),
             confirm_remove: true,
             mod_io_config: PathBuf::from("modioModsConfig.json"),
             load_settings: Vec::new(),
             blob_settings: Vec::new(),
         }
-    }
-
-    fn get(&self, key: &str) -> Option<String> {
-        self.values.get(key).cloned()
     }
 
     fn mod_io_config_path(&self) -> PathBuf {
@@ -521,7 +515,7 @@ fn approve_edited_outputs_host(
         .join("Data")
         .join("Edited Merge Backups")
         .join(&stamp);
-    let paths: Vec<String> = outputs
+    let _paths: Vec<String> = outputs
         .keys()
         .map(|path| Path::new(mods).join(path).to_string_lossy().into_owned())
         .collect();

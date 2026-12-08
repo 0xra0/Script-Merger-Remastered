@@ -321,10 +321,7 @@ pub(crate) fn local_name(bytes: &[u8]) -> String {
     decoded.rsplit(':').next().unwrap_or_default().to_owned()
 }
 
-fn start_node(
-    event: &BytesStart<'_>,
-    reader: &Reader<&[u8]>,
-) -> Result<XmlNode, InventoryXmlError> {
+fn start_node(event: &BytesStart<'_>) -> Result<XmlNode, InventoryXmlError> {
     let mut node = XmlNode {
         name: local_name(event.name().as_ref()),
         ..XmlNode::default()
@@ -334,7 +331,7 @@ fn start_node(
         let attribute = attribute.map_err(|error| InventoryXmlError::Xml(error.to_string()))?;
         let key = local_name(attribute.key.as_ref());
         let value = attribute
-            .decode_and_unescape_value(reader.decoder())
+            .normalized_value(quick_xml::XmlVersion::Implicit1_0)
             .map_err(|error| InventoryXmlError::Xml(error.to_string()))?;
         node.attributes.insert(key, value.into_owned());
     }
@@ -365,9 +362,9 @@ fn parse_xml(bytes: &[u8]) -> Result<XmlNode, InventoryXmlError> {
 
     loop {
         match reader.read_event() {
-            Ok(Event::Start(event)) => stack.push(start_node(&event, &reader)?),
+            Ok(Event::Start(event)) => stack.push(start_node(&event)?),
             Ok(Event::Empty(event)) => {
-                let node = start_node(&event, &reader)?;
+                let node = start_node(&event)?;
                 attach_node(&mut stack, &mut root, node)?;
             }
             Ok(Event::Text(event)) => {
@@ -498,7 +495,7 @@ fn extract_root_xmlns(bytes: &[u8]) -> Result<Vec<(String, String)>, InventoryXm
                     let name = String::from_utf8_lossy(attribute.key.as_ref()).into_owned();
                     if name == "xmlns" || name.starts_with("xmlns:") {
                         let value = attribute
-                            .decode_and_unescape_value(reader.decoder())
+                            .normalized_value(quick_xml::XmlVersion::Implicit1_0)
                             .map_err(|error| InventoryXmlError::Xml(error.to_string()))?;
                         declarations.push((name, value.into_owned()));
                     }
@@ -1128,7 +1125,6 @@ where
     let mut restored: Vec<RestoredFile> = Vec::new();
     let mut metadata: HashMap<PathBuf, Option<Vec<u8>>> = HashMap::new();
     let mut rebuilt: Vec<PathBuf> = Vec::new();
-    let mut committed = false;
 
     let relative =
         |path: &Path| -> PathBuf { path.strip_prefix(mods).unwrap_or(path).to_path_buf() };
@@ -1280,9 +1276,6 @@ where
         }
         return Err(error);
     }
-
-    committed = true;
-    let _ = committed;
 
     for file in &moved {
         let _ = fs::remove_file(&file.temporary);

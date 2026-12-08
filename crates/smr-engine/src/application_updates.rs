@@ -201,7 +201,7 @@ pub fn select_release(
     let mut history: Vec<ReleaseChangelog> = Vec::new();
     let mut seen_versions: Vec<[i64; 4]> = Vec::new();
 
-    for (file, version) in eligible {
+    for (_file, version) in eligible {
         if seen_versions.contains(&version) || history.len() >= 10 {
             continue;
         }
@@ -615,11 +615,17 @@ impl ApplicationUpdateChecker {
 /// `NexusApplicationClient`: the GraphQL response parsing. The HTTP
 /// transport is caller-provided (documented platform difference).
 pub struct NexusApplicationClient {
+    /// The `Application-Version` the C# client sends; the transport is
+    /// caller-provided, so the port keeps the value for parity.
+    #[allow(dead_code)]
     application_version: String,
     game_id: Option<String>,
 }
 
 pub const NEXUS_ENDPOINT: &str = "https://api.nexusmods.com/v2/graphql";
+/// The C# `MaximumResponseBytes` cap; the caller-provided fetcher enforces
+/// the equivalent limit, so the constant documents the contract.
+#[allow(dead_code)]
 const MAXIMUM_RESPONSE_BYTES: usize = 2 * 1024 * 1024;
 
 /// A fetched GraphQL response body.

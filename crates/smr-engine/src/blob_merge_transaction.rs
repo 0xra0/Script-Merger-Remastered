@@ -13,7 +13,6 @@
 //! these foundations are verified.
 
 use std::collections::{BTreeMap, HashMap};
-use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -21,7 +20,6 @@ use serde::{Deserialize, Serialize};
 use crate::blob_merge_lifecycle::MergeSourceLocations;
 use crate::merge_build::{
     hash_bytes, hash_file, safe_path, BlobMergeManifest, MergeInputFile, MergeOutputFile,
-    VanillaBaseline,
 };
 use crate::vanilla_baseline as baseline_store;
 
@@ -401,7 +399,7 @@ pub fn set_inventory_state(
     inventory: &[u8],
     applied: Option<&AppliedBlobMerge>,
 ) -> Result<Vec<u8>, TransactionError> {
-    use quick_xml::events::{BytesEnd, BytesStart, BytesText, Event};
+    use quick_xml::events::{BytesEnd, BytesStart, BytesText};
 
     let (events, root) = inventory_document_events(inventory)?;
     let mut result: Vec<u8> = Vec::with_capacity(inventory.len() + 128);
@@ -677,28 +675,6 @@ fn rebind_inventory(mut applied: AppliedBlobMerge, path: &str) -> AppliedBlobMer
         })
         .collect();
     applied
-}
-
-/// `VanillaBaselineStore.Compact` applied to applied state: keep the vanilla
-/// file list in Data and save only its reference in the inventory.
-fn compact_applied(applied: &AppliedBlobMerge) -> Result<AppliedBlobMerge, TransactionError> {
-    let Some(baseline) = applied.manifest.vanilla_baseline.clone() else {
-        return Ok(applied.clone());
-    };
-
-    let inputs = baseline_store::compact_inputs(
-        &baseline,
-        &applied.manifest.inputs,
-        applied
-            .inventory
-            .as_ref()
-            .map(|sidecar| Path::new(&sidecar.path)),
-    )
-    .map_err(|error| invalid_data(error.to_string()))?;
-
-    let mut result = applied.clone();
-    result.manifest.inputs = inputs;
-    Ok(result)
 }
 
 /// `BlobMergeTransaction.Read`.
@@ -1564,6 +1540,7 @@ pub fn cleanup_recorded(root: &Path, files: &[(String, String)], remove_root: bo
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::merge_build::VanillaBaseline;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     pub(super) fn unique_root(tag: &str) -> PathBuf {
@@ -2436,7 +2413,7 @@ fn strip_settings_sections(text: &str, owned: &[String]) -> String {
         let is_header = trimmed.starts_with('[');
 
         match &skipping {
-            Some(current) => {
+            Some(_current) => {
                 if is_header {
                     if let Some(next) = owned
                         .iter()
@@ -4383,7 +4360,7 @@ mod update_tests {
 #[cfg(test)]
 mod compact_vanilla_baseline_tests {
     use super::*;
-    use crate::merge_build::{MergeInputFile, MergeOutputFile};
+    use crate::merge_build::{MergeInputFile, MergeOutputFile, VanillaBaseline};
     use crate::merge_inventory::MergeInventorySnapshot;
 
     fn applied_with_state(vanilla_baseline: Option<VanillaBaseline>) -> AppliedBlobMerge {

@@ -39,10 +39,6 @@ fn is_disabled_copy(path: &str) -> bool {
     path.to_ascii_lowercase().ends_with(".smr-disabled")
 }
 
-fn has_directory_separator(path: &str) -> bool {
-    path.contains('/')
-}
-
 /// `DisabledScriptRecoveryScan.Find`.
 pub fn find(mods: &str, state: &str, inventory: &MergeInventorySnapshot) -> DisabledScriptRecovery {
     if inventory.load_error.is_some()
@@ -73,7 +69,7 @@ pub fn find(mods: &str, state: &str, inventory: &MergeInventorySnapshot) -> Disa
             if applied.manifest.mods.iter().any(|mod_name| {
                 let original = match safe_path(Path::new(mods), mod_name) {
                     Ok(path) => path,
-                    Err(error) => return true,
+                    Err(_error) => return true,
                 };
                 let located = folders
                     .path_for(Path::new(mods), &original)

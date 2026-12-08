@@ -286,7 +286,6 @@ fn default_node(value: &Expr) -> Result<ScriptDefaultNode, ScopedScriptMemberErr
     };
     let node = DefaultValues::to_node(value, Some(&unsupported))
         .map_err(|error| ScopedScriptMemberError::DefaultConversion(error.to_string()))?;
-    drop(unsupported);
     if let Some(error) = write_error.into_inner() {
         return Err(ScopedScriptMemberError::SourceExpression(error));
     }

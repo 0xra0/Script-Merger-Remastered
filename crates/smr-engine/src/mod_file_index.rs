@@ -29,7 +29,7 @@ use crate::blob_dependency_analysis::{
     BlobDependencyTypeParent,
 };
 use crate::enum_conflict_analysis::added_members;
-use crate::mod_io_discovery::{ModIoDiscovery, ModIoInstalledMod};
+use crate::mod_io_discovery::ModIoInstalledMod;
 use crate::official_game_content::is_official_dlc_directory_name;
 use crate::rsblob_symbol_reader::RsBlobSymbolReader;
 use crate::scoped_member_type_resolution::{resolve_scoped_member_types, ScopedMemberTypeSource};
@@ -38,9 +38,7 @@ use crate::script_symbol_cache::{
     RsBlobSymbolCache, RsBlobSymbolCacheResult, ScriptSemanticSymbol, ScriptSymbolParseResult,
 };
 use crate::script_symbols::{script_symbol_key, ScriptSymbolKind};
-use crate::vanilla_xml_item_definitions::{
-    is_item_xml as is_item_xml_path, read_catalog_from_directory,
-};
+use crate::vanilla_xml_item_definitions::read_catalog_from_directory;
 use crate::witcher_script_symbol_reader::{
     WitcherScriptFunctionSymbol, WitcherScriptSymbolReadOptions, WitcherScriptSymbolReader,
 };
@@ -48,9 +46,7 @@ use crate::xml_definition_order_diagnostics::XmlDefinitionOrderInput;
 use crate::xml_equipment_variant_analysis::{
     XmlItemCategories, XmlOverrideDefinition, XmlOverrideSource,
 };
-use crate::xml_override_analysis::{
-    analyze_xml_override_definitions, XmlOverrideConflict, XmlOverrideConflictSource,
-};
+use crate::xml_override_analysis::{analyze_xml_override_definitions, XmlOverrideConflict};
 use crate::xml_override_reader::{read_bundle_best_effort, XmlOverrideReadError};
 use crate::xml_override_tooltips::XmlOverrideTooltipInfo;
 use wscompiler_core::ast::Item;
@@ -693,7 +689,7 @@ impl ModFileIndex {
     /// can read them together.
     fn plan_mod_scans(
         &mut self,
-        game: &GamePaths,
+        _game: &GamePaths,
         settings: &ScanSettings,
         mod_sources: &[ModSource],
         bundle_requests: &mut Vec<BundleScanRequest>,

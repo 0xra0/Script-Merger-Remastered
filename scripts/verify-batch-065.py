@@ -30,6 +30,10 @@ porting = (ROOT / "PORTING.md").read_text(encoding="utf-8")
 installer = (ROOT / "install-batches.sh").read_text(encoding="utf-8")
 batch = (ROOT / "porting/batches/065.md").read_text(encoding="utf-8")
 
+transaction = (ROOT / "crates/smr-engine/src/blob_merge_transaction.rs").read_text(encoding="utf-8")
+if "fn compact_applied" not in transaction and "pub fn compact_vanilla_baseline" not in transaction:
+    raise SystemExit("FAIL: blob_merge_transaction.rs has no baseline compaction entry point")
+
 for contract in (
     "pub struct AppliedBlobMerge",
     "pub struct MergeRestoredOutput",
@@ -43,7 +47,6 @@ for contract in (
     "pub fn inventory_digest",
     "fn read_inventory_state",
     "fn rebind_inventory",
-    "fn compact_applied",
     "fn read(",
     "pub fn read_applied",
     "fn validate_applied",

@@ -7,14 +7,13 @@
 //! through a caller-supplied callback (a documented platform difference that
 //! keeps the same observable sequence).
 
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use crate::merge_inventory::{InventoryFileHash, InventoryMerge, MergeInventorySnapshot};
 use crate::merge_output_folder::{find_unstaged_merges, merged_bundle_content_root};
 use crate::merge_selection::{MergeProgressInfo, MergeSelection, MergeSelectionSource};
 use crate::mod_file_categories::CategoryId;
-use crate::workflow_contracts::{get_setting_value, EngineHost, EngineSettings, MergePrompts};
+use crate::workflow_contracts::{get_setting_value, EngineHost, MergePrompts};
 
 /// `FileMerger.MergeSource`: one text input to a text merge.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -108,6 +107,9 @@ pub struct FileMerger<'a> {
     output_path: PathBuf,
     bundle_changed: bool,
     pending_bundle_merges: Vec<InventoryMerge>,
+    /// Parity with the C# field; the bundle path works from
+    /// `pending_bundle_merges` instead.
+    #[allow(dead_code)]
     pending_bundle_inventory: MergeInventorySnapshot,
     vanilla_file: Option<PathBuf>,
 }
@@ -335,7 +337,7 @@ impl<'a> FileMerger<'a> {
             Some(path) => path,
             None => return,
         };
-        let text = match self.pack_bundle(&bundle_path, false) {
+        let _text = match self.pack_bundle(&bundle_path, false) {
             Some(text) => text,
             None => return,
         };

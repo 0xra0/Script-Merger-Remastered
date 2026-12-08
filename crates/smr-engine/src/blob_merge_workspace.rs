@@ -642,7 +642,7 @@ pub fn load(
         ));
     }
 
-    let mut previous: Option<AppliedBlobMerge> = if transaction::has_state(&state_file) {
+    let previous: Option<AppliedBlobMerge> = if transaction::has_state(&state_file) {
         Some(
             transaction::read_applied(&state_file, Some(mods_directory), inventory_path)
                 .map_err(|error| BlobMergeWorkspaceError::Io(error.to_string()))?,
@@ -661,10 +661,8 @@ pub fn load(
 
     let mut sources: Vec<BlobMergeSource> = sources.to_vec();
     let mut selected: HashSet<String> = selected.clone();
-    let mut locations = None;
-
     if let Some(applied) = &previous {
-        locations = Some(
+        let locations = Some(
             crate::blob_merge_lifecycle::MergeSourceLocations::find(&applied.manifest)
                 .map_err(|error| BlobMergeWorkspaceError::Io(error.to_string()))?,
         );
@@ -770,7 +768,7 @@ pub fn load(
 
     let mut inputs = ModInputs::new(reads, vanilla_enums, snapshot);
 
-    for (order, source) in ordered.iter().enumerate() {
+    for (_order, source) in ordered.iter().enumerate() {
         if let Some(progress) = progress {
             progress("Reading mod scripts and dependencies", &source.name);
         }
@@ -1577,12 +1575,12 @@ fn add_module(
         .get(&source.name)
         .cloned()
         .unwrap_or(None);
-    let unparsed_paths = inputs
+    let _unparsed_paths = inputs
         .unparsed_paths
         .get(&source.name)
         .cloned()
         .unwrap_or_default();
-    let inspected_paths = inputs
+    let _inspected_paths = inputs
         .inspected_paths
         .get(&source.name)
         .cloned()

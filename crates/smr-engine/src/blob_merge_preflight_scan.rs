@@ -16,8 +16,8 @@ use crate::blob_conflict_selection::{
     BlobConflictCategory, BlobConflictFile, BlobConflictSelection, LinkedBlobMergeGroup,
 };
 use crate::blob_merge_check_cache::{
-    self, active_paths, inventory_fingerprint, managed_inventory_fingerprint,
-    placement_fingerprint, scope_sources, source_identity,
+    active_paths, inventory_fingerprint, managed_inventory_fingerprint, placement_fingerprint,
+    scope_sources, source_identity,
 };
 use crate::blob_merge_check_cache::{
     BlobMergeReadiness, DeferredText, SavedBlobMergeChecks, SavedBlobMergeScope,
@@ -56,20 +56,6 @@ fn map_insert<V>(map: &mut HashMap<String, V>, key: &str, value: V) {
         map.remove(&existing);
     }
     map.insert(key.to_owned(), value);
-}
-
-fn map_remove<V>(map: &mut HashMap<String, V>, key: &str) -> Option<V> {
-    let folded = fold(key);
-    let stale: Vec<String> = map
-        .keys()
-        .filter(|existing| fold(existing) == folded)
-        .cloned()
-        .collect();
-    let mut removed = None;
-    for existing in stale {
-        removed = map.remove(&existing);
-    }
-    removed
 }
 
 /// `BlobMergePreflight` state for one scan.

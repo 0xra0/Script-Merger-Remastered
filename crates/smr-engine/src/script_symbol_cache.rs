@@ -6,10 +6,7 @@
 //! temporary file. Cache I/O is deliberately best-effort: a cache failure is
 //! a miss, never a reason to reject a successfully parsed blob.
 
-use crate::blob_dependency_analysis::{
-    BlobDependencyEnumDefinition, BlobDependencyMetadata, BlobDependencyRequirement,
-    BlobDependencyRequirementKind, BlobDependencyTypeParent,
-};
+use crate::blob_dependency_analysis::BlobDependencyMetadata;
 use crate::scoped_script_member::{normalize_type, ScopedScriptMember};
 use crate::script_symbols::ScriptSymbolKind;
 use serde::{Deserialize, Serialize};
@@ -671,6 +668,10 @@ fn ordinal_cmp(left: &str, right: &str) -> std::cmp::Ordering {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::blob_dependency_analysis::{
+        BlobDependencyEnumDefinition, BlobDependencyRequirement, BlobDependencyRequirementKind,
+        BlobDependencyTypeParent,
+    };
     use std::sync::atomic::{AtomicUsize, Ordering as TestOrdering};
     use std::thread;
     use std::time::Duration;
