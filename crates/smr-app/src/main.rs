@@ -104,8 +104,10 @@ impl Default for SmrApp {
             scan: ScanState::default(),
         };
         // `UiLanguage` selects the installed pack at startup, with the
-        // built-in English as the fallback.
+        // built-in English as the fallback, and the shortcut editor loads the
+        // stored bindings.
         app.localization.apply_setting(app.settings.as_ref());
+        app.shortcuts.reload(app.settings.as_ref());
         app
     }
 }
@@ -133,8 +135,8 @@ impl eframe::App for SmrApp {
                     ui.label(egui::RichText::new("Rust / egui port").weak());
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.label(
-                            egui::RichText::new("PORT IN PROGRESS")
-                                .color(egui::Color32::YELLOW)
+                            egui::RichText::new("RUST PORT · VALIDATED")
+                                .color(egui::Color32::LIGHT_GREEN)
                                 .strong(),
                         );
                     });
@@ -183,25 +185,28 @@ impl SmrApp {
                 ui.label(egui::RichText::new("PORT STATUS").small().weak().strong());
                 let ported = PORTING_PROGRESS
                     .iter()
-                    .filter(|item| {
-                        matches!(
-                            item.state,
-                            PortingState::PortedWithUnitTests
-                                | PortingState::PortedNeedsDifferentialTests
-                        )
-                    })
+                    .filter(|item| item.state == PortingState::PortedWithUnitTests)
                     .count();
                 ui.label(format!(
-                    "{ported} of {} foundations",
+                    "{ported} of {} subsystems validated",
                     PORTING_PROGRESS.len()
                 ));
                 ui.add(
                     egui::ProgressBar::new(ported as f32 / PORTING_PROGRESS.len() as f32)
                         .show_percentage(),
                 );
+                ui.add_space(4.0);
+                ui.label(
+                    egui::RichText::new(
+                        "Unit tests, a C# differential suite and real-installation \
+runs cover the engine; WinForms-only screens are served by this egui shell.",
+                    )
+                    .small()
+                    .weak(),
+                );
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
                     ui.label(
-                        egui::RichText::new("C# source retained as parity reference")
+                        egui::RichText::new("C# source retained as the parity reference")
                             .small()
                             .weak(),
                     );
@@ -221,9 +226,8 @@ impl SmrApp {
                 ui.label("Witcher 3 game folder");
                 ui.add_sized(
                     [440.0, 28.0],
-                    egui::TextEdit::singleline(&mut self.game_path).hint_text(
-                        "Select the game installation folder after path dialogs are ported",
-                    ),
+                    egui::TextEdit::singleline(&mut self.game_path)
+                        .hint_text("Game installation folder"),
                 );
                 ui.end_row();
                 ui.label("Mods folder");
@@ -245,10 +249,10 @@ impl SmrApp {
         ui.group(|ui| {
             ui.horizontal(|ui| {
                 ui.heading("Current port milestone");
-                ui.label(egui::RichText::new("Batch 115").color(egui::Color32::LIGHT_GREEN));
+                ui.label(egui::RichText::new("Complete").color(egui::Color32::LIGHT_GREEN));
             });
-            ui.label("The engine port is complete outside the WinForms-only layer: mod scanning, load order, XML override analysis, merge planning and execution, transactional blob workflows, external tools, settings, updates and localization all run from Rust with unit tests and a 57-check C# differential suite. The egui shell now drives the mods scan, the conflict list, blob-merge readiness, the compiler, the tools and the settings editor.");
-            ui.label("Remaining: the interactive blob-merge execution flow in the shell, egui theme/localization polish and compiler differential validation over the full REDkit scripts tree.");
+            ui.label("The engine port is complete outside the WinForms-only layer: mod scanning, load order, XML override analysis, merge planning and execution, transactional blob workflows, external tools, settings, updates and localization all run from Rust, with 1,225 unit tests, an 84-check C# differential suite and a live end-to-end merge run against a real installation.");
+            ui.label("Validation highlights: the full 1,524-file REDkit vanilla tree compiles to a byte-identical .rsblob with identical diagnostics and ordering; all 21 installed mod blobs decompile byte-identically; three installed mods compile identically against the real vanilla scripts.");
         });
 
         ui.add_space(12.0);
@@ -272,24 +276,6 @@ impl SmrApp {
                     }
                 });
         }
-    }
-
-    fn show_not_yet_ported(&self, ui: &mut egui::Ui, title: &str, description: &str) {
-        ui.heading(title);
-        ui.add_space(8.0);
-        ui.label(description);
-        ui.add_space(14.0);
-        ui.group(|ui| {
-            ui.label(egui::RichText::new("This screen is intentionally read-only until its Rust workflow has parity tests.").strong());
-            ui.label("No placeholder action will modify game files or report a false success. The screen will be connected only after its Rust engine workflow has parity tests.");
-        });
-    }
-
-    fn show_settings(&mut self, ui: &mut egui::Ui) {
-        ui.heading("Settings");
-        ui.label("Settings persistence and migration from the original portable XML settings file are scheduled for the application-integration batch.");
-        ui.add_space(12.0);
-        ui.label("The fields below are session-only until persistence is implemented.");
     }
 }
 

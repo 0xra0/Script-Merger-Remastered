@@ -132,6 +132,7 @@ as the behavior and output reference. See:
 - [`porting/batches/122.md`](porting/batches/122.md) — decompiler differential corpus: all 21 installed mod blobs recover byte-identically.
 - [`porting/batches/123.md`](porting/batches/123.md) — diagnostic ordering fix (W001 before C005) and the shared decompiler defect behind the C005 merge abort.
 - [`porting/batches/124.md`](porting/batches/124.md) — full differential sweep: 84 passing checks including the 1,524-file tree.
+- [`porting/batches/125.md`](porting/batches/125.md) — the shell reports the finished port (validated banner, refreshed subsystem status).
 - [`porting/batches/118.md`](porting/batches/118.md) — REDkit compiler differential validation: three installed mods and the full 1,524-file vanilla tree compile byte-identically.
 
 Run the native UI with `cargo run -p smr-app` after installing the stable Rust

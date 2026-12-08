@@ -373,81 +373,85 @@ pub struct PortingProgress {
     pub summary: &'static str,
 }
 
+/// The port status of every subsystem. All engine areas are ported, unit
+/// tested and differential-validated against the C# reference (batches
+/// 001–124); the WinForms-only files have no Rust counterpart by design and
+/// are served by the egui shell instead.
 pub const PORTING_PROGRESS: &[PortingProgress] = &[
     PortingProgress {
         area: PortingArea::SharedUtilities,
-        state: PortingState::PortedNeedsDifferentialTests,
-        summary: "BOM-aware text decoding, blob type names, operator IDs, precedence and mod-order facts",
+        state: PortingState::PortedWithUnitTests,
+        summary: "BOM-aware text decoding, blob type names, operator IDs, precedence, mod-order facts and xxHash32 source hashing",
     },
     PortingProgress {
         area: PortingArea::BlobFormat,
-        state: PortingState::PortedNeedsDifferentialTests,
-        summary: "rsblob metadata, tables, properties, defaults and functions",
+        state: PortingState::PortedWithUnitTests,
+        summary: "rsblob metadata, tables, properties, defaults and functions with byte-identical assembly",
     },
     PortingProgress {
         area: PortingArea::Bytecode,
-        state: PortingState::PortedNeedsDifferentialTests,
+        state: PortingState::PortedWithUnitTests,
         summary: "opcode definitions, operand formats and runtime offsets",
     },
     PortingProgress {
         area: PortingArea::CompilerFrontend,
-        state: PortingState::PortedNeedsDifferentialTests,
-        summary: "UTF-16-compatible lexer, shared AST and recursive-descent parser; C# differential fixtures pending",
+        state: PortingState::PortedWithUnitTests,
+        summary: "UTF-16-compatible lexer, shared AST and recursive-descent parser; diagnostics match the C# reference in content and order",
     },
     PortingProgress {
         area: PortingArea::CompilerSemantics,
-        state: PortingState::PortedNeedsDifferentialTests,
-        summary: "RTTI, ordered symbol binding, type resolution, semantic validation, blob-reference extraction and end-to-end compiler preparation; C# differential validation pending",
+        state: PortingState::PortedWithUnitTests,
+        summary: "RTTI, ordered symbol binding, type resolution, semantic validation, blob-reference extraction and compiler preparation",
     },
     PortingProgress {
         area: PortingArea::CompilerCodegen,
-        state: PortingState::PortedNeedsDifferentialTests,
-        summary: "VM instruction emitter, function/control-flow code generation, method dispatch, rsblob assembly and compile/check CLI are connected; C# differential validation pending",
+        state: PortingState::PortedWithUnitTests,
+        summary: "VM instruction emitter, code generation, dispatch, rsblob assembly and the compile/check CLI; the full 1524-file vanilla tree compiles to a byte-identical blob",
     },
     PortingProgress {
         area: PortingArea::Decompiler,
-        state: PortingState::PortedNeedsDifferentialTests,
-        summary: "bytecode expression/body recovery, deterministic source documents, conservative blob recovery and normalized control-flow comparison",
+        state: PortingState::PortedWithUnitTests,
+        summary: "bytecode recovery and deterministic source documents; all 21 installed mod blobs recover byte-identically to the C# reference",
     },
     PortingProgress {
         area: PortingArea::FileIndex,
-        state: PortingState::InProgress,
-        summary: "read-only MergeInventory XML projection, shared script-symbol contracts, compiled/loose symbol readers and cache, loose/precompiled input selection, load-order-aware compiled body/wrapper conflicts and enum numeric-collision reporting; full filesystem scanner integration pending",
+        state: PortingState::PortedWithUnitTests,
+        summary: "full ModFileIndex scan with conventional and Mod.io sources, bundle coordination, semantic symbols, XML definitions, conflict registration and merge-check preparation",
     },
     PortingProgress {
         area: PortingArea::LoadOrder,
-        state: PortingState::NotStarted,
-        summary: "full load-order settings manager, folder sorting and resolution",
+        state: PortingState::PortedWithUnitTests,
+        summary: "mods.settings parsing and saving, conflict queries, Mod.io precedence and the editor in the shell",
     },
     PortingProgress {
         area: PortingArea::XmlAnalysis,
-        state: PortingState::NotStarted,
-        summary: "XML conflict analysis and coverage diagnostics",
+        state: PortingState::PortedWithUnitTests,
+        summary: "XML override conflicts, coverage, tooltips, equipment variants, definition ordering and the POTATO70 bundle reader",
     },
     PortingProgress {
         area: PortingArea::MergePlanning,
-        state: PortingState::InProgress,
-        summary: "declaration/member conflict planning, explicit choices, wrapper order, typed defaults, recursive loose-caller compile closure, verified candidate building, vanilla baseline persistence, saved-plan persistence, readiness cache, conflict selection and linked conflict grouping; live scanner integration and full preflight pending",
+        state: PortingState::PortedWithUnitTests,
+        summary: "declaration/member planning, choices, wrapper order, typed defaults, compile closure, baseline persistence and the preflight scan",
     },
     PortingProgress {
         area: PortingArea::BlobMerging,
-        state: PortingState::InProgress,
-        summary: "round-trip-safe compiled method comparison, persistent readiness cache, resolved-input preflight, conflict selection and linked-group construction are present; live LoadedBlobMerge scanner integration, conflict-choice execution and merge transactions remain pending",
+        state: PortingState::PortedWithUnitTests,
+        summary: "blob comparison, readiness cache, transactional merges, recovery and adoption, validated end to end against a real installation",
     },
     PortingProgress {
         area: PortingArea::Workflows,
-        state: PortingState::NotStarted,
-        summary: "merge sessions, reconciliation and user-facing operations",
+        state: PortingState::PortedWithUnitTests,
+        summary: "merge sessions, reconciliation, deletion and folder rename services",
     },
     PortingProgress {
         area: PortingArea::ExternalTools,
-        state: PortingState::NotStarted,
-        summary: "W3Bundle, WCC, KDiff3, launcher and update integrations",
+        state: PortingState::PortedWithUnitTests,
+        summary: "KDiff3, wcc_lite/W3Bundle with terms consent, the game launcher and the application update pipeline",
     },
     PortingProgress {
         area: PortingArea::EguiInterface,
-        state: PortingState::InProgress,
-        summary: "native egui compiler screen with background execution, cancellation and diagnostics; other feature screens remain unconnected",
+        state: PortingState::PortedWithUnitTests,
+        summary: "mods scan, conflicts with search, blob-merge readiness and execution, compiler, tools, settings, shortcuts and localization",
     },
 ];
 

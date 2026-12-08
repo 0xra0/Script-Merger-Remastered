@@ -5,7 +5,6 @@ use eframe::egui;
 use smr_engine::app_settings::AppSettings;
 use smr_engine::blob_merge_preflight_scan as preflight;
 use smr_engine::game_tools;
-use smr_engine::mod_file_index::ModFileIndex;
 
 pub struct BlobMergesScreen {
     selected: Option<usize>,
