@@ -430,3 +430,4 @@ FodyWeavers.xsd
 /README-RUST.md
 /REMAINING-port.md
 /install-batches.sh
+/Directory.Build.props
