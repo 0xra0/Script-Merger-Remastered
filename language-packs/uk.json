@@ -1,0 +1,896 @@
+{
+  "formatVersion": 1,
+  "application": "script-merger-remastered",
+  "languageCode": "uk",
+  "languageName": "Українська",
+  "entries": {
+    "BlobMerges.05227af2d807d5f0": {
+      "context": "BlobMerges",
+      "english": "Merge inputs: {0}",
+      "translation": "Входи об'єднання: {0}",
+      "comment": ""
+    },
+    "BlobMerges.15213b46992950a7": {
+      "context": "BlobMerges",
+      "english": "The conflict has no conventional compiled sources to merge.",
+      "translation": "Конфлікт не має звичайних скомпільованих джерел для об'єднання.",
+      "comment": ""
+    },
+    "BlobMerges.1b09ca5d006eff5f": {
+      "context": "BlobMerges",
+      "english": "Preparation took {0}s.",
+      "translation": "Підготовка тривала {0} с.",
+      "comment": ""
+    },
+    "BlobMerges.1bec53d34f5001bb": {
+      "context": "BlobMerges",
+      "english": "No scan results yet. Open \"Mods and load order\" and run a scan; blob-merge readiness is evaluated over the scanned conflicts.",
+      "translation": "Ще немає результатів сканування. Відкрийте «Моди та порядок завантаження» і запустіть сканування; готовність об'єднання блобів оцінюється за виявленими конфліктами.",
+      "comment": ""
+    },
+    "BlobMerges.302bad436f504267": {
+      "context": "BlobMerges",
+      "english": "The merge was canceled.",
+      "translation": "Об'єднання було скасовано.",
+      "comment": ""
+    },
+    "BlobMerges.346994475cf951e7": {
+      "context": "BlobMerges",
+      "english": "The merge cannot be prepared. Refresh conflicts and try again.",
+      "translation": "Не вдалося підготувати об'єднання. Оновіть конфлікти й спробуйте ще раз.",
+      "comment": ""
+    },
+    "BlobMerges.59ae7327123bbbed": {
+      "context": "BlobMerges",
+      "english": "Script blob merges",
+      "translation": "Об'єднання блобів скриптів",
+      "comment": ""
+    },
+    "BlobMerges.6835a2e34321d673": {
+      "context": "BlobMerges",
+      "english": "Source mods:",
+      "translation": "Моди-джерела:",
+      "comment": ""
+    },
+    "BlobMerges.694208b2befaf13c": {
+      "context": "BlobMerges",
+      "english": "Conflict candidates: {0}, recovery candidates: {1}",
+      "translation": "Кандидати конфліктів: {0}, кандидати відновлення: {1}",
+      "comment": ""
+    },
+    "BlobMerges.6d33b65975df2a34": {
+      "context": "BlobMerges",
+      "english": "Merge plans evaluated: {0} (reused from cache: {1})",
+      "translation": "Оцінені плани об'єднання: {0} (з кешу: {1})",
+      "comment": ""
+    },
+    "BlobMerges.80463b166f6b1e15": {
+      "context": "BlobMerges",
+      "english": "Readiness per precompiled-script conflict (single conflicts and connected groups are evaluated the same way the C# preflight does):",
+      "translation": "Готовність для кожного конфлікту скомпільованих скриптів (поодинокі конфлікти та з'єднані групи оцінюються так само, як preflight у C#):",
+      "comment": ""
+    },
+    "BlobMerges.87f750d3f96504db": {
+      "context": "BlobMerges",
+      "english": "Blocking enum: {0}",
+      "translation": "Блокуюче перелічення: {0}",
+      "comment": ""
+    },
+    "BlobMerges.987551c96ba79dfb": {
+      "context": "BlobMerges",
+      "english": "No compiled-script conflicts were found, so there is nothing to merge on the blob side.",
+      "translation": "Конфліктів скомпільованих скриптів не знайдено, тож на боці блобів об'єднувати нічого.",
+      "comment": ""
+    },
+    "BlobMerges.99cbd77f3ad3e44b": {
+      "context": "BlobMerges",
+      "english": "Prepare the merge checks before creating a merge.",
+      "translation": "Перед створенням об'єднання підготуйте його перевірку.",
+      "comment": ""
+    },
+    "BlobMerges.b15e51292de090e4": {
+      "context": "BlobMerges",
+      "english": "Merge {0} applied ({1} inputs, {2} outputs).",
+      "translation": "Застосовано об'єднання {0} (входи: {1}, виходи: {2}).",
+      "comment": ""
+    },
+    "BlobMerges.c5ff48871c41fb4c": {
+      "context": "BlobMerges",
+      "english": "Prepare merge checks",
+      "translation": "Підготувати перевірку об'єднання",
+      "comment": ""
+    },
+    "BlobMerges.ca58a6ea3b006fd7": {
+      "context": "BlobMerges",
+      "english": "Create merge",
+      "translation": "Створити об'єднання",
+      "comment": ""
+    },
+    "BlobMerges.cef881cfcf23a133": {
+      "context": "BlobMerges",
+      "english": "Merge available: {0}",
+      "translation": "Об'єднання доступне: {0}",
+      "comment": ""
+    },
+    "BlobMerges.e496d2989464f3bf": {
+      "context": "BlobMerges",
+      "english": "Merge checks prepared.",
+      "translation": "Перевірку об'єднання підготовлено.",
+      "comment": ""
+    },
+    "BlobMerges.e8156a332be485f8": {
+      "context": "BlobMerges",
+      "english": "Blob inputs: {0}",
+      "translation": "Входи блобів: {0}",
+      "comment": ""
+    },
+    "Compiler.03ad8fc3dd5fc50b": {
+      "context": "Compiler",
+      "english": "Path to the game's vanilla scripts directory",
+      "translation": "Шлях до каталогу оригінальних скриптів гри",
+      "comment": ""
+    },
+    "Compiler.03cdadc5b64dc308": {
+      "context": "Compiler",
+      "english": "Output already exists: {0}. Enable overwrite to replace it.",
+      "translation": "Результат уже існує: {0}. Увімкніть перезапис, щоб замінити його.",
+      "comment": ""
+    },
+    "Compiler.12ca9c8e31ed1969": {
+      "context": "Compiler",
+      "english": "Compiling project scripts…",
+      "translation": "Компіляція скриптів проєкту…",
+      "comment": ""
+    },
+    "Compiler.17c302556fd467b4": {
+      "context": "Compiler",
+      "english": "Check only",
+      "translation": "Лише перевірити",
+      "comment": ""
+    },
+    "Compiler.1933496665f0eff3": {
+      "context": "Compiler",
+      "english": "Vanilla scripts directory",
+      "translation": "Каталог оригінальних скриптів",
+      "comment": ""
+    },
+    "Compiler.1ed6cf66dad384c7": {
+      "context": "Compiler",
+      "english": "No diagnostics.",
+      "translation": "Діагностики немає.",
+      "comment": ""
+    },
+    "Compiler.2205fac96c159b62": {
+      "context": "Compiler",
+      "english": "Vanilla scripts",
+      "translation": "Оригінальні скрипти",
+      "comment": ""
+    },
+    "Compiler.27d107e89df4ba25": {
+      "context": "Compiler",
+      "english": "Output .rsblob",
+      "translation": "Вихідний .rsblob",
+      "comment": ""
+    },
+    "Compiler.2ff5feea0514cd19": {
+      "context": "Compiler",
+      "english": "Compilation succeeded",
+      "translation": "Компіляція успішна",
+      "comment": ""
+    },
+    "Compiler.36f5fcc4c89f13ca": {
+      "context": "Compiler",
+      "english": "Output write failed",
+      "translation": "Не вдалося записати результат",
+      "comment": ""
+    },
+    "Compiler.40ed43bc85f06676": {
+      "context": "Compiler",
+      "english": "Specify an output .rsblob path before compiling.",
+      "translation": "Вкажіть шлях вихідного .rsblob перед компіляцією.",
+      "comment": ""
+    },
+    "Compiler.4443104e1d8162c8": {
+      "context": "Compiler",
+      "english": "Path to the mod's uncooked scripts directory",
+      "translation": "Шлях до каталогу необроблених скриптів мода",
+      "comment": ""
+    },
+    "Compiler.4922e4ca2e734593": {
+      "context": "Compiler",
+      "english": "Cancel",
+      "translation": "Скасувати",
+      "comment": ""
+    },
+    "Compiler.4a107824dec301cc": {
+      "context": "Compiler",
+      "english": "Output: {0}",
+      "translation": "Результат: {0}",
+      "comment": ""
+    },
+    "Compiler.4a27219493be004f": {
+      "context": "Compiler",
+      "english": "Reference path does not exist: {0}",
+      "translation": "Шлях посилання не існує: {0}",
+      "comment": ""
+    },
+    "Compiler.4d531f0bccfc91c8": {
+      "context": "Compiler",
+      "english": "{0} error(s), {1} warning(s)",
+      "translation": "Помилки: {0}, попередження: {1}",
+      "comment": ""
+    },
+    "Compiler.51070b77d9b6cb88": {
+      "context": "Compiler",
+      "english": "Compile to .rsblob",
+      "translation": "Компілювати в .rsblob",
+      "comment": ""
+    },
+    "Compiler.51da85813353e197": {
+      "context": "Compiler",
+      "english": "Optional dependency paths",
+      "translation": "Необов'язкові шляхи залежностей",
+      "comment": ""
+    },
+    "Compiler.5d14d83f36a634f2": {
+      "context": "Compiler",
+      "english": "RTTI file does not exist: {0}",
+      "translation": "Файл RTTI не існує: {0}",
+      "comment": ""
+    },
+    "Compiler.626439c7049e957a": {
+      "context": "Compiler",
+      "english": "WitcherScript compiler",
+      "translation": "Компілятор WitcherScript",
+      "comment": ""
+    },
+    "Compiler.7706fa8b89034454": {
+      "context": "Compiler",
+      "english": "Checking project scripts…",
+      "translation": "Перевірка скриптів проєкту…",
+      "comment": ""
+    },
+    "Compiler.7d0ad8a365873ebb": {
+      "context": "Compiler",
+      "english": "Cancelled",
+      "translation": "Скасовано",
+      "comment": ""
+    },
+    "Compiler.9510a35c6e420329": {
+      "context": "Compiler",
+      "english": "Generated blob size: {0} bytes",
+      "translation": "Розмір створеного блоба: {0} Б",
+      "comment": ""
+    },
+    "Compiler.97fe1d5207b22bf9": {
+      "context": "Compiler",
+      "english": "Compilation failed",
+      "translation": "Компіляція не вдалася",
+      "comment": ""
+    },
+    "Compiler.a11b5c7c45fc55b5": {
+      "context": "Compiler",
+      "english": "Compiler running in the background. The window remains responsive.",
+      "translation": "Компілятор працює у тлі. Вікно залишається чутливим.",
+      "comment": ""
+    },
+    "Compiler.a1636b6dfa3693b3": {
+      "context": "Compiler",
+      "english": "Additional references (one path per line; folders, .ws files or .rsblob files):",
+      "translation": "Додаткові посилання (один шлях на рядок; теки, файли .ws або .rsblob):",
+      "comment": ""
+    },
+    "Compiler.a436a28236b272d2": {
+      "context": "Compiler",
+      "english": "Elapsed: {0}s",
+      "translation": "Час: {0} с",
+      "comment": ""
+    },
+    "Compiler.a6435860a6279997": {
+      "context": "Compiler",
+      "english": "Compile a project scripts folder into a native .rsblob file, or run the same pipeline without writing output.",
+      "translation": "Компілюйте теку скриптів проєкту у власний файл .rsblob або запустіть той самий конвеєр без запису результату.",
+      "comment": ""
+    },
+    "Compiler.ada4dd17f40f86bc": {
+      "context": "Compiler",
+      "english": "Project scripts directory",
+      "translation": "Каталог скриптів проєкту",
+      "comment": ""
+    },
+    "Compiler.cdd50d1c0b98f39e": {
+      "context": "Compiler",
+      "english": "RTTI file (optional)",
+      "translation": "Файл RTTI (необов'язково)",
+      "comment": ""
+    },
+    "Compiler.ce0af2391e819fac": {
+      "context": "Compiler",
+      "english": "Project scripts",
+      "translation": "Скрипти проєкту",
+      "comment": ""
+    },
+    "Compiler.d727b9c060954822": {
+      "context": "Compiler",
+      "english": "Compilation inputs",
+      "translation": "Входи компіляції",
+      "comment": ""
+    },
+    "Compiler.e61e1daef9c1b26c": {
+      "context": "Compiler",
+      "english": "Output path is a directory: {0}",
+      "translation": "Шлях результату є текою: {0}",
+      "comment": ""
+    },
+    "Compiler.f85c43524c9bfb36": {
+      "context": "Compiler",
+      "english": "Required for Compile; not used by Check only",
+      "translation": "Потрібний для компіляції; не використовується при лише перевірці",
+      "comment": ""
+    },
+    "Compiler.fa8658a6dc037356": {
+      "context": "Compiler",
+      "english": "Check passed",
+      "translation": "Перевірку пройдено",
+      "comment": ""
+    },
+    "Compiler.fd876aef3c6e100c": {
+      "context": "Compiler",
+      "english": "Last run",
+      "translation": "Останній запуск",
+      "comment": ""
+    },
+    "Compiler.fd899ec27bdbb5dd": {
+      "context": "Compiler",
+      "english": "Allow replacing an existing output file",
+      "translation": "Дозволити заміну наявного файлу результату",
+      "comment": ""
+    },
+    "Conflicts.19cd485bea8a0518": {
+      "context": "Conflicts",
+      "english": "precompiled priority",
+      "translation": "пріоритет наперед скомпільованих",
+      "comment": ""
+    },
+    "Conflicts.31ea8844848645da": {
+      "context": "Conflicts",
+      "english": "{0} matches for the query.",
+      "translation": "Збігів із запитом: {0}.",
+      "comment": ""
+    },
+    "Conflicts.4193d6e0186ec8fa": {
+      "context": "Conflicts",
+      "english": "No scan results yet. Open \"Mods and load order\" and run a scan; this screen lists the conflicts the scan registered.",
+      "translation": "Ще немає результатів сканування. Відкрийте «Моди та порядок завантаження» і запустіть сканування; цей екран показує конфлікти, зареєстровані скануванням.",
+      "comment": ""
+    },
+    "Conflicts.672759cdc2840992": {
+      "context": "Conflicts",
+      "english": "blob/loose",
+      "translation": "бандл/вільний",
+      "comment": ""
+    },
+    "Conflicts.68659adfda427006": {
+      "context": "Conflicts",
+      "english": "Mods",
+      "translation": "Моди",
+      "comment": ""
+    },
+    "Conflicts.76783c050ca548f6": {
+      "context": "Conflicts",
+      "english": "(none)",
+      "translation": "(немає)",
+      "comment": ""
+    },
+    "Conflicts.8048c8159278e3dc": {
+      "context": "Conflicts",
+      "english": "Category: {0}",
+      "translation": "Категорія: {0}",
+      "comment": ""
+    },
+    "Conflicts.87e8a99269b2b6dc": {
+      "context": "Conflicts",
+      "english": "Search by mod or file — wildcards like * are supported",
+      "translation": "Пошук за модом або файлом — підтримуються символи узагальнення, як-от *",
+      "comment": ""
+    },
+    "Conflicts.8b0ebf39242cbebd": {
+      "context": "Conflicts",
+      "english": "{0} conflicting files out of {1} indexed files.",
+      "translation": "Файлів у конфлікті: {0} із {1} проіндексованих файлів.",
+      "comment": ""
+    },
+    "Conflicts.964101b0e1d716ec": {
+      "context": "Conflicts",
+      "english": "wrapper",
+      "translation": "обгортка",
+      "comment": ""
+    },
+    "Conflicts.b096112fc9030c6b": {
+      "context": "Conflicts",
+      "english": "No conflict flags recorded.",
+      "translation": "Прапорців конфліктів не зареєстровано.",
+      "comment": ""
+    },
+    "Conflicts.c027c95876d43017": {
+      "context": "Conflicts",
+      "english": "Showing {0} conflicts.",
+      "translation": "Показано конфліктів: {0}.",
+      "comment": ""
+    },
+    "Conflicts.c30c65a512c8b7a3": {
+      "context": "Conflicts",
+      "english": "conflict",
+      "translation": "конфлікт",
+      "comment": ""
+    },
+    "Conflicts.c5b90c62b3f39b6d": {
+      "context": "Conflicts",
+      "english": "Source mods:",
+      "translation": "Моди-джерела:",
+      "comment": ""
+    },
+    "Conflicts.ce2cfb22901c6cab": {
+      "context": "Conflicts",
+      "english": "Conflict kinds: {0}",
+      "translation": "Види конфліктів: {0}",
+      "comment": ""
+    },
+    "Conflicts.e2f44608a329fc5d": {
+      "context": "Conflicts",
+      "english": "Files",
+      "translation": "Файли",
+      "comment": ""
+    },
+    "Conflicts.e73657e6b881dce0": {
+      "context": "Conflicts",
+      "english": "Bundle: {0}",
+      "translation": "Бандл: {0}",
+      "comment": ""
+    },
+    "Conflicts.f04880f394424b0a": {
+      "context": "Conflicts",
+      "english": "scoped member",
+      "translation": "елемент з областю видимості",
+      "comment": ""
+    },
+    "Conflicts.f077b794bacdb832": {
+      "context": "Conflicts",
+      "english": "Conflict analysis",
+      "translation": "Аналіз конфліктів",
+      "comment": ""
+    },
+    "Mods.044adadc5ede0aa3": {
+      "context": "Mods",
+      "english": "Save mods.settings",
+      "translation": "Зберегти mods.settings",
+      "comment": ""
+    },
+    "Mods.088805db4d238bf5": {
+      "context": "Mods",
+      "english": "Priority ",
+      "translation": "Пріоритет ",
+      "comment": ""
+    },
+    "Mods.199d8ff8496590c7": {
+      "context": "Mods",
+      "english": "Game folder",
+      "translation": "Тека гри",
+      "comment": ""
+    },
+    "Mods.3e23a3c424c69734": {
+      "context": "Mods",
+      "english": "Script content scanned: {0}",
+      "translation": "Просканований вміст скриптів: {0}",
+      "comment": ""
+    },
+    "Mods.40ae880ad244fcf9": {
+      "context": "Mods",
+      "english": "Mods folder",
+      "translation": "Тека модів",
+      "comment": ""
+    },
+    "Mods.492eebfc920f035a": {
+      "context": "Mods",
+      "english": "mods.settings saved.",
+      "translation": "Збережено mods.settings.",
+      "comment": ""
+    },
+    "Mods.498ce1d3adc693ed": {
+      "context": "Mods",
+      "english": "The mods directory could not be created.",
+      "translation": "Не вдалося створити каталог модів.",
+      "comment": ""
+    },
+    "Mods.4ef7d553cd674892": {
+      "context": "Mods",
+      "english": "Reload load order",
+      "translation": "Перезавантажити порядок завантаження",
+      "comment": ""
+    },
+    "Mods.56975c29708e5fb4": {
+      "context": "Mods",
+      "english": "external",
+      "translation": "зовнішній",
+      "comment": ""
+    },
+    "Mods.5cf5b44184ca775b": {
+      "context": "Mods",
+      "english": "Game settings folder",
+      "translation": "Тека налаштувань гри",
+      "comment": ""
+    },
+    "Mods.6041eafa9571add6": {
+      "context": "Mods",
+      "english": "Discovered mods: {0}",
+      "translation": "Виявлені моди: {0}",
+      "comment": ""
+    },
+    "Mods.67471e92b22d5d3f": {
+      "context": "Mods",
+      "english": "conventional",
+      "translation": "звичайний",
+      "comment": ""
+    },
+    "Mods.69947d7f0ca31342": {
+      "context": "Mods",
+      "english": "Conflicting files: {0}",
+      "translation": "Файли в конфлікті: {0}",
+      "comment": ""
+    },
+    "Mods.6d43af573e92d649": {
+      "context": "Mods",
+      "english": "Scan mods",
+      "translation": "Сканувати моди",
+      "comment": ""
+    },
+    "Mods.7a09b61bd7485344": {
+      "context": "Mods",
+      "english": "yes",
+      "translation": "так",
+      "comment": ""
+    },
+    "Mods.9792b72b28e4393b": {
+      "context": "Mods",
+      "english": "No mods.settings found for the configured folders.",
+      "translation": "Не знайдено mods.settings для налаштованих тек.",
+      "comment": ""
+    },
+    "Mods.a13b21e8ca4889c9": {
+      "context": "Mods",
+      "english": "Check scripts",
+      "translation": "Перевіряти скрипти",
+      "comment": ""
+    },
+    "Mods.a5cf3ed3e3441499": {
+      "context": "Mods",
+      "english": "Check bundles",
+      "translation": "Перевіряти бандли",
+      "comment": ""
+    },
+    "Mods.aa60faf71eb198d5": {
+      "context": "Mods",
+      "english": "Load order (mods.settings)",
+      "translation": "Порядок завантаження (mods.settings)",
+      "comment": ""
+    },
+    "Mods.c4080aca9e990f53": {
+      "context": "Mods",
+      "english": "Last phase: {0} ({1}%)",
+      "translation": "Остання фаза: {0} ({1}%)",
+      "comment": ""
+    },
+    "Mods.c7edefd1f38956a1": {
+      "context": "Mods",
+      "english": "Indexed files: {0}",
+      "translation": "Проіндексовані файли: {0}",
+      "comment": ""
+    },
+    "Mods.cd4d0fff39dbeb95": {
+      "context": "Mods",
+      "english": "Paths come from the portable settings file.",
+      "translation": "Шляхи беруться з переносного файлу налаштувань.",
+      "comment": ""
+    },
+    "Mods.e9e4338aba2fdf88": {
+      "context": "Mods",
+      "english": "no",
+      "translation": "ні",
+      "comment": ""
+    },
+    "Mods.f1a3d91693cee7a2": {
+      "context": "Mods",
+      "english": "Empty resolves the Witcher 3 folder in Documents",
+      "translation": "Порожнє — використовує теку Відьмак 3 у Документах",
+      "comment": ""
+    },
+    "OptionsForm.Localization.5aec2cc1932b386b": {
+      "context": "OptionsForm.Localization",
+      "english": "Name",
+      "translation": "Назва",
+      "comment": ""
+    },
+    "OptionsForm.Localization.81ec204e0a7c1d66": {
+      "context": "OptionsForm.Localization",
+      "english": "Install",
+      "translation": "Встановити",
+      "comment": ""
+    },
+    "OptionsForm.Localization.87d45e987d8f4a55": {
+      "context": "OptionsForm.Localization",
+      "english": "{0} (unavailable)",
+      "translation": "{0} (недоступний)",
+      "comment": ""
+    },
+    "OptionsForm.Localization.8a009a05c7ef65bb": {
+      "context": "OptionsForm.Localization",
+      "english": "Code",
+      "translation": "Код",
+      "comment": ""
+    },
+    "OptionsForm.Localization.c73f66603c93a704": {
+      "context": "OptionsForm.Localization",
+      "english": "Replace the installed {0} language pack?",
+      "translation": "Замінити встановлений мовний пакет {0}?",
+      "comment": ""
+    },
+    "Overview.811ed56709c53dc2": {
+      "context": "Overview",
+      "english": "Merged output folder",
+      "translation": "Вихідна тека об'єднання",
+      "comment": ""
+    },
+    "Overview.87c2098e30fc50f2": {
+      "context": "Overview",
+      "english": "Merged mods output",
+      "translation": "Результат об'єднаних модів",
+      "comment": ""
+    },
+    "Overview.9be0201604bb64fc": {
+      "context": "Overview",
+      "english": "Mods folder",
+      "translation": "Тека модів",
+      "comment": ""
+    },
+    "Overview.ca0fdd17a32eccf0": {
+      "context": "Overview",
+      "english": "Witcher 3 game folder",
+      "translation": "Тека гри Відьмак 3",
+      "comment": ""
+    },
+    "Overview.e93437979cd6b4ab": {
+      "context": "Overview",
+      "english": "Mods directory",
+      "translation": "Каталог модів",
+      "comment": ""
+    },
+    "Overview.ee70101dc417ba84": {
+      "context": "Overview",
+      "english": "Project overview",
+      "translation": "Огляд проєкту",
+      "comment": ""
+    },
+    "Overview.f7b21a11a59bc7bd": {
+      "context": "Overview",
+      "english": "Game installation folder",
+      "translation": "Тека встановлення гри",
+      "comment": ""
+    },
+    "Settings.1e52eca6cfca6c65": {
+      "context": "Settings",
+      "english": "The portable settings file could not be loaded.",
+      "translation": "Не вдалося завантажити переносний файл налаштувань.",
+      "comment": ""
+    },
+    "Settings.9f4c52000225cb3b": {
+      "context": "Settings",
+      "english": "Settings saved.",
+      "translation": "Налаштування збережено.",
+      "comment": ""
+    },
+    "Settings.beff64f7415a5626": {
+      "context": "Settings",
+      "english": "Save settings",
+      "translation": "Зберегти налаштування",
+      "comment": ""
+    },
+    "Settings.e78078d5887cdf22": {
+      "context": "Settings",
+      "english": "Discard changes",
+      "translation": "Відкинути зміни",
+      "comment": ""
+    },
+    "Shell.25d49dfcc532d8fd": {
+      "context": "Shell",
+      "english": "N A V I G A T I O N",
+      "translation": "Н А В І Г А Ц І Я",
+      "comment": ""
+    },
+    "Shell.38831f656e2f7880": {
+      "context": "Shell",
+      "english": "Script blob merges",
+      "translation": "Об'єднання блобів скриптів",
+      "comment": ""
+    },
+    "Shell.550f18c548100871": {
+      "context": "Shell",
+      "english": "Tools and recovery",
+      "translation": "Інструменти та відновлення",
+      "comment": ""
+    },
+    "Shell.7791784af9b56113": {
+      "context": "Shell",
+      "english": "Overview",
+      "translation": "Огляд",
+      "comment": ""
+    },
+    "Shell.8565a8c910a7a23c": {
+      "context": "Shell",
+      "english": "Settings",
+      "translation": "Налаштування",
+      "comment": ""
+    },
+    "Shell.9a4db1b29a3fd2b3": {
+      "context": "Shell",
+      "english": "Mods and load order",
+      "translation": "Моди та порядок завантаження",
+      "comment": ""
+    },
+    "Shell.aa295e1f98a8a565": {
+      "context": "Shell",
+      "english": "Witcher 3 · script merge toolkit",
+      "translation": "Відьмак 3 · інструмент об'єднання скриптів",
+      "comment": ""
+    },
+    "Shell.e22462b20da72bce": {
+      "context": "Shell",
+      "english": "Conflicts",
+      "translation": "Конфлікти",
+      "comment": ""
+    },
+    "Shell.e3d448b9aabf5900": {
+      "context": "Shell",
+      "english": "WitcherScript compiler",
+      "translation": "Компілятор WitcherScript",
+      "comment": ""
+    },
+    "Shell.f0430bd4b18c10ea": {
+      "context": "Shell",
+      "english": "Aurum est potentia",
+      "translation": "Aurum est potentia",
+      "comment": ""
+    },
+    "Shortcuts.156d2c30861e5259": {
+      "context": "Shortcuts",
+      "english": "unassigned",
+      "translation": "непризначена",
+      "comment": ""
+    },
+    "Shortcuts.36bbbc4508e2e77d": {
+      "context": "Shortcuts",
+      "english": "Keyboard shortcuts",
+      "translation": "Гарячі клавіші",
+      "comment": ""
+    },
+    "Shortcuts.4a8b885eaf230ee8": {
+      "context": "Shortcuts",
+      "english": "Press a key… (Esc cancels)",
+      "translation": "Натисніть клавішу… (Esc скасовує)",
+      "comment": ""
+    },
+    "Shortcuts.659a1e0ef02378ff": {
+      "context": "Shortcuts",
+      "english": "Defaults restored (not saved yet).",
+      "translation": "Типові відновлено (ще не збережено).",
+      "comment": ""
+    },
+    "Shortcuts.8ffb2ac0f2e63b1b": {
+      "context": "Shortcuts",
+      "english": "valid",
+      "translation": "коректна",
+      "comment": ""
+    },
+    "Shortcuts.a6ebf7f224890fa7": {
+      "context": "Shortcuts",
+      "english": "Shortcuts saved.",
+      "translation": "Збережено гарячі клавіші.",
+      "comment": ""
+    },
+    "Shortcuts.ab67e5b0a4705efb": {
+      "context": "Shortcuts",
+      "english": "Save shortcuts",
+      "translation": "Зберегти гарячі клавіші",
+      "comment": ""
+    },
+    "Shortcuts.b8d3b56acda84f49": {
+      "context": "Shortcuts",
+      "english": "invalid",
+      "translation": "некоректна",
+      "comment": ""
+    },
+    "Shortcuts.c53d9125420bd4a9": {
+      "context": "Shortcuts",
+      "english": "Reset to defaults",
+      "translation": "Відновити типові",
+      "comment": ""
+    },
+    "Tools.02f6961430d1f413": {
+      "context": "Tools",
+      "english": "bin/x64/witcher3.exe inside the game folder",
+      "translation": "bin/x64/witcher3.exe у теці гри",
+      "comment": ""
+    },
+    "Tools.1bba06b4ca40f916": {
+      "context": "Tools",
+      "english": "wcc_lite validated. Bundled tool: {0}. KDiff3 path: {1}.",
+      "translation": "wcc_lite перевірено. Інструмент у комплекті: {0}. Шлях KDiff3: {1}.",
+      "comment": ""
+    },
+    "Tools.1eca919bbba80092": {
+      "context": "Tools",
+      "english": "The game launcher, KDiff3 path and W3Bundle/wcc_lite state are managed here.",
+      "translation": "Тут керуються запуск гри, шлях KDiff3 і стан W3Bundle/wcc_lite.",
+      "comment": ""
+    },
+    "Tools.27c843de78fbd1fe": {
+      "context": "Tools",
+      "english": "The game launch request was dispatched.",
+      "translation": "Запит на запуск гри надіслано.",
+      "comment": ""
+    },
+    "Tools.59fe2b58e5c0ad72": {
+      "context": "Tools",
+      "english": "Select the game executable first (bin/x64/witcher3.exe).",
+      "translation": "Спершу виберіть виконуваний файл гри (bin/x64/witcher3.exe).",
+      "comment": ""
+    },
+    "Tools.6dfcf2e0693b59ed": {
+      "context": "Tools",
+      "english": "The settings file is unavailable.",
+      "translation": "Файл налаштувань недоступний.",
+      "comment": ""
+    },
+    "Tools.6e9f61e3026f13db": {
+      "context": "Tools",
+      "english": "Launch game",
+      "translation": "Запустити гру",
+      "comment": ""
+    },
+    "Tools.7f1400694af4894c": {
+      "context": "Tools",
+      "english": "Validate wcc_lite",
+      "translation": "Перевірити wcc_lite",
+      "comment": ""
+    },
+    "Tools.88d3a56b4da35dec": {
+      "context": "Tools",
+      "english": "Merge and bundle tools",
+      "translation": "Інструменти об'єднання та бандлів",
+      "comment": ""
+    },
+    "Tools.a6ccce98a0e11ec8": {
+      "context": "Tools",
+      "english": "Tools and recovery",
+      "translation": "Інструменти та відновлення",
+      "comment": ""
+    },
+    "Tools.a6f5280ed49e65e8": {
+      "context": "Tools",
+      "english": "WccLite: {0}",
+      "translation": "WccLite: {0}",
+      "comment": ""
+    },
+    "Tools.b7d32b5daa464e97": {
+      "context": "Tools",
+      "english": "KDiff3: {0}",
+      "translation": "KDiff3: {0}",
+      "comment": ""
+    },
+    "Tools.efa52076c884aa72": {
+      "context": "Tools",
+      "english": "Game launch",
+      "translation": "Запуск гри",
+      "comment": ""
+    }
+  }
+}

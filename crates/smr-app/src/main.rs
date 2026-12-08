@@ -19,6 +19,7 @@ use scan_state::ScanState;
 use settings_screen::SettingsScreen;
 use shortcuts_screen::ShortcutsScreen;
 use smr_engine::app_settings::AppSettings;
+use smr_engine::keyboard_shortcuts;
 use smr_engine::PRODUCT_NAME;
 use tools_screen::ToolsScreen;
 
@@ -214,6 +215,8 @@ impl SmrApp {
                         });
                 }
             });
+
+        self.handle_shortcuts(context);
     }
 }
 
@@ -309,6 +312,69 @@ impl SmrApp {
         });
 
         ui.add_space(18.0);
+    }
+}
+
+impl SmrApp {
+    /// `KeyboardShortcuts.Match`: a key press outside of text fields selects
+    /// the configured operation and triggers it, like the C# main form.
+    fn handle_shortcuts(&mut self, context: &egui::Context) {
+        // While the capture editor listens for keys, or a text field owns
+        // the keyboard, the keys belong to the widget.
+        if self.shortcuts.capturing.is_some() {
+            return;
+        }
+        if context.memory(|memory| memory.focused().is_some()) {
+            // The capture editor may have consumed a press this frame.
+            self.shortcuts.capture_consumed = false;
+            return;
+        }
+
+        let pressed = context.input(shortcuts_screen::pressed_key);
+        if self.shortcuts.capture_consumed {
+            self.shortcuts.capture_consumed = false;
+            return;
+        }
+        let Some(shortcuts_screen::KeyPress::Keys(keys)) = pressed else {
+            return;
+        };
+
+        let Some(settings) = self.settings.as_ref() else {
+            return;
+        };
+        let values = keyboard_shortcuts::read_all(&settings.read_only_adapter());
+        let Some((operation_id, _)) = values.iter().find(|(_, value)| **value == keys) else {
+            return;
+        };
+
+        match operation_id.as_str() {
+            "SearchMods" => {
+                self.conflicts.mode = conflicts_screen::SearchMode::Mods;
+                self.conflicts.focus_query = true;
+                self.page = Page::Conflicts;
+            }
+            "SearchFiles" => {
+                self.conflicts.mode = conflicts_screen::SearchMode::Files;
+                self.conflicts.focus_query = true;
+                self.page = Page::Conflicts;
+            }
+            "RefreshConflicts" => {
+                self.mods.run_scan(&mut self.scan, self.settings.as_ref());
+            }
+            "RefreshMerges" => {
+                if let Some(index) = self.scan.index.as_mut() {
+                    if index.merge_preflight.is_some() {
+                        index.prepare_merge_checks(&[]);
+                    }
+                }
+            }
+            "Options" | "Shortcuts" => self.page = Page::Settings,
+            "Exit" => context.send_viewport_cmd(egui::ViewportCommand::Close),
+            // Menu operations without a Rust counterpart (dependency
+            // locations, exports, ignore rules, caches, merges) stay
+            // editable but do not trigger anything yet.
+            _ => {}
+        }
     }
 }
 

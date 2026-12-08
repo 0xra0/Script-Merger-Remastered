@@ -10,15 +10,18 @@ use crate::localization::{tr, trf};
 use crate::scan_state::ScanState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum SearchMode {
+pub enum SearchMode {
     Mods,
     Files,
 }
 
 pub struct ConflictsScreen {
     query: String,
-    mode: SearchMode,
+    pub mode: SearchMode,
     selected: Option<usize>,
+    /// Set by the `SearchMods`/`SearchFiles` shortcuts: the query field
+    /// takes keyboard focus on the next frame.
+    pub focus_query: bool,
 }
 
 impl Default for ConflictsScreen {
@@ -27,6 +30,7 @@ impl Default for ConflictsScreen {
             query: String::new(),
             mode: SearchMode::Mods,
             selected: None,
+            focus_query: false,
         }
     }
 }

@@ -88,10 +88,26 @@ impl ModsScreen {
         }
     }
 
-    fn run_scan(&mut self, scan: &mut ScanState, settings: Option<&AppSettings>) {
+    pub(crate) fn run_scan(&mut self, scan: &mut ScanState, settings: Option<&AppSettings>) {
         scan.error = None;
         scan.summary = None;
         scan.progress = None;
+
+        // Global shortcuts run the scan with the configured paths even when
+        // the Mods screen was never visited.
+        if self.game_directory.is_empty() || self.mods_directory.is_empty() {
+            if let Some(settings) = settings {
+                if self.game_directory.is_empty() {
+                    self.game_directory = settings.get("GameDirectory");
+                }
+                if self.mods_directory.is_empty() {
+                    self.mods_directory = settings.get("ModsDirectory");
+                }
+                if self.game_settings_directory.is_empty() {
+                    self.game_settings_directory = settings.get("GameSettingsDirectory");
+                }
+            }
+        }
 
         let mods = self.mods_directory.trim().to_owned();
         if !app_paths::validate_mods_directory(&mods) {

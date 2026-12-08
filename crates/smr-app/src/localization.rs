@@ -603,32 +603,51 @@ pub mod tests {
         std::fs::write("/tmp/shell_strings.json", json).expect("write dump");
     }
 
-    /// End-to-end: install the bundled Polish pack, activate it and check
-    /// translations and a formatted message come out in Polish.
+    /// End-to-end: install each bundled pack, activate it and check
+    /// translations and a formatted message come out in that language.
     #[test]
-    fn polish_pack_translates_the_shell() {
+    fn bundled_packs_translate_the_shell() {
         let _guard = LANGUAGE_STATE_LOCK.lock().unwrap();
-        let directory = std::env::temp_dir().join(format!("smr-lang-test-{}", std::process::id()));
-        std::fs::create_dir_all(&directory).expect("temp languages dir");
-        let pack_source =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../language-packs/pl.json");
-        std::fs::copy(&pack_source, directory.join("pl.json")).expect("copy pack");
+        for (code, _name, overview, scan_mods, showing) in [
+            (
+                "pl",
+                "Polski",
+                "Przegląd",
+                "Skanuj mody",
+                "Wyświetlanie konfliktów: 12.",
+            ),
+            (
+                "uk",
+                "Українська",
+                "Огляд",
+                "Сканувати моди",
+                "Показано конфліктів: 12.",
+            ),
+        ] {
+            let directory =
+                std::env::temp_dir().join(format!("smr-lang-test-{code}-{}", std::process::id()));
+            std::fs::create_dir_all(&directory).expect("temp languages dir");
+            let pack_source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join(format!("../../language-packs/{code}.json"));
+            std::fs::copy(&pack_source, directory.join(format!("{code}.json"))).expect("copy pack");
 
-        register();
-        ui_text::override_language_directory(Some(directory.clone()));
-        let pack = ui_text::prepare_language("pl").expect("polish pack valid");
-        ui_text::set_language(pack);
+            register();
+            ui_text::override_language_directory(Some(directory.clone()));
+            let pack = ui_text::prepare_language(code)
+                .unwrap_or_else(|error| panic!("{code} pack valid: {error}"));
+            ui_text::set_language(pack);
 
-        assert_eq!(ui_text::language_code(), "pl");
-        assert_eq!(ui_text::t("Shell", "Overview"), "Przegląd");
-        assert_eq!(ui_text::t("Mods", "Scan mods"), "Skanuj mody");
-        assert_eq!(
-            ui_text::format_text("Conflicts", "Showing {0} conflicts.", &["12".to_owned()],),
-            "Wyświetlanie konfliktów: 12."
-        );
+            assert_eq!(ui_text::language_code(), code);
+            assert_eq!(ui_text::t("Shell", "Overview"), overview);
+            assert_eq!(ui_text::t("Mods", "Scan mods"), scan_mods);
+            assert_eq!(
+                ui_text::format_text("Conflicts", "Showing {0} conflicts.", &["12".to_owned()],),
+                showing
+            );
 
-        ui_text::set_language(ui_text::LanguagePack::english());
-        ui_text::override_language_directory(None);
-        let _ = std::fs::remove_dir_all(directory);
+            ui_text::set_language(ui_text::LanguagePack::english());
+            ui_text::override_language_directory(None);
+            let _ = std::fs::remove_dir_all(directory);
+        }
     }
 }

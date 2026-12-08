@@ -71,10 +71,19 @@ pub fn install_fonts(context: &egui::Context) {
         "cinzel".to_owned(),
         std::sync::Arc::new(FontData::from_static(CINZEL)),
     );
-    fonts.families.insert(
-        FontFamily::Name(DISPLAY_FAMILY.into()),
-        vec!["cinzel".to_owned()],
-    );
+    // Cinzel covers only the Latin alphabet; the default proportional fonts
+    // follow as fallbacks so translated headings (Cyrillic, Greek, ...)
+    // render instead of turning into tofu boxes.
+    let proportional = fonts
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
+    let mut display = vec!["cinzel".to_owned()];
+    display.extend(proportional);
+    fonts
+        .families
+        .insert(FontFamily::Name(DISPLAY_FAMILY.into()), display);
     context.set_fonts(fonts);
 
     context.all_styles_mut(|style| {

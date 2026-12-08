@@ -5,13 +5,14 @@
 use crate::localization::tr;
 use eframe::egui;
 use smr_engine::app_settings::AppSettings;
-use smr_engine::keyboard_shortcuts::{
-    self, Keys, KEYS_ALT, KEYS_CONTROL, KEYS_KEY_CODE_MASK, KEYS_NONE, KEYS_SHIFT, OPERATIONS,
-};
+use smr_engine::keyboard_shortcuts::{self, Keys, KEYS_NONE, OPERATIONS};
 
 pub struct ShortcutsScreen {
     values: std::collections::HashMap<String, Keys>,
-    capturing: Option<&'static str>,
+    pub capturing: Option<&'static str>,
+    /// The capture consumed a key press this frame, so global shortcut
+    /// handling must stand down (Escape would otherwise close the app).
+    pub capture_consumed: bool,
     message: Option<String>,
     error: Option<String>,
 }
@@ -21,6 +22,7 @@ impl Default for ShortcutsScreen {
         Self {
             values: keyboard_shortcuts::defaults(),
             capturing: None,
+            capture_consumed: false,
             message: None,
             error: None,
         }
@@ -120,6 +122,79 @@ fn virtual_key(key: egui::Key) -> Option<u32> {
     })
 }
 
+/// A key press seen this frame: a Win32 key combination, or the Escape
+/// cancel signal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyPress {
+    Cancel,
+    Keys(smr_engine::keyboard_shortcuts::Keys),
+}
+
+/// The key press carried by this frame's input, if any. Wayland IMEs such
+/// as fcitx5 can swallow letter presses and deliver them as IME commit
+/// events instead of key events, so both are recognized.
+pub fn pressed_key(input: &egui::InputState) -> Option<KeyPress> {
+    use smr_engine::keyboard_shortcuts::{KEYS_ALT, KEYS_CONTROL, KEYS_KEY_CODE_MASK, KEYS_SHIFT};
+
+    let modifiers = |keys: &mut smr_engine::keyboard_shortcuts::Keys| {
+        if input.modifiers.ctrl {
+            *keys |= KEYS_CONTROL;
+        }
+        if input.modifiers.shift {
+            *keys |= KEYS_SHIFT;
+        }
+        if input.modifiers.alt {
+            *keys |= KEYS_ALT;
+        }
+    };
+
+    for event in &input.raw.events {
+        match event {
+            egui::Event::Key {
+                key, pressed: true, ..
+            } => {
+                if *key == egui::Key::Escape {
+                    return Some(KeyPress::Cancel);
+                }
+                let Some(code) = virtual_key(*key) else {
+                    continue;
+                };
+                let mut keys = code & KEYS_KEY_CODE_MASK;
+                modifiers(&mut keys);
+                return Some(KeyPress::Keys(keys));
+            }
+            egui::Event::Ime(egui::ImeEvent::Commit(text)) => {
+                let Some(code) = virtual_key_from_text(text) else {
+                    continue;
+                };
+                let mut keys = code & KEYS_KEY_CODE_MASK;
+                modifiers(&mut keys);
+                return Some(KeyPress::Keys(keys));
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// An IME-committed text that stands for a single key press: one ASCII
+/// letter or digit (the C# `KeysConverter` display only covers those).
+fn virtual_key_from_text(text: &str) -> Option<u32> {
+    let mut characters = text.chars();
+    let single = characters.next()?;
+    if characters.next().is_some() {
+        return None;
+    }
+    let upper = single.to_ascii_uppercase();
+    if upper.is_ascii_alphabetic() {
+        return Some(0x41 + (upper as u32 - 'A' as u32));
+    }
+    if single.is_ascii_digit() {
+        return Some(0x30 + (single as u32 - '0' as u32));
+    }
+    None
+}
+
 impl ShortcutsScreen {
     pub fn reload(&mut self, settings: Option<&AppSettings>) {
         self.values = settings
@@ -131,52 +206,26 @@ impl ShortcutsScreen {
     }
 
     fn capture_from_input(&mut self, ui: &egui::Ui) {
+        // The flag is re-armed every frame the screen is shown.
+        self.capture_consumed = false;
         let Some(operation_id) = self.capturing else {
             return;
         };
 
-        let mut captured: Option<Keys> = None;
-        ui.input(|input| {
-            for event in &input.raw.events {
-                let egui::Event::Key {
-                    key,
-                    pressed: true,
-                    modifiers,
-                    ..
-                } = event
-                else {
-                    continue;
-                };
-                if *key == egui::Key::Escape {
-                    // Escape cancels the capture like the C# dialog.
-                    captured = Some(KEYS_NONE | (1 << 30));
-                    continue;
-                }
-                let Some(code) = virtual_key(*key) else {
-                    continue;
-                };
-                let mut keys = code & KEYS_KEY_CODE_MASK;
-                if modifiers.ctrl {
-                    keys |= KEYS_CONTROL;
-                }
-                if modifiers.shift {
-                    keys |= KEYS_SHIFT;
-                }
-                if modifiers.alt {
-                    keys |= KEYS_ALT;
-                }
-                captured = Some(keys);
-                break;
-            }
-        });
+        let captured = ui.input(pressed_key);
 
-        if let Some(keys) = captured {
-            if keys == (KEYS_NONE | (1 << 30)) {
-                // Cancelled.
-            } else {
-                self.values.insert(operation_id.to_owned(), keys);
+        match captured {
+            Some(KeyPress::Cancel) => {
+                // Escape cancels the capture like the C# dialog.
+                self.capturing = None;
+                self.capture_consumed = true;
             }
-            self.capturing = None;
+            Some(KeyPress::Keys(keys)) => {
+                self.values.insert(operation_id.to_owned(), keys);
+                self.capturing = None;
+                self.capture_consumed = true;
+            }
+            None => {}
         }
     }
 
@@ -248,5 +297,78 @@ impl ShortcutsScreen {
         if let Some(error) = &self.error {
             ui.colored_label(egui::Color32::LIGHT_RED, error);
         }
+    }
+}
+
+#[cfg(test)]
+mod key_capture_tests {
+    use super::*;
+
+    /// A plain key event captures its virtual-key code with modifiers.
+    #[test]
+    fn capture_accepts_key_events() {
+        let context = egui::Context::default();
+        let mut screen = ShortcutsScreen {
+            capturing: Some("CreateSelected"),
+            ..ShortcutsScreen::default()
+        };
+
+        let _output = context.run(
+            egui::RawInput {
+                events: vec![egui::Event::Key {
+                    key: egui::Key::C,
+                    physical_key: None,
+                    pressed: true,
+                    modifiers: egui::Modifiers::default(),
+                    repeat: false,
+                }],
+                ..Default::default()
+            },
+            |context| {
+                egui::CentralPanel::default().show(context, |ui| {
+                    screen.capture_from_input(ui);
+                });
+            },
+        );
+
+        assert_eq!(screen.values["CreateSelected"], 0x43);
+        assert_eq!(screen.capturing, None);
+    }
+
+    /// An IME commit stands in for a letter press: Wayland IMEs such as
+    /// fcitx5 can swallow key events and deliver commits instead.
+    #[test]
+    fn pressed_key_accepts_ime_commits() {
+        let context = egui::Context::default();
+        let _output = context.run(
+            egui::RawInput {
+                events: vec![egui::Event::Ime(egui::ImeEvent::Commit("c".to_owned()))],
+                ..Default::default()
+            },
+            |_context| {},
+        );
+        let pressed = context.input(pressed_key);
+        assert_eq!(pressed, Some(KeyPress::Keys(0x43)));
+    }
+
+    /// Escape reports the cancel signal, not a key code.
+    #[test]
+    fn pressed_key_reports_escape_as_cancel() {
+        let context = egui::Context::default();
+        let _output = context.run(
+            egui::RawInput {
+                events: vec![egui::Event::Key {
+                    key: egui::Key::Escape,
+                    physical_key: None,
+                    pressed: true,
+                    modifiers: egui::Modifiers::default(),
+                    repeat: false,
+                }],
+                ..Default::default()
+            },
+            |_context| {},
+        );
+        let pressed = context.input(pressed_key);
+        assert_eq!(pressed, Some(KeyPress::Cancel));
     }
 }
