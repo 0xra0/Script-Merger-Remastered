@@ -269,7 +269,7 @@ impl ShortcutsScreen {
             .show(ui, |ui| {
                 for operation in OPERATIONS {
                     let keys = self.values[operation.id];
-                    ui.label(operation.caption);
+                    ui.label(tr("KeyboardShortcuts", operation.caption));
                     let capturing = self.capturing == Some(operation.id);
                     let button = if capturing {
                         egui::Button::new(tr("Shortcuts", "Press a key… (Esc cancels)"))

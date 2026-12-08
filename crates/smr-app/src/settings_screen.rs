@@ -39,7 +39,7 @@ const BOOL_KEYS: &[(&str, &str)] = &[
     ("AutoCreateScriptMerges", "Auto create script merges"),
     ("AutoDeleteOldMerges", "Auto delete old merges"),
     ("AutoOverwriteOldMerges", "Auto overwrite old merges"),
-    ("AutoSkipKDiff3InfoDialogs", "Skip KDiff3 info dialogs"),
+    ("AutoSkipKDiff3InfoDialogs", "Auto skip KDiff3 info dialogs"),
     ("AutoExit", "Auto exit"),
     (
         "CheckForApplicationUpdates",

@@ -568,10 +568,22 @@
       "translation": "Ще немає результатів сканування. Відкрийте «Моди та порядок завантаження» і запустіть сканування; цей екран показує конфлікти, зареєстровані скануванням.",
       "comment": ""
     },
+    "Conflicts.42ba10488114fbe8": {
+      "context": "Conflicts",
+      "english": "yes",
+      "translation": "так",
+      "comment": ""
+    },
     "Conflicts.672759cdc2840992": {
       "context": "Conflicts",
       "english": "blob/loose",
       "translation": "бандл/вільний",
+      "comment": ""
+    },
+    "Conflicts.67467020e5ad913e": {
+      "context": "Conflicts",
+      "english": "no",
+      "translation": "ні",
       "comment": ""
     },
     "Conflicts.68659adfda427006": {
@@ -1054,6 +1066,36 @@
       "translation": "Порожнє — використовує теку Відьмак 3 у Документах",
       "comment": ""
     },
+    "OptionsForm.Localization.0f53329c953a23f6": {
+      "context": "OptionsForm.Localization",
+      "english": "Import translated CSV…",
+      "translation": "Імпортувати перекладений CSV…",
+      "comment": ""
+    },
+    "OptionsForm.Localization.1199e1ecc42c266f": {
+      "context": "OptionsForm.Localization",
+      "english": "CSV template exported. Edit only the translation column, save as UTF-8 CSV, then choose Import translated CSV. Blank translations use English.",
+      "translation": "Шаблон CSV експортовано. Редагуйте лише стовпець перекладу, збережіть як UTF-8 CSV, потім виберіть Імпортувати перекладений CSV. Порожні переклади використовують англійську.",
+      "comment": ""
+    },
+    "OptionsForm.Localization.2f8443804fe19601": {
+      "context": "OptionsForm.Localization",
+      "english": "Export translation template…",
+      "translation": "Експортувати шаблон перекладу…",
+      "comment": ""
+    },
+    "OptionsForm.Localization.3ae99b9e2263f82a": {
+      "context": "OptionsForm.Localization",
+      "english": "Language pack imported. Choose Apply or OK to use it immediately.",
+      "translation": "Мовний пакет імпортовано. Виберіть Застосувати або OK, щоб використати його негайно.",
+      "comment": ""
+    },
+    "OptionsForm.Localization.4908892329f36566": {
+      "context": "OptionsForm.Localization",
+      "english": "Language",
+      "translation": "Мова",
+      "comment": ""
+    },
     "OptionsForm.Localization.5aec2cc1932b386b": {
       "context": "OptionsForm.Localization",
       "english": "Name",
@@ -1078,10 +1120,58 @@
       "translation": "Код",
       "comment": ""
     },
+    "OptionsForm.Localization.a24b504895edb99c": {
+      "context": "OptionsForm.Localization",
+      "english": "Import translated CSV",
+      "translation": "Імпортувати перекладений CSV",
+      "comment": ""
+    },
+    "OptionsForm.Localization.aae8f4934785f227": {
+      "context": "OptionsForm.Localization",
+      "english": "Could not import language pack",
+      "translation": "Не вдалося імпортувати мовний пакет",
+      "comment": ""
+    },
+    "OptionsForm.Localization.b26f5629528b0e1f": {
+      "context": "OptionsForm.Localization",
+      "english": "Template exported. Edit languageCode, languageName and the translation fields, then import the completed JSON file. Blank translations use English.",
+      "translation": "Шаблон експортовано. Редагуйте languageCode, languageName і поля перекладів, потім імпортуйте заповнений файл JSON. Порожні переклади використовують англійську.",
+      "comment": ""
+    },
     "OptionsForm.Localization.c73f66603c93a704": {
       "context": "OptionsForm.Localization",
       "english": "Replace the installed {0} language pack?",
       "translation": "Замінити встановлений мовний пакет {0}?",
+      "comment": ""
+    },
+    "OptionsForm.Localization.cfa82be08dffc599": {
+      "context": "OptionsForm.Localization",
+      "english": "Interface language",
+      "translation": "Мова інтерфейсу",
+      "comment": ""
+    },
+    "OptionsForm.Localization.d894d1637d7a761e": {
+      "context": "OptionsForm.Localization",
+      "english": "Import language pack",
+      "translation": "Імпортувати мовний пакет",
+      "comment": ""
+    },
+    "OptionsForm.Localization.dbb98c4e84289657": {
+      "context": "OptionsForm.Localization",
+      "english": "Import language pack…",
+      "translation": "Імпортувати мовний пакет…",
+      "comment": ""
+    },
+    "OptionsForm.Localization.e4d287c3041d18b8": {
+      "context": "OptionsForm.Localization",
+      "english": "Could not export template",
+      "translation": "Не вдалося експортувати шаблон",
+      "comment": ""
+    },
+    "OptionsForm.Localization.f23636442775c875": {
+      "context": "OptionsForm.Localization",
+      "english": "Export translation template",
+      "translation": "Експортувати шаблон перекладу",
       "comment": ""
     },
     "Overview.811ed56709c53dc2": {
@@ -1318,10 +1408,124 @@
       "translation": "Ці моди задають різні початкові значення того самого поля. Обидва значення не можна використовувати разом.",
       "comment": ""
     },
+    "Settings.0194b89ec107d7d9": {
+      "context": "Settings",
+      "english": "Mods folder",
+      "translation": "Тека модів",
+      "comment": ""
+    },
+    "Settings.0708a46661293fc7": {
+      "context": "Settings",
+      "english": "Collapse identical conflicts",
+      "translation": "Згортати ідентичні конфлікти",
+      "comment": ""
+    },
+    "Settings.079a499f321a720f": {
+      "context": "Settings",
+      "english": "Use the accent color",
+      "translation": "Використовувати колір акценту",
+      "comment": ""
+    },
+    "Settings.08c798355b9689ff": {
+      "context": "Settings",
+      "english": "Report after pack",
+      "translation": "Звіт після пакунка",
+      "comment": ""
+    },
     "Settings.1e52eca6cfca6c65": {
       "context": "Settings",
       "english": "The portable settings file could not be loaded.",
       "translation": "Не вдалося завантажити переносний файл налаштувань.",
+      "comment": ""
+    },
+    "Settings.2a2402880d00b3e1": {
+      "context": "Settings",
+      "english": "Ran through Vortex",
+      "translation": "Запускалося через Vortex",
+      "comment": ""
+    },
+    "Settings.2e9c1d994ff527f1": {
+      "context": "Settings",
+      "english": "Review each merge",
+      "translation": "Переглядати кожне об'єднання",
+      "comment": ""
+    },
+    "Settings.30b47b4784613d37": {
+      "context": "Settings",
+      "english": "Theme (0 system, 1 light, 2 dark)",
+      "translation": "Тема (0 системна, 1 світла, 2 темна)",
+      "comment": ""
+    },
+    "Settings.3b904ccb04a73c67": {
+      "context": "Settings",
+      "english": "Report after merge",
+      "translation": "Звіт після об'єднання",
+      "comment": ""
+    },
+    "Settings.3e283bf1af89034d": {
+      "context": "Settings",
+      "english": "Witcher 3 game folder",
+      "translation": "Тека гри Відьмак 3",
+      "comment": ""
+    },
+    "Settings.3f0afa1e5170b270": {
+      "context": "Settings",
+      "english": "Game settings folder",
+      "translation": "Тека налаштувань гри",
+      "comment": ""
+    },
+    "Settings.410727308473a6da": {
+      "context": "Settings",
+      "english": "Check for application updates",
+      "translation": "Перевіряти оновлення застосунку",
+      "comment": ""
+    },
+    "Settings.417e00b9a59b0162": {
+      "context": "Settings",
+      "english": "Auto skip KDiff3 info dialogs",
+      "translation": "Автоматично пропускати інформаційні вікна KDiff3",
+      "comment": ""
+    },
+    "Settings.5245263a040142bc": {
+      "context": "Settings",
+      "english": "Auto overwrite old merges",
+      "translation": "Автоматично перезаписувати старі об'єднання",
+      "comment": ""
+    },
+    "Settings.5568b9d3281c677a": {
+      "context": "Settings",
+      "english": "KDiff3 executable",
+      "translation": "Виконуваний файл KDiff3",
+      "comment": ""
+    },
+    "Settings.5b149771c1f63739": {
+      "context": "Settings",
+      "english": "Conflict list font size",
+      "translation": "Розмір шрифту списку конфліктів",
+      "comment": ""
+    },
+    "Settings.6ab7cb58082a64c8": {
+      "context": "Settings",
+      "english": "Skip KDiff3 info dialogs",
+      "translation": "Пропускати інформаційні вікна KDiff3",
+      "comment": ""
+    },
+    "Settings.6f1f248653839913": {
+      "context": "Settings",
+      "english": "WccLite executable",
+      "translation": "Виконуваний файл WccLite",
+      "comment": ""
+    },
+    "Settings.76ba786dfe7b12e3": {
+      "context": "Settings",
+      "english": "Mod.io folder",
+      "translation": "Тека Mod.io",
+      "comment": ""
+    },
+    "Settings.870e76630adf85ae": {
+      "context": "Settings",
+      "english": "Merged mod name",
+      "translation": "Назва об'єднаного мода",
       "comment": ""
     },
     "Settings.9f4c52000225cb3b": {
@@ -1330,16 +1534,76 @@
       "translation": "Налаштування збережено.",
       "comment": ""
     },
+    "Settings.a9c5f2304a2b9327": {
+      "context": "Settings",
+      "english": "Auto create script merges",
+      "translation": "Автоматично створювати об'єднання скриптів",
+      "comment": ""
+    },
+    "Settings.b375161f41d4d4e7": {
+      "context": "Settings",
+      "english": "Auto delete old merges",
+      "translation": "Автоматично вилучати старі об'єднання",
+      "comment": ""
+    },
+    "Settings.b8694a9648b70f63": {
+      "context": "Settings",
+      "english": "Start height (0 = default)",
+      "translation": "Початкова висота (0 = типова)",
+      "comment": ""
+    },
     "Settings.beff64f7415a5626": {
       "context": "Settings",
       "english": "Save settings",
       "translation": "Зберегти налаштування",
       "comment": ""
     },
+    "Settings.c456d0f9f13cfbf9": {
+      "context": "Settings",
+      "english": "Collapse not mergeable conflicts",
+      "translation": "Згортати конфлікти, що не об'єднуються",
+      "comment": ""
+    },
+    "Settings.cc37b234b5b2e951": {
+      "context": "Settings",
+      "english": "Auto exit",
+      "translation": "Автоматичний вихід",
+      "comment": ""
+    },
+    "Settings.cd084b114500cd4b": {
+      "context": "Settings",
+      "english": "Collapse custom load order",
+      "translation": "Згортати власний порядок завантаження",
+      "comment": ""
+    },
+    "Settings.ce0a1be891f1062d": {
+      "context": "Settings",
+      "english": "Start width (0 = default)",
+      "translation": "Початкова ширина (0 = типова)",
+      "comment": ""
+    },
     "Settings.e78078d5887cdf22": {
       "context": "Settings",
       "english": "Discard changes",
       "translation": "Відкинути зміни",
+      "comment": ""
+    },
+    "Settings.ec13c3589604e8f0": {
+      "context": "Settings",
+      "english": "Start maximized",
+      "translation": "Запускати розгорнуто",
+      "comment": ""
+    },
+    "Settings.f43bc6aab9ee2d4c": {
+      "context": "Settings",
+      "english": "Ignored mod names (comma separated)",
+      "translation": "Ігноровані назви модів (через кому)",
+      "comment": ""
+    },
+    "Settings.ff49cd2e50108d84": {
+      "context": "Settings",
+      "english": "UI language",
+      "translation": "Мова інтерфейсу",
       "comment": ""
     },
     "Shell.25d49dfcc532d8fd": {

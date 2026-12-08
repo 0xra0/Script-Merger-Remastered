@@ -208,7 +208,6 @@ impl SmrApp {
                     egui::ScrollArea::vertical()
                         .id_salt("settings_page_scroll")
                         .show(ui, |ui| {
-                            self.localization.apply_setting(self.settings.as_ref());
                             self.localization.show(ui, &mut self.settings);
                             ui.add_space(14.0);
                             self.settings_screen.show(ui, &mut self.settings);
@@ -496,5 +495,59 @@ mod id_clash_tests {
                 "page {page:?} painted duplicate-ID warnings: {warnings:#?}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod translation_dump {
+    use super::*;
+
+    /// Diagnostic: activate the Polish pack, render every page and dump the
+    /// painted text so untranslated strings can be spotted:
+    /// `cargo test -p smr-app dump_polish_ui -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn dump_polish_ui() {
+        let _guard = crate::localization::tests::LANGUAGE_STATE_LOCK
+            .lock()
+            .unwrap();
+        crate::localization::register();
+
+        let directory = std::env::temp_dir().join(format!("smr-dump-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).expect("temp languages dir");
+        let pack_source =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/packs/pl.json");
+        std::fs::copy(&pack_source, directory.join("pl.json")).expect("copy pack");
+
+        smr_engine::ui_text::override_language_directory(Some(directory.clone()));
+        let pack = smr_engine::ui_text::prepare_language("pl").expect("polish pack");
+        smr_engine::ui_text::set_language(pack);
+
+        let context = egui::Context::default();
+        theme::install_fonts(&context);
+        let mut app = SmrApp::default();
+        // SmrApp::default re-applied the (empty) UiLanguage setting; set the
+        // pack after construction so the dump renders in Polish.
+        let pack = smr_engine::ui_text::prepare_language("pl").expect("polish pack");
+        smr_engine::ui_text::set_language(pack);
+        for page in Page::ALL.map(|(page, _)| page) {
+            app.page = page;
+            for _ in 0..2 {
+                let output = context.run(egui::RawInput::default(), |context| {
+                    app.ui(context);
+                });
+                if page == Page::Settings {
+                    for shape in &output.shapes {
+                        if let egui::Shape::Text(text) = &shape.shape {
+                            println!("S: {}", text.galley.text().replace('\n', " | "));
+                        }
+                    }
+                }
+            }
+        }
+
+        smr_engine::ui_text::set_language(smr_engine::ui_text::LanguagePack::english());
+        smr_engine::ui_text::override_language_directory(None);
+        let _ = std::fs::remove_dir_all(directory);
     }
 }
