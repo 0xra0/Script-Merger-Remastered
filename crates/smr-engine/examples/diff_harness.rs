@@ -2616,6 +2616,68 @@ fn main() {
             std::fs::write(&args[3], &bytes).expect("write symbol index");
             println!("{}", sha256(&bytes));
         }
+        "decompile" => {
+            // args: blobPath referenceScriptsDir outputJsonPath
+            let blob = Path::new(&args[2]);
+            let references_directory = Path::new(&args[3]);
+            let data = std::fs::read(blob).expect("read blob");
+
+            let mut references: Vec<String> = Vec::new();
+            let mut stack = vec![references_directory.to_path_buf()];
+            while let Some(directory) = stack.pop() {
+                let entries = std::fs::read_dir(&directory).expect("read reference directory");
+                for entry in entries.flatten() {
+                    let path = entry.path();
+                    if path.is_dir() {
+                        stack.push(path);
+                    } else if path
+                        .extension()
+                        .is_some_and(|extension| extension.eq_ignore_ascii_case("ws"))
+                    {
+                        references
+                            .push(std::fs::read_to_string(&path).expect("read reference script"));
+                    }
+                }
+            }
+            references.sort_by(|left, right| left.encode_utf16().cmp(right.encode_utf16()));
+
+            let recovered =
+                wscompiler_core::recovery::BlobDecompiler::recover(&data, "diff-blob", &references)
+                    .expect("recover");
+
+            let mut json = String::from("{\"files\":[");
+            for (index, file) in recovered.files.iter().enumerate() {
+                if index != 0 {
+                    json.push(',');
+                }
+                json.push_str("{\"path\":\"");
+                json.push_str(&json_escape_dotnet(&file.path));
+                json.push_str("\",\"text\":\"");
+                json.push_str(&json_escape_dotnet(&file.text));
+                json.push_str("\"}");
+            }
+            json.push_str("],\"issues\":[");
+            for (index, issue) in recovered.issues.iter().enumerate() {
+                if index != 0 {
+                    json.push(',');
+                }
+                let requirement = match issue.requirement {
+                    wscompiler_core::recovery::RecoveryRequirement::None => 0,
+                    wscompiler_core::recovery::RecoveryRequirement::CompiledOutput => 1,
+                    wscompiler_core::recovery::RecoveryRequirement::Unsupported => 2,
+                };
+                json.push_str("{\"symbol\":\"");
+                json.push_str(&json_escape_dotnet(&issue.symbol));
+                json.push_str(&format!("\",\"requirement\":{requirement},\"message\":\""));
+                json.push_str(&json_escape_dotnet(&issue.message));
+                json.push_str("\"}");
+            }
+            json.push_str("]}");
+
+            let bytes = json.into_bytes();
+            std::fs::write(Path::new(&args[4]), &bytes).expect("write decompile output");
+            println!("{}", sha256(&bytes));
+        }
         "bundle-listing-cache" => {
             // args: bundlePath cacheDirectory copiedCacheEntryPath
             let bundle = Path::new(&args[2]);
@@ -2721,6 +2783,38 @@ fn main() {
 /// JSON document: serde's `\"` quote escapes become `\u0022` (the text was
 /// serialized once, exactly like the C# reference), structural quotes stay
 /// real, and the HTML-sensitive plus non-ASCII characters are escaped.
+/// System.Text.Json's default encoder applied to a raw string: quotes become
+/// `\u0022`, backslashes double, short control escapes stay short, and the
+/// HTML-sensitive plus non-ASCII characters are `\uXXXX` uppercase escapes.
+fn json_escape_dotnet(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for character in raw.chars() {
+        match character {
+            '"' => out.push_str("\\u0022"),
+            '\\' => out.push_str("\\\\"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\'' => out.push_str("\\u0027"),
+            '&' => out.push_str("\\u0026"),
+            '+' => out.push_str("\\u002B"),
+            '<' => out.push_str("\\u003C"),
+            '>' => out.push_str("\\u003E"),
+            '`' => out.push_str("\\u0060"),
+            other if (other as u32) < 0x20 || (other as u32) >= 0x7F => {
+                let mut units = [0u16; 2];
+                for unit in other.encode_utf16(&mut units) {
+                    out.push_str(&format!("\\u{unit:04X}"));
+                }
+            }
+            other => out.push(other),
+        }
+    }
+    out
+}
+
 fn escape_dotnet_json(value: &str) -> String {
     let mut escaped = String::with_capacity(value.len());
     let mut chars = value.chars().peekable();

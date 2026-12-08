@@ -169,6 +169,17 @@ if [ -d "$redkit_vanilla" ] && [ -d "$remastered_mods" ]; then
 	if [ -n "${REDKIT_COMPILE_FULL_TREE:-}" ]; then
 		run_compiler_case "redkit-full-vanilla-tree" "$redkit_vanilla" "$redkit_vanilla"
 	fi
+
+	# Decompiler corpus: recover every installed mod blob with both
+	# implementations and compare the recovered source byte for byte.
+	echo "== Decompiler recovery corpus =="
+	for blob in "$remastered_mods"/*/content/precompiled.rsblob; do
+		[ -f "$blob" ] || continue
+		label="$(basename "$(dirname "$(dirname "$blob")")")"
+		cs_harness decompile "$blob" "$redkit_vanilla" "$work/cs-decompile-$label.json" > "$work/cs-decompile-$label.sha"
+		rs_harness decompile "$blob" "$redkit_vanilla" "$work/rs-decompile-$label.json" > "$work/rs-decompile-$label.sha"
+		compare "decompile/$label" "$work/cs-decompile-$label.sha" "$work/rs-decompile-$label.sha"
+	done
 fi
 
 echo "== Inventory XML serialization =="
