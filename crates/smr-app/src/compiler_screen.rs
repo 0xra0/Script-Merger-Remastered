@@ -92,7 +92,10 @@ impl CompilerScreen {
                         ui.add_sized(
                             [520.0, 28.0],
                             egui::TextEdit::singleline(&mut self.rtti_path)
-                                .hint_text("Leave empty to use the embedded native RTTI data"),
+                                .hint_text(tr(
+                                    "Compiler",
+                                    "Leave empty to use the embedded native RTTI data",
+                                )),
                         );
                         ui.end_row();
 

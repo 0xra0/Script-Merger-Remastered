@@ -472,6 +472,12 @@
       "translation": "Компіляція не вдалася",
       "comment": ""
     },
+    "Compiler.9b9d98561afa1321": {
+      "context": "Compiler",
+      "english": "Leave empty to use the embedded native RTTI data",
+      "translation": "Залишіть порожнім, щоб використати вбудовані власні дані RTTI",
+      "comment": ""
+    },
     "Compiler.a11b5c7c45fc55b5": {
       "context": "Compiler",
       "english": "Compiler running in the background. The window remains responsive.",

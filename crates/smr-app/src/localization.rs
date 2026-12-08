@@ -175,6 +175,11 @@ pub const SHELL_STRINGS: &[(&str, &str, bool)] = &[
     ("Compiler", "Compiling project scripts…", false),
     ("Compiler", "Project scripts", false),
     ("Compiler", "Vanilla scripts", false),
+    (
+        "Compiler",
+        "Leave empty to use the embedded native RTTI data",
+        false,
+    ),
     // Tools.
     ("Tools", "Tools and recovery", false),
     (
