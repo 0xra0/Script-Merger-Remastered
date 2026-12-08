@@ -254,8 +254,11 @@ const BUNDLED_PACKS: &[(&str, &str)] = &[
 ];
 
 /// Write the bundled packs into the `Languages` directory next to the
-/// executable when they are not installed yet, so the language list offers
-/// them out of the box instead of only English.
+/// executable so the language list offers them out of the box instead of
+/// only English. Bundled packs are rewritten on every start: they belong to
+/// the application and must track the translations shipped with it — a pack
+/// left over from an older build would otherwise keep strings untranslated.
+/// Custom packs use their own language codes and are never touched.
 pub fn install_bundled_packs() {
     let directory = ui_text::language_directory();
     if std::fs::create_dir_all(&directory).is_err() {
@@ -263,9 +266,7 @@ pub fn install_bundled_packs() {
     }
     for (code, json) in BUNDLED_PACKS {
         let target = directory.join(format!("{code}.json"));
-        if !target.is_file() {
-            let _ = std::fs::write(&target, json);
-        }
+        let _ = std::fs::write(&target, json);
     }
 }
 
