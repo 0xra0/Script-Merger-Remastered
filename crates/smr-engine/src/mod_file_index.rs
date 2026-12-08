@@ -68,6 +68,9 @@ pub struct ScanSettings {
     pub ignore_mod_names: Vec<String>,
     /// The current load-order snapshot, if a load-order object is available.
     pub load_order: Option<LoadOrderSnapshot>,
+    /// The `mods.settings` path the load-order snapshot came from; the
+    /// preflight records it as the merge workspace's settings identity.
+    pub settings_path: Option<String>,
 }
 
 /// `ConflictScanProgress` — the phase/action pair the C# worker reports.
@@ -126,6 +129,7 @@ pub struct ModFileIndex {
     /// The load-order snapshot captured for the running scan, attached to
     /// every registered file like the C# `LoadOrderSource` func.
     current_load_order: Option<LoadOrderSnapshot>,
+    current_settings_path: Option<String>,
 
     pub blob_warnings: Vec<String>,
     pub xml_override_warnings: Vec<String>,
@@ -222,6 +226,12 @@ impl ModFileIndex {
         } else {
             None
         }
+    }
+
+    /// Attach a fresh load-order snapshot so later conflict decisions and
+    /// merge checks use it, like the C# `Func<CustomLoadOrder>` reference.
+    pub fn set_load_order_snapshot(&mut self, snapshot: LoadOrderSnapshot) {
+        self.current_load_order = Some(snapshot);
     }
 
     /// `ResetIndex`.
@@ -367,6 +377,7 @@ impl ModFileIndex {
         progress: Option<&(dyn Fn(ScanProgress) + Sync)>,
     ) {
         self.current_load_order = settings.load_order.clone();
+        self.current_settings_path = settings.settings_path.clone();
         self.current_settings = settings.clone();
         self.scan_scripts_directory = game.scripts_directory();
         self.current_game_directory = game.game_directory().map(str::to_owned);
@@ -498,11 +509,11 @@ impl ModFileIndex {
         let scan_inputs = crate::blob_merge_preflight_scan::ScanInputs {
             mods: self.current_mods_directory.as_deref().unwrap_or_default(),
             vanilla: self.scan_scripts_directory.as_deref().unwrap_or_default(),
-            settings_path: "",
             sources: &sources,
             settings: &settings,
             order_known: order.as_ref().is_some_and(|snapshot| snapshot.is_valid),
             inventory_path: &inventory_path,
+            settings_path: self.current_settings_path.as_deref().unwrap_or_default(),
             loose_mod: &merged,
             cache_directory: self.preflight_cache_directory.as_deref(),
         };
@@ -945,7 +956,7 @@ impl ModFileIndex {
                 name: source.name.clone(),
                 source_directory: source
                     .origin
-                    .is_none()
+                    .is_some()
                     .then(|| source.source_directory.clone()),
                 source_file_path: Some(blob_path.clone()),
                 origin: source.origin.clone(),
@@ -989,7 +1000,7 @@ impl ModFileIndex {
                 bundle_name: Some(path_file_name(bundle_path)),
                 source_directory: source
                     .origin
-                    .is_none()
+                    .is_some()
                     .then(|| source.source_directory.clone()),
                 source_file_path: Some(bundle_path.to_owned()),
                 origin: source.origin.clone(),
@@ -1016,7 +1027,7 @@ impl ModFileIndex {
             dlc_name: String::new(),
             source_directory: source
                 .origin
-                .is_none()
+                .is_some()
                 .then(|| source.source_directory.clone()),
             origin: source.origin.clone(),
             mod_io_id: source.mod_io_id,
@@ -1289,7 +1300,7 @@ impl ModFileIndex {
                 bundle_name: bundle_path.map(path_file_name),
                 source_directory: source
                     .origin
-                    .is_none()
+                    .is_some()
                     .then(|| source.source_directory.clone()),
                 origin: source.origin.clone(),
                 mod_io_id: source.mod_io_id,
@@ -1518,6 +1529,7 @@ mod tests {
             merged_mod_name: None,
             ignore_mod_names: Vec::new(),
             load_order: None,
+            settings_path: None,
         };
 
         let mut index = ModFileIndex::default();
@@ -2151,7 +2163,7 @@ impl ModFileIndex {
                     name: source.name.clone(),
                     source_directory: source
                         .origin
-                        .is_none()
+                        .is_some()
                         .then(|| source.source_directory.clone()),
                     origin: source.origin.clone(),
                     mod_io_id: source.mod_io_id,
@@ -2460,6 +2472,7 @@ impl Default for ModFileIndex {
             scripts_scanned: false,
             scan_completed: false,
             current_load_order: None,
+            current_settings_path: None,
             blob_warnings: Vec::new(),
             xml_override_warnings: Vec::new(),
             invalid_xml_warnings: Vec::new(),

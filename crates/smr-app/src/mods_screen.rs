@@ -139,6 +139,9 @@ impl ModsScreen {
                     })
                     .unwrap_or_default(),
                 load_order: None,
+                settings_path: self
+                    .load_order_file()
+                    .filter(|file| std::path::Path::new(file).is_file()),
             },
             &[],
             Some(&&progress_capture),

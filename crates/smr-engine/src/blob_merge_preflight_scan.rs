@@ -988,6 +988,11 @@ impl BlobMergePreflightScan {
         &self.loose_mod
     }
 
+    /// The scan failure, if the preparation recorded one.
+    pub fn failure(&self) -> Option<&str> {
+        self.failure.as_deref()
+    }
+
     fn inputs_ref(&self) -> ScanInputs<'_> {
         ScanInputs {
             mods: &self.mods_identity,
