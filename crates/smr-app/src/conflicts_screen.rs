@@ -102,7 +102,8 @@ impl ConflictsScreen {
                 .into_iter()
                 .filter(|file_index| {
                     let file = &index.files[*file_index];
-                    file.bundle_name.is_none() && file.category() == smr_engine::mod_file_categories::CategoryId::Script
+                    file.bundle_name.is_none()
+                        && file.category() == smr_engine::mod_file_categories::CategoryId::Script
                 })
                 .count()
         });

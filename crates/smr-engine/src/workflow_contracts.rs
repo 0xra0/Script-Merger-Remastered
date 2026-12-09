@@ -113,12 +113,13 @@ impl MergeSession {
 }
 
 fn inventory_store_path(game_paths: &GamePaths) -> PathBuf {
-    match game_paths.game_directory() {
-        Some(game_directory) => Path::new(&game_directory)
-            .join("Data")
-            .join("MergeInventory.xml"),
-        None => PathBuf::from("Data").join("MergeInventory.xml"),
-    }
+    // C# `MergeInventoryStore.ForApplication`: "The inventory path follows
+    // the working directory on each operation" — `Path.GetFullPath("\
+    // MergeInventory.xml")`, not a game subfolder.
+    let _ = game_paths;
+    std::env::current_dir()
+        .unwrap_or_else(|_| PathBuf::from("."))
+        .join("MergeInventory.xml")
 }
 
 /// `MergeReconcileResult`: linked outputs must be removed together and pruned
@@ -271,7 +272,7 @@ pub trait MergeWorkflowHost {
         backup_directory: &Path,
     ) -> EditedMergeOutputChoice;
 
-    fn create_progress_reporter(&self) -> Box<dyn FnMut(&str, &str)>;
+    fn create_progress_reporter(&self) -> Box<dyn FnMut(&str, &str) + '_>;
 
     /// The host displays progress and reports failures before returning.
     fn run_blob_removal(&self, removal: &mut dyn FnMut()) -> bool;

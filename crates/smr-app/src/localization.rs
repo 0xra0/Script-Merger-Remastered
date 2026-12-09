@@ -26,6 +26,7 @@ pub const SHELL_STRINGS: &[(&str, &str, bool)] = &[
     ("Shell", "Overview", false),
     ("Shell", "Mods and load order", false),
     ("Shell", "Conflicts", false),
+    ("Shell", "Merges", false),
     ("Shell", "Script blob merges", false),
     ("Shell", "WitcherScript compiler", false),
     ("Shell", "Tools and recovery", false),
@@ -301,6 +302,17 @@ pub fn show_startup_error(details: &str) {
         .set_buttons(rfd::MessageButtons::Ok)
         .set_level(rfd::MessageLevel::Error)
         .show();
+}
+
+/// A native Yes/No question, the port's `MessageBox` with Yes/No buttons.
+/// The buttons carry the pack's own Yes/No labels when available.
+pub fn confirm_dialog(message: String, title: String) -> bool {
+    rfd::MessageDialog::new()
+        .set_title(&title)
+        .set_description(&message)
+        .set_buttons(rfd::MessageButtons::YesNo)
+        .show()
+        == rfd::MessageDialogResult::Yes
 }
 
 /// Register the shell strings into the engine catalog. Call once at startup,

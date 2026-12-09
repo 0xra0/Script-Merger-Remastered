@@ -1905,6 +1905,72 @@
       "english": "Your acceptance could not be saved to Script Merger Remastered's portable data folder. No WCC operation was started.\n\n{0}",
       "translation": "Nie można zapisać akceptacji w folderze danych przenośnych Script Merger Remastered. Nie uruchomiono żadnej operacji WCC.\n\n{0}",
       "comment": ""
+    },
+    "Shell.4ede51ed6ff5b786": {
+      "context": "Shell",
+      "english": "Merges",
+      "translation": "Scalenia",
+      "comment": ""
+    },
+    "MainForm.f64e64b2b2b173cb": {
+      "context": "MainForm",
+      "english": "Delete Selected Merges",
+      "translation": "Usuń wybrane scalenia",
+      "comment": ""
+    },
+    "MainForm.007c0ed690f81a7d": {
+      "context": "MainForm",
+      "english": "Delete All Merges",
+      "translation": "Usuń wszystkie scalenia",
+      "comment": ""
+    },
+    "MainForm.MergeSearch.94f3058c6fa1f97d": {
+      "context": "MainForm.MergeSearch",
+      "english": "Delete Matching Merges",
+      "translation": "Usuń pasujące scalenia",
+      "comment": ""
+    },
+    "MainForm.MergeSearch.1b62443beaf0c7bf": {
+      "context": "MainForm.MergeSearch",
+      "english": "No matching merges",
+      "translation": "Brak pasujących scaleń",
+      "comment": ""
+    },
+    "BlobMerge.22f5fb7ba45d4ff6": {
+      "context": "BlobMerge",
+      "english": "Remove the selected merges and associated script files? Unrelated merges will be kept.",
+      "translation": "Usunąć wybrane scalenia i powiązane z nimi pliki skryptów? Scalenia niezwiązane zostaną zachowane.",
+      "comment": ""
+    },
+    "Merges.ec1b8be5acb7c7ea": {
+      "context": "Merges",
+      "english": "{0} merges recorded.",
+      "translation": "Zapisane scalenia: {0}.",
+      "comment": ""
+    },
+    "Merges.bd4dc02c6c33154e": {
+      "context": "Merges",
+      "english": "Deleted {0} merges.",
+      "translation": "Usunięto scalenia: {0}.",
+      "comment": ""
+    },
+    "Merges.dc591c9e243cbae3": {
+      "context": "Merges",
+      "english": "No merges recorded yet. Create merges on the Conflicts screen; they are recorded in MergeInventory.xml.",
+      "translation": "Nie ma jeszcze zapisanych scaleń. Utwórz scalenia na ekranie konfliktów; są one zapisywane w pliku MergeInventory.xml.",
+      "comment": ""
+    },
+    "Merges.0f2b8c61df3e86e6": {
+      "context": "Merges",
+      "english": "No settings file found. Configure the game folder on the Settings screen.",
+      "translation": "Nie znaleziono pliku ustawień. Skonfiguruj folder gry na ekranie ustawień.",
+      "comment": ""
+    },
+    "Merges.843a19d86694587d": {
+      "context": "Merges",
+      "english": "No game folder configured. Set it on the Settings screen.",
+      "translation": "Nie skonfigurowano folderu gry. Ustaw go na ekranie ustawień.",
+      "comment": ""
     }
   }
 }

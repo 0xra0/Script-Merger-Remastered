@@ -1905,6 +1905,72 @@
       "english": "Your acceptance could not be saved to Script Merger Remastered's portable data folder. No WCC operation was started.\n\n{0}",
       "translation": "Не вдалося зберегти вашу згоду в теки переносних даних Script Merger Remastered. Жодну операцію WCC не запущено.\n\n{0}",
       "comment": ""
+    },
+    "Shell.4ede51ed6ff5b786": {
+      "context": "Shell",
+      "english": "Merges",
+      "translation": "Об'єднання",
+      "comment": ""
+    },
+    "MainForm.f64e64b2b2b173cb": {
+      "context": "MainForm",
+      "english": "Delete Selected Merges",
+      "translation": "Видалити вибрані об'єднання",
+      "comment": ""
+    },
+    "MainForm.007c0ed690f81a7d": {
+      "context": "MainForm",
+      "english": "Delete All Merges",
+      "translation": "Видалити всі об'єднання",
+      "comment": ""
+    },
+    "MainForm.MergeSearch.94f3058c6fa1f97d": {
+      "context": "MainForm.MergeSearch",
+      "english": "Delete Matching Merges",
+      "translation": "Видалити відповідні об'єднання",
+      "comment": ""
+    },
+    "MainForm.MergeSearch.1b62443beaf0c7bf": {
+      "context": "MainForm.MergeSearch",
+      "english": "No matching merges",
+      "translation": "Немає відповідних об'єднань",
+      "comment": ""
+    },
+    "BlobMerge.22f5fb7ba45d4ff6": {
+      "context": "BlobMerge",
+      "english": "Remove the selected merges and associated script files? Unrelated merges will be kept.",
+      "translation": "Видалити вибрані об'єднання та пов'язані файли скриптів? Непов'язані об'єднання буде збережено.",
+      "comment": ""
+    },
+    "Merges.ec1b8be5acb7c7ea": {
+      "context": "Merges",
+      "english": "{0} merges recorded.",
+      "translation": "Записано об'єднань: {0}.",
+      "comment": ""
+    },
+    "Merges.bd4dc02c6c33154e": {
+      "context": "Merges",
+      "english": "Deleted {0} merges.",
+      "translation": "Видалено об'єднань: {0}.",
+      "comment": ""
+    },
+    "Merges.dc591c9e243cbae3": {
+      "context": "Merges",
+      "english": "No merges recorded yet. Create merges on the Conflicts screen; they are recorded in MergeInventory.xml.",
+      "translation": "Об'єднань ще немає. Створіть об'єднання на екрані конфліктів; вони записуються в MergeInventory.xml.",
+      "comment": ""
+    },
+    "Merges.0f2b8c61df3e86e6": {
+      "context": "Merges",
+      "english": "No settings file found. Configure the game folder on the Settings screen.",
+      "translation": "Не знайдено файл налаштувань. Налаштуйте папку гри на екрані налаштувань.",
+      "comment": ""
+    },
+    "Merges.843a19d86694587d": {
+      "context": "Merges",
+      "english": "No game folder configured. Set it on the Settings screen.",
+      "translation": "Папку гри не налаштовано. Вкажіть її на екрані налаштувань.",
+      "comment": ""
     }
   }
 }

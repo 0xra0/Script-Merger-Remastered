@@ -1,8 +1,10 @@
 mod blob_merges_screen;
 mod compiler_screen;
 mod conflicts_screen;
-mod merge_actions;
+mod host;
 mod localization;
+mod merge_actions;
+mod merges_screen;
 mod mods_screen;
 mod scan_state;
 mod settings_screen;
@@ -75,6 +77,7 @@ enum Page {
     Overview,
     Mods,
     Conflicts,
+    Merges,
     BlobMerges,
     Compiler,
     Tools,
@@ -82,10 +85,11 @@ enum Page {
 }
 
 impl Page {
-    const ALL: [(Self, &'static str); 7] = [
+    const ALL: [(Self, &'static str); 8] = [
         (Self::Overview, "Overview"),
         (Self::Mods, "Mods and load order"),
         (Self::Conflicts, "Conflicts"),
+        (Self::Merges, "Merges"),
         (Self::BlobMerges, "Script blob merges"),
         (Self::Compiler, "WitcherScript compiler"),
         (Self::Tools, "Tools and recovery"),
@@ -101,6 +105,7 @@ struct SmrApp {
     compiler: CompilerScreen,
     mods: ModsScreen,
     conflicts: ConflictsScreen,
+    merges: merges_screen::MergesScreen,
     blob_merges: BlobMergesScreen,
     tools: ToolsScreen,
     settings_screen: SettingsScreen,
@@ -127,6 +132,7 @@ impl Default for SmrApp {
             compiler: CompilerScreen::default(),
             mods: ModsScreen::default(),
             conflicts: ConflictsScreen::default(),
+            merges: merges_screen::MergesScreen::default(),
             blob_merges: BlobMergesScreen::default(),
             tools: ToolsScreen::default(),
             settings_screen: SettingsScreen::default(),
@@ -221,6 +227,7 @@ impl SmrApp {
                 Page::Conflicts => self
                     .conflicts
                     .show(ui, &mut self.scan, self.settings.as_ref()),
+                Page::Merges => self.merges.show(ui, &mut self.scan, self.settings.as_ref()),
                 Page::BlobMerges => {
                     self.blob_merges
                         .show(ui, &mut self.scan, self.settings.as_ref())
@@ -254,6 +261,7 @@ impl Page {
             Self::Overview => "▤",
             Self::Mods => "☰",
             Self::Conflicts => "⚠",
+            Self::Merges => "❑",
             Self::BlobMerges => "◈",
             Self::Compiler => "⚔",
             Self::Tools => "⚙",
