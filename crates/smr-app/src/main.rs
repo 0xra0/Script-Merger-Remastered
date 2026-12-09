@@ -1,6 +1,7 @@
 mod blob_merges_screen;
 mod compiler_screen;
 mod conflicts_screen;
+mod merge_actions;
 mod localization;
 mod mods_screen;
 mod scan_state;
@@ -217,7 +218,9 @@ impl SmrApp {
             .show(context, |ui| match self.page {
                 Page::Overview => self.show_overview(ui),
                 Page::Mods => self.mods.show(ui, &mut self.scan, self.settings.as_ref()),
-                Page::Conflicts => self.conflicts.show(ui, &self.scan),
+                Page::Conflicts => self
+                    .conflicts
+                    .show(ui, &mut self.scan, self.settings.as_ref()),
                 Page::BlobMerges => {
                     self.blob_merges
                         .show(ui, &mut self.scan, self.settings.as_ref())

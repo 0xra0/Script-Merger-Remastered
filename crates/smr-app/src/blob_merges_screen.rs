@@ -341,7 +341,7 @@ impl BlobMergesScreen {
 
 /// The C# passes the KDiff3 command line to `Process.Start` as one string;
 /// split it quote-aware for the direct spawn.
-fn run_kdiff3(executable: &str, arguments: &str) -> i32 {
+pub(crate) fn run_kdiff3(executable: &str, arguments: &str) -> i32 {
     let mut parts: Vec<String> = Vec::new();
     let mut current = String::new();
     let mut in_quotes = false;

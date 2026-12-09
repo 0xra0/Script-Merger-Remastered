@@ -7,6 +7,7 @@ use smr_engine::conflict_search;
 use smr_engine::mod_file::ModFile;
 
 use crate::localization::{tr, trf};
+use crate::merge_actions::{create_all_script_merges, ScriptMergeOutcome};
 use crate::scan_state::ScanState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,6 +23,14 @@ pub struct ConflictsScreen {
     /// Set by the `SearchMods`/`SearchFiles` shortcuts: the query field
     /// takes keyboard focus on the next frame.
     pub focus_query: bool,
+    /// The result of the last "Create all script merges" run.
+    merge_outcome: Option<ScriptMergeOutcome>,
+    /// Set by the button; the action runs at the start of the next frame,
+    /// where `scan` is not borrowed for the conflict display.
+    merge_requested: bool,
+    /// Script conflicts of the current scan, captured before the display
+    /// borrow so the button can enable itself.
+    script_merge_count: usize,
 }
 
 impl Default for ConflictsScreen {
@@ -31,6 +40,9 @@ impl Default for ConflictsScreen {
             mode: SearchMode::Mods,
             selected: None,
             focus_query: false,
+            merge_outcome: None,
+            merge_requested: false,
+            script_merge_count: 0,
         }
     }
 }
@@ -61,8 +73,39 @@ impl ConflictsScreen {
             .collect()
     }
 
-    pub fn show(&mut self, ui: &mut egui::Ui, scan: &ScanState) {
+    pub fn show(
+        &mut self,
+        ui: &mut egui::Ui,
+        scan: &mut ScanState,
+        settings: Option<&smr_engine::app_settings::AppSettings>,
+    ) {
+        // The deferred merge run: the click happens while the index borrow
+        // below is active, so the action executes at the start of a frame.
+        if self.merge_requested {
+            self.merge_requested = false;
+            self.merge_outcome = create_all_script_merges(scan, settings);
+        }
+        if let Some(outcome) = &self.merge_outcome {
+            ui.label(&outcome.summary);
+            for warning in &outcome.warnings {
+                ui.colored_label(egui::Color32::LIGHT_RED, warning);
+            }
+            for detail in &outcome.details {
+                ui.label(egui::RichText::new(detail).weak());
+            }
+            ui.add_space(4.0);
+        }
         ui.heading(tr("Conflicts", "Conflict analysis"));
+        self.script_merge_count = scan.index.as_ref().map_or(0, |index| {
+            index
+                .conflicts()
+                .into_iter()
+                .filter(|file_index| {
+                    let file = &index.files[*file_index];
+                    file.bundle_name.is_none() && file.category() == smr_engine::mod_file_categories::CategoryId::Script
+                })
+                .count()
+        });
         let Some(index) = scan.index.as_ref() else {
             ui.label(tr(
                 "Conflicts",
@@ -104,6 +147,21 @@ impl ConflictsScreen {
         });
 
         ui.add_space(6.0);
+
+        // C# `CreateAllScriptMerges`: merge every script conflict of the
+        // current scan through the ported `FileMerger`.
+        ui.horizontal(|ui| {
+            if ui
+                .add_enabled(
+                    self.script_merge_count > 0,
+                    egui::Button::new(tr("Conflicts", "Create all script merges")),
+                )
+                .clicked()
+            {
+                self.merge_requested = true;
+            }
+        });
+
         let visible = self.visible(scan);
         if self.query.trim().is_empty() {
             ui.label(

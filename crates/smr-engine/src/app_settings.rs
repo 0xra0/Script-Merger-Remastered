@@ -569,3 +569,20 @@ mod tests {
         std::fs::remove_dir_all(&root).unwrap();
     }
 }
+#[test]
+fn bom_settings_test() {
+    let dir = std::env::temp_dir().join("smr-bom-test");
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("ScriptMergerRemastered.settings.xml");
+    let xml = "\u{feff}<configuration>\n  <appSettings>\n    <add key=\"GameDirectory\" value=\"C:\\smr-e2e\\game\" />\n    <add key=\"KDiff3Path\" value=\"\" />\n  </appSettings>\n</configuration>\n";
+    std::fs::write(&file, xml).unwrap();
+    let settings = AppSettings::new(&file.to_string_lossy()).unwrap();
+    assert_eq!(settings.get("GameDirectory"), r"C:\smr-e2e\game", "GameDirectory");
+    assert_eq!(settings.get("KDiff3Path"), "", "KDiff3Path must stay empty");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+#[test]
+fn kdiff3_default_is_empty() {
+    let settings = AppSettings::new("/nonexistent/path.settings").unwrap();
+    assert_eq!(settings.get("KDiff3Path"), "", "bundled engine replaces kdiff3 default");
+}
